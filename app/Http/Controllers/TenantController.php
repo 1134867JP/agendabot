@@ -42,7 +42,7 @@ class TenantController extends Controller
             'tipo_servico_personalizado' => ['nullable', 'required_if:tipo_servico,personalizado', 'string', 'max:100'],
         ]);
 
-        $slug = Str::slug($data['nome']).'-'.Str::random(6);
+        $slug = Tenant::gerarSlug($data['nome']);
         $instance = $slug;
 
         $tenant = DB::transaction(function () use ($data, $slug, $instance, $request) {

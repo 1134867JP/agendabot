@@ -45,7 +45,7 @@ class TenantController extends Controller
         $porConvite = blank($validated['senha_dono'] ?? null);
 
         $tenant = DB::transaction(function () use ($validated, $porConvite): Tenant {
-            $slug = Str::slug($validated['nome']).'-'.Str::random(4);
+            $slug = Tenant::gerarSlug($validated['nome'], 4);
 
             $webhookToken = Str::random(64);
 

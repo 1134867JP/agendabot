@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Support\PlanoCatalogo;
+use App\Support\SlugsReservados;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Tenant extends Model
 {
@@ -60,6 +63,79 @@ class Tenant extends Model
         'America/Rio_Branco',
     ];
 
+    protected static function booted(): void
+    {
+        // O slug é o endereço da página pública (/{slug}): nunca pode coincidir
+        // com uma rota do sistema, venha de onde vier a criação ou a edição.
+        static::saving(function (Tenant $tenant): void {
+            if ($tenant->isDirty('slug') && SlugsReservados::contem($tenant->slug)) {
+                throw ValidationException::withMessages([
+                    'slug' => 'Este endereço é reservado pelo sistema. Escolha outro.',
+                ]);
+            }
+        });
+
+        // Todo estabelecimento nasce com um plano do catálogo e com a taxa
+        // por agendamento desse plano (config/plans.php é a fonte).
+        static::creating(function (Tenant $tenant): void {
+            if (! PlanoCatalogo::existe($tenant->plano)) {
+                $tenant->plano = PlanoCatalogo::PADRAO;
+            }
+
+            if ($tenant->taxa_agendamento_bot === null) {
+                $tenant->taxa_agendamento_bot = PlanoCatalogo::taxaAgendamentoBot($tenant->plano);
+            }
+        });
+    }
+
+    /**
+     * Slug novo para um estabelecimento: nome em minúsculas, sem acentos, com um
+     * sufixo aleatório curto (o mesmo nome pode existir em várias cidades).
+     * Nunca devolve um slug reservado nem um já usado.
+     */
+    public static function gerarSlug(string $nome, int $tamanhoSufixo = 6): string
+    {
+        $base = Str::limit(Str::slug($nome), 60, '') ?: 'estabelecimento';
+        $base = trim($base, '-') ?: 'estabelecimento';
+
+        do {
+            $slug = $base.'-'.Str::lower(Str::random($tamanhoSufixo));
+        } while (SlugsReservados::contem($slug) || static::where('slug', $slug)->exists());
+
+        return $slug;
+    }
+
+    /**
+     * Mesma regra do middleware CheckSubscription, sem alterar o tenant: isento,
+     * trial dentro do prazo, assinatura ativa ou vencida há no máximo 3 dias.
+     */
+    public function assinaturaPermiteAtendimento(): bool
+    {
+        if ($this->isento_cobranca) {
+            return true;
+        }
+
+        return match ($this->subscription_status) {
+            'trial' => ! $this->trial_ends_at || now()->lte($this->trial_ends_at),
+            'active' => true,
+            'past_due' => $this->subscription_ends_at !== null
+                && (int) max(0, now()->diffInDays($this->subscription_ends_at, false) * -1) <= 3,
+            default => false,
+        };
+    }
+
+    /**
+     * A página pública só agenda para estabelecimento ativo, com assinatura em dia,
+     * no modo agendamento (não triagem) e com agenda por profissional.
+     */
+    public function paginaPublicaDisponivel(): bool
+    {
+        return $this->ativo
+            && $this->assinaturaPermiteAtendimento()
+            && ($this->modo_bot ?? 'agendamento') === 'agendamento'
+            && $this->agendaUsaProfissionais();
+    }
+
     public function resolvedTimezone(): string
     {
         $timezone = $this->attributes['timezone'] ?? null;
@@ -93,21 +169,6 @@ class Tenant extends Model
     {
         return $this->belongsToMany(User::class, 'tenant_users')
             ->withPivot('papel', 'ativo')->withTimestamps();
-    }
-
-    protected static function booted(): void
-    {
-        // Todo estabelecimento nasce com um plano do catálogo e com a taxa
-        // por agendamento desse plano (config/plans.php é a fonte).
-        static::creating(function (Tenant $tenant): void {
-            if (! PlanoCatalogo::existe($tenant->plano)) {
-                $tenant->plano = PlanoCatalogo::PADRAO;
-            }
-
-            if ($tenant->taxa_agendamento_bot === null) {
-                $tenant->taxa_agendamento_bot = PlanoCatalogo::taxaAgendamentoBot($tenant->plano);
-            }
-        });
     }
 
     public function cobrancasBot(): HasMany
