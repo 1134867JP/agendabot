@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import AppLayout from '@/Layouts/AppLayout';
+import { MetricasRetorno, RetornoDoMesDetalhado } from '@/Components/MetricasRetorno';
 
 interface Stat {
     total_mes: number;
@@ -36,6 +37,7 @@ interface Props extends PageProps {
     por_dia: DiaData[];
     top_servicos: ItemRanking[];
     pico_horario: ItemRanking[];
+    retorno: MetricasRetorno | null;
 }
 
 function StatCard({
@@ -151,6 +153,7 @@ export default function Analytics({
     por_dia,
     top_servicos,
     pico_horario,
+    retorno,
 }: Props) {
     const agendamento = modo === 'agendamento';
     const receita = stats.receita_mes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -217,6 +220,8 @@ export default function Analytics({
                         <StatCard label="Tempo de resposta" value={tempoResposta} sub="média do processamento" />
                     </div>
                 )}
+
+                {retorno && <RetornoDoMesDetalhado metricas={retorno} />}
 
                 <div className="card p-4 sm:p-5">
                     <div className="mb-5">

@@ -239,6 +239,17 @@ class Tenant extends Model
         return $valor === null ? $this->tipo_servico !== 'barbeiro' : (bool) $valor;
     }
 
+    /**
+     * Com quantas horas de antecedência um cancelamento ainda é "no prazo".
+     * Usa a regra do estabelecimento quando existir; senão, 24h.
+     */
+    public function horasAntecedenciaCancelamento(): int
+    {
+        $horas = (int) ($this->regrasAgendamentoConfig()['cancelamento_antecedencia_horas'] ?? 0);
+
+        return $horas > 0 ? $horas : 24;
+    }
+
     public function regrasAgendamentoConfig(): array
     {
         return array_merge([
