@@ -10,9 +10,17 @@ export interface ConversaPreview {
     em: string | null;
 }
 
+/** Horário de hoje cujo cliente não respondeu SIM/NÃO ao lembrete. */
+export interface SemConfirmacaoPreview {
+    id: number;
+    cliente_nome: string;
+    hora: string;
+}
+
 interface Notificacoes {
     conversas_nao_lidas: number;
     preview: ConversaPreview[];
+    sem_confirmacao?: SemConfirmacaoPreview[];
     ultima_conversa_id: number | null;
     ultima_mensagem_id: number | null;
     ultima_mensagem_em: string | null;
@@ -21,6 +29,7 @@ interface Notificacoes {
 interface UseNotificacoesReturn {
     conversasNaoLidas: number;
     conversasPreview: ConversaPreview[];
+    semConfirmacao: SemConfirmacaoPreview[];
     novaMensagem: boolean;
     ultimaConversaId: number | null;
     resetarNovaMensagem: () => void;
@@ -31,6 +40,7 @@ const INTERVALO_MS = 5000;
 export function useNotificacoes(ativo: boolean): UseNotificacoesReturn {
     const [conversasNaoLidas, setConversasNaoLidas] = useState(0);
     const [conversasPreview, setConversasPreview] = useState<ConversaPreview[]>([]);
+    const [semConfirmacao, setSemConfirmacao] = useState<SemConfirmacaoPreview[]>([]);
     const [novaMensagem, setNovaMensagem] = useState(false);
     const [ultimaConversaId, setUltimaConversaId] = useState<number | null>(null);
     const assinaturaAnteriorRef = useRef<string | null>(null);
@@ -56,6 +66,7 @@ export function useNotificacoes(ativo: boolean): UseNotificacoesReturn {
 
             setConversasNaoLidas(atual);
             setConversasPreview(data.preview ?? []);
+            setSemConfirmacao(data.sem_confirmacao ?? []);
             setUltimaConversaId(ultimaId);
 
             // O total de não lidas pode permanecer igual quando uma conversa aberta
@@ -91,6 +102,7 @@ export function useNotificacoes(ativo: boolean): UseNotificacoesReturn {
     return {
         conversasNaoLidas,
         conversasPreview,
+        semConfirmacao,
         novaMensagem,
         ultimaConversaId,
         resetarNovaMensagem,

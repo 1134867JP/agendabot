@@ -9,9 +9,7 @@ use App\Models\Conversa;
 use App\Models\Mensagem;
 use App\Models\OperationalEvent;
 use App\Models\Tenant;
-use App\Services\AgendamentoService;
 use App\Services\AgendouService;
-use App\Services\IntencaoService;
 use App\Services\OutboundMessageService;
 use App\Services\TranscricaoAudioService;
 use Illuminate\Bus\Queueable;
@@ -50,8 +48,6 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
 
     public function handle(
         AgendouService $agendou,
-        AgendamentoService $agendamentoService,
-        IntencaoService $intencao,
         OutboundMessageService $outboundMessages,
         TranscricaoAudioService $transcricao,
     ): void {
@@ -218,50 +214,39 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
         // 7. Buscar agendamento pendente
         $agendamentoPendente = $this->buscarAgendamentoPendente($cliente);
 
-        // 8. Pré-filtro de intenções simples — evita chamada ao Claude para confirmações/cancelamentos óbvios
-        $intencaoDetectada = $agendamentoPendente
-            ? $intencao->detectarConfirmacao($conteudo)
-            : null;
+        // 8. O SIM/NÃO ao lembrete já foi tratado no webhook
+        // (ConfirmacaoPresencaService); aqui qualquer "sim"/"não" é conversa
+        // e quem decide é o bot, que tem as ferramentas de confirmar/cancelar.
 
-        if ($intencaoDetectada) {
-            if ($intencaoDetectada === 'confirmar') {
-                $agendamentoPendente->update(['status' => 'confirmado', 'confirmed_by_client_at' => now()]);
-                $resposta = 'Perfeito! Agendamento confirmado. ✅';
-            } else {
-                $agendamentoService->cancelar($agendamentoPendente);
-                $resposta = 'Entendido, agendamento cancelado.';
+        // 9. Chamar o serviço central do Agendabot; o provider é escolhido pelo AiOrchestrator
+        $clienteInfo = ['id' => $cliente->id, 'nome' => $cliente->nome, 'telefone' => $cliente->telefone];
+        $resultado = $agendou->processarMensagem($this->tenant, $historico, $clienteInfo, $agendamentoPendente);
+
+        // Quando o bot conclui um agendamento, a conversa passa a pertencer ao
+        // profissional escolhido. Assim o barbeiro vê somente os próprios
+        // clientes, enquanto a recepção continua com a visão operacional total.
+        if (! empty($resultado['agendamento_id'])) {
+            $agendamentoCriado = Agendamento::where('tenant_id', $this->tenant->id)
+                ->find($resultado['agendamento_id']);
+            if ($agendamentoCriado?->profissional_id) {
+                $conversa->update(['profissional_id' => $agendamentoCriado->profissional_id]);
             }
-        } else {
-            // 9. Chamar o serviço central do Agendabot; o provider é escolhido pelo AiOrchestrator
-            $clienteInfo = ['id' => $cliente->id, 'nome' => $cliente->nome, 'telefone' => $cliente->telefone];
-            $resultado = $agendou->processarMensagem($this->tenant, $historico, $clienteInfo, $agendamentoPendente);
-
-            // Quando o bot conclui um agendamento, a conversa passa a pertencer ao
-            // profissional escolhido. Assim o barbeiro vê somente os próprios
-            // clientes, enquanto a recepção continua com a visão operacional total.
-            if (! empty($resultado['agendamento_id'])) {
-                $agendamentoCriado = Agendamento::where('tenant_id', $this->tenant->id)
-                    ->find($resultado['agendamento_id']);
-                if ($agendamentoCriado?->profissional_id) {
-                    $conversa->update(['profissional_id' => $agendamentoCriado->profissional_id]);
-                }
-            }
-
-            if ($resultado['transferir']) {
-                // Somente o primeiro job que concluir o handoff pode enviar a
-                // confirmação. Isso elimina respostas duplicadas quando chegam
-                // mensagens rapidamente e dois workers ainda estavam processando.
-                $transferiuAgora = Conversa::whereKey($conversa->id)
-                    ->where('status_v2', 'ativa')
-                    ->update(['status_v2' => 'aguardando_humano']);
-
-                if ($transferiuAgora === 0) {
-                    return;
-                }
-            }
-
-            $resposta = $resultado['resposta'];
         }
+
+        if ($resultado['transferir']) {
+            // Somente o primeiro job que concluir o handoff pode enviar a
+            // confirmação. Isso elimina respostas duplicadas quando chegam
+            // mensagens rapidamente e dois workers ainda estavam processando.
+            $transferiuAgora = Conversa::whereKey($conversa->id)
+                ->where('status_v2', 'ativa')
+                ->update(['status_v2' => 'aguardando_humano']);
+
+            if ($transferiuAgora === 0) {
+                return;
+            }
+        }
+
+        $resposta = $resultado['resposta'];
 
         // 10. Persistir a resposta e a intenção de envio na mesma transação.
         // O worker de saída confirma a entrega e aplica as tentativas com backoff.

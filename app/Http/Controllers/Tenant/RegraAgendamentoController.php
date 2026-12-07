@@ -30,6 +30,7 @@ class RegraAgendamentoController extends Controller
             'permite_cliente_remarcar' => ['boolean'],
             'permite_cliente_cancelar' => ['boolean'],
             'politica_cancelamento' => ['nullable', 'string', 'max:500'],
+            'horas_alerta_sem_confirmacao' => ['sometimes', 'integer', 'min:1', 'max:48'],
         ]);
 
         $configuracoes = array_merge($tenant->configuracoes ?? [], [
@@ -40,6 +41,8 @@ class RegraAgendamentoController extends Controller
                 'permite_cliente_remarcar' => $data['permite_cliente_remarcar'] ?? true,
                 'permite_cliente_cancelar' => $data['permite_cliente_cancelar'] ?? true,
                 'politica_cancelamento' => $data['politica_cancelamento'] ?? null,
+                'horas_alerta_sem_confirmacao' => $data['horas_alerta_sem_confirmacao']
+                    ?? $tenant->horasAlertaSemConfirmacao(),
             ],
         ]);
 

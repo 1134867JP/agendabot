@@ -1,10 +1,11 @@
 import { useRef, useState, useEffect } from 'react';
 import { Link } from '@inertiajs/react';
-import { ConversaPreview } from '@/hooks/useNotificacoes';
+import { ConversaPreview, SemConfirmacaoPreview } from '@/hooks/useNotificacoes';
 
 interface Props {
     count: number;
     preview: ConversaPreview[];
+    semConfirmacao?: SemConfirmacaoPreview[];
     size?: 'sm' | 'md';
     align?: 'left' | 'right'; // left = dropdown vai para direita, right = dropdown vai para esquerda
     onClose?: () => void;
@@ -62,7 +63,8 @@ async function marcarLida(id: number) {
     });
 }
 
-export default function NotificacoesBell({ count, preview, size = 'md', align = 'left', onClose }: Props) {
+export default function NotificacoesBell({ count: naoLidas, preview, semConfirmacao = [], size = 'md', align = 'left', onClose }: Props) {
+    const count = naoLidas + semConfirmacao.length;
     const [aberto, setAberto] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const btnSize = size === 'sm' ? 'h-7 w-7' : 'h-8 w-8';
@@ -86,7 +88,7 @@ export default function NotificacoesBell({ count, preview, size = 'md', align = 
                 onClick={() => setAberto(v => !v)}
                 className={`relative flex ${btnSize} shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10`}
                 style={{ color: count > 0 ? '#00a884' : 'var(--text-3)' }}
-                title={count > 0 ? `${count} não lida(s)` : 'Notificações'}
+                title={count > 0 ? `${count} notificação(ões)` : 'Notificações'}
             >
                 <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
@@ -111,9 +113,9 @@ export default function NotificacoesBell({ count, preview, size = 'md', align = 
                     <div className="flex items-center justify-between px-4 py-2.5" style={{ borderBottom: '1px solid var(--border)' }}>
                         <span className="text-[12px] font-semibold" style={{ color: 'var(--text-1)' }}>
                             Mensagens não lidas
-                            {count > 0 && (
+                            {naoLidas > 0 && (
                                 <span className="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: '#00a884' }}>
-                                    {count}
+                                    {naoLidas}
                                 </span>
                             )}
                         </span>
@@ -126,6 +128,25 @@ export default function NotificacoesBell({ count, preview, size = 'md', align = 
                             Ver todas →
                         </Link>
                     </div>
+
+                    {semConfirmacao.length > 0 && (
+                        <Link
+                            href={`${route('tenant.dashboard')}#atendimentos-de-hoje`}
+                            onClick={() => { setAberto(false); onClose?.(); }}
+                            className="block px-4 py-2.5 transition-colors hover:bg-white/5"
+                            style={{ background: 'var(--amber-btn-bg)', borderBottom: '1px solid var(--border)' }}
+                        >
+                            <p className="text-[12px] font-semibold" style={{ color: 'var(--amber-text)' }}>
+                                {semConfirmacao.length === 1
+                                    ? '1 cliente não confirmou o horário de hoje'
+                                    : `${semConfirmacao.length} clientes não confirmaram os horários de hoje`}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--text-3)' }}>
+                                {semConfirmacao.slice(0, 3).map(item => `${item.hora} ${item.cliente_nome}`).join(' · ')}
+                                {semConfirmacao.length > 3 ? ' · …' : ''}
+                            </p>
+                        </Link>
+                    )}
 
                     {/* Lista */}
                     {preview.length === 0 ? (

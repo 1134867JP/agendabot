@@ -7,6 +7,7 @@ use App\Jobs\EnviarLembretesJob;
 use App\Models\Agendamento;
 use App\Models\CobrancaBot;
 use App\Models\Conversa;
+use App\Services\ConfirmacaoPresencaService;
 use App\Support\TenantAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(ConfirmacaoPresencaService $confirmacoes): Response
     {
         $tenant = app('tenant');
         $modoAgendamento = ($tenant->modo_bot ?? 'agendamento') === 'agendamento';
@@ -57,6 +58,10 @@ class DashboardController extends Controller
                 ->count()
             : 0;
 
+        $semConfirmacao = $modoAgendamento
+            ? $confirmacoes->semConfirmacaoHoje($agendamentos, $tenant)
+            : collect();
+
         $pendencias = collect();
 
         if (! $tenant->whatsapp_conectado) {
@@ -87,6 +92,20 @@ class DashboardController extends Controller
                 'description' => 'Existem novas mensagens desde sua última leitura.',
                 'action' => 'Ver conversas',
                 'href' => route('tenant.conversas.index'),
+            ]);
+        }
+
+        if ($semConfirmacao->isNotEmpty()) {
+            $total = $semConfirmacao->count();
+            $pendencias->push([
+                'id' => 'sem-confirmacao',
+                'tone' => 'warning',
+                'title' => $total === 1
+                    ? '1 cliente não confirmou o horário de hoje'
+                    : "{$total} clientes não confirmaram os horários de hoje",
+                'description' => 'Receberam o lembrete e não responderam. Vale chamar no WhatsApp.',
+                'action' => 'Ver horários',
+                'href' => route('tenant.dashboard').'#atendimentos-de-hoje',
             ]);
         }
 
@@ -135,7 +154,9 @@ class DashboardController extends Controller
                     ->orderByDesc('periodo')
                     ->first(['periodo', 'quantidade_agendamentos', 'valor_total', 'status'])
                 : null,
-            'agenda_hoje' => $modoAgendamento ? $this->agendaDeHoje($agendamentos, $tenant) : [],
+            'agenda_hoje' => $modoAgendamento
+                ? $this->agendaDeHoje($agendamentos, $tenant, $confirmacoes, $semConfirmacao->pluck('id')->all())
+                : [],
             'setup_completo' => $setupCompleto,
         ]);
     }
@@ -147,13 +168,13 @@ class DashboardController extends Controller
      * `inicio` é timestamptz (instante absoluto); `data_hora` guarda o horário
      * de parede do estabelecimento. Cada coluna é comparada no seu formato.
      */
-    private function agendaDeHoje($agendamentos, $tenant): array
+    private function agendaDeHoje($agendamentos, $tenant, ConfirmacaoPresencaService $confirmacoes, array $semConfirmacaoIds): array
     {
         $tz = $tenant->resolvedTimezone();
         $inicioDia = Carbon::now($tz)->startOfDay();
         $fimDia = $inicioDia->copy()->endOfDay();
 
-        return (clone $agendamentos)
+        $lista = (clone $agendamentos)
             ->with(['profissional', 'recurso', 'servico', 'itensServico'])
             ->where('status', '!=', 'cancelado')
             ->where(fn ($q) => $q
@@ -161,8 +182,11 @@ class DashboardController extends Controller
                 ->orWhere(fn ($q2) => $q2
                     ->whereNull('data_hora')
                     ->whereBetween('inicio', [$inicioDia->copy()->utc(), $fimDia->copy()->utc()])))
-            ->get()
-            ->map(function (Agendamento $agendamento) use ($tz, $tenant) {
+            ->get();
+        $naoRecebeLembretes = $confirmacoes->quemNaoRecebeLembretes($tenant, $lista);
+
+        return $lista
+            ->map(function (Agendamento $agendamento) use ($tz, $tenant, $naoRecebeLembretes, $semConfirmacaoIds) {
                 $agendamento->setRelation('tenant', $tenant);
                 $inicio = EnviarLembretesJob::inicioNoFuso($agendamento);
                 $duracao = $agendamento->duracao_minutos
@@ -183,10 +207,27 @@ class DashboardController extends Controller
                     'valor_total' => $agendamento->valor_total,
                     'status' => $agendamento->status,
                     'no_show' => (bool) $agendamento->no_show,
+                    'confirmacao' => $this->situacaoConfirmacao($agendamento, $naoRecebeLembretes, $semConfirmacaoIds),
                 ];
             })
             ->sortBy('hora_inicio')
             ->values()
             ->all();
+    }
+
+    /**
+     * Selo de confirmação na linha do atendimento:
+     * confirmou | avisou_que_nao_vem | nao_recebe_lembretes | sem_confirmacao | null.
+     */
+    private function situacaoConfirmacao(Agendamento $agendamento, callable $naoRecebeLembretes, array $semConfirmacaoIds): ?string
+    {
+        return match (true) {
+            $agendamento->confirmed_by_client_at !== null => 'confirmou',
+            $agendamento->recusado_pelo_cliente_em !== null => 'avisou_que_nao_vem',
+            in_array($agendamento->status, ['concluido'], true) => null,
+            $naoRecebeLembretes($agendamento) => 'nao_recebe_lembretes',
+            in_array($agendamento->id, $semConfirmacaoIds, true) => 'sem_confirmacao',
+            default => null,
+        };
     }
 }
