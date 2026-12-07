@@ -1,56 +1,55 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { PageProps } from '@/types';
+import { PageProps, PlanoPublico } from '@/types';
 import LandingLayout from '@/Layouts/LandingLayout';
+import { algumPlanoTemTaxa, formatarReais, formatarValor, listaTaxas, textoLimiteBot, textoTaxaBot } from '@/lib/planos';
 
 const INDIGO = '#14b8a6';
 const JADE   = '#5eead4';
 
-interface Plano {
-    nome: string;
-    valor: number;
-    profissionais: number | null;
-    limite_bot_mes: number | null;
-    descricao: string;
-    destaque: boolean;
-    features: string[];
-    nao_inclui: string[];
-}
-
 interface Props extends PageProps {
-    planos: Record<string, Plano>;
+    planos: Record<string, PlanoPublico>;
+    trialDias: number;
+    mesesPagosNoAnual: number;
+    valorMinimoCobranca: number;
 }
 
-const faqs = [
-    {
-        q: 'Existe taxa por agendamento?',
-        a: 'Não. O valor do plano é fixo e os agendamentos incluídos não geram cobranças adicionais.',
-    },
-    {
-        q: 'Quais formas de pagamento são aceitas?',
-        a: 'Você pode pagar com cartão de crédito, com renovação automática, ou via Pix. No plano anual, paga o equivalente a 10 meses e usa por 12.',
-    },
-    {
-        q: 'O que acontece quando atinjo o limite de agendamentos?',
-        a: 'Você recebe um aviso antes de atingir o limite e pode fazer upgrade pelo painel. Seus agendamentos existentes continuam disponíveis.',
-    },
-    {
-        q: 'Preciso de cartão de crédito para o trial?',
-        a: 'Não. Você usa o sistema por 14 dias e escolhe a forma de pagamento somente quando decidir ativar a assinatura.',
-    },
-    {
-        q: 'Posso cancelar a qualquer momento?',
-        a: 'Sim, sem multa ou fidelidade. O cancelamento pode ser feito diretamente pelo painel.',
-    },
-    {
-        q: 'Como funciona o WhatsApp?',
-        a: 'Você conecta o seu próprio número de WhatsApp Business. O Agendabot cria uma instância dedicada para seu número — nenhum software extra para instalar.',
-    },
-    {
-        q: 'O bot funciona fora do horário comercial?',
-        a: 'Sim. O bot atende e agenda 24 horas por dia, 7 dias por semana — exatamente para isso ele existe.',
-    },
-];
+function montarFaqs(planos: Record<string, PlanoPublico>, trialDias: number, mesesPagosNoAnual: number, valorMinimoCobranca: number) {
+    const temTaxa = algumPlanoTemTaxa(planos);
+
+    return [
+        {
+            q: 'Existe taxa por agendamento?',
+            a: temTaxa
+                ? `Sim, só nos agendamentos que o bot marca pelo WhatsApp: ${listaTaxas(planos)}. Reservas que você faz pelo painel e agendamentos cancelados não pagam. O total do mês é cobrado via Pix no início do mês seguinte; meses abaixo de ${formatarReais(valorMinimoCobranca)} não são cobrados e, durante o teste grátis, nada é cobrado.`
+                : 'Não. O valor do plano é fixo e os agendamentos incluídos não geram cobranças adicionais.',
+        },
+        {
+            q: 'Quais formas de pagamento são aceitas?',
+            a: `Você pode pagar com cartão de crédito, com renovação automática, ou via Pix. No plano anual, paga o equivalente a ${mesesPagosNoAnual} meses e usa por 12.`,
+        },
+        {
+            q: 'O que acontece quando atinjo o limite de agendamentos?',
+            a: 'Você recebe um aviso antes de atingir o limite e pode fazer upgrade pelo painel. Seus agendamentos existentes continuam disponíveis.',
+        },
+        {
+            q: 'Preciso de cartão de crédito para o trial?',
+            a: `Não. Você usa o sistema por ${trialDias} dias e escolhe a forma de pagamento somente quando decidir ativar a assinatura.`,
+        },
+        {
+            q: 'Posso cancelar a qualquer momento?',
+            a: 'Sim, sem multa ou fidelidade. O cancelamento pode ser feito diretamente pelo painel.',
+        },
+        {
+            q: 'Como funciona o WhatsApp?',
+            a: 'Você conecta o seu próprio número de WhatsApp Business. O Agendabot cria uma instância dedicada para seu número — nenhum software extra para instalar.',
+        },
+        {
+            q: 'O bot funciona fora do horário comercial?',
+            a: 'Sim. O bot atende e agenda 24 horas por dia, 7 dias por semana — exatamente para isso ele existe.',
+        },
+    ];
+}
 
 function CheckIcon() {
     return (
@@ -61,15 +60,14 @@ function CheckIcon() {
     );
 }
 
-export default function Precos({ planos }: Props) {
+export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMinimoCobranca }: Props) {
     const [anual, setAnual] = useState(false);
     const [faqOpen, setFaqOpen] = useState<number | null>(null);
 
     const planoList = Object.entries(planos);
-
-    const valorMensal = (valor: number) => valor.toFixed(2).replace('.', ',');
-    const valorAnual  = (valor: number) => (valor * 10).toFixed(2).replace('.', ',');
-    const economiaAnual = (valor: number) => (valor * 2).toFixed(2).replace('.', ',');
+    const temTaxa = algumPlanoTemTaxa(planos);
+    const mesesGratis = 12 - mesesPagosNoAnual;
+    const faqs = montarFaqs(planos, trialDias, mesesPagosNoAnual, valorMinimoCobranca);
 
     return (
         <LandingLayout currentPage="precos">
@@ -86,11 +84,13 @@ export default function Precos({ planos }: Props) {
                 >
                     Um preço claro,<br />
                     <span className="italic" style={{ color: 'rgba(232,230,225,0.45)' }}>
-                        sem taxas escondidas.
+                        {temTaxa ? 'tudo à vista.' : 'sem taxas escondidas.'}
                     </span>
                 </h1>
                 <p className="mx-auto mt-4 max-w-md text-[16px]" style={{ color: 'rgba(232,230,225,0.45)' }}>
-                    Mensalidade fixa, sem cobrança por agendamento. Escolha entre pagamento mensal ou anual.
+                    {temTaxa
+                        ? 'Mensalidade fixa mais uma pequena taxa só pelos agendamentos que o bot marca. Escolha entre pagamento mensal ou anual.'
+                        : 'Mensalidade fixa, sem cobrança por agendamento. Escolha entre pagamento mensal ou anual.'}
                 </p>
 
                 {/* Toggle mensal/anual */}
@@ -121,7 +121,7 @@ export default function Precos({ planos }: Props) {
                             className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                             style={{ background: `${JADE}25`, color: JADE }}
                         >
-                            2 meses grátis
+                            {mesesGratis} {mesesGratis === 1 ? 'mês grátis' : 'meses grátis'}
                         </span>
                     </button>
                 </div>
@@ -170,7 +170,7 @@ export default function Precos({ planos }: Props) {
                                         color: plano.destaque ? 'white' : 'rgba(232,230,225,0.9)',
                                     }}
                                 >
-                                    {anual ? valorAnual(plano.valor) : valorMensal(plano.valor)}
+                                    {formatarValor(anual ? plano.valor_anual : plano.valor)}
                                 </span>
                                 <span className="text-sm" style={{ color: 'rgba(232,230,225,0.35)' }}>
                                     /{anual ? 'ano' : 'mês'}
@@ -179,7 +179,7 @@ export default function Precos({ planos }: Props) {
 
                             {anual && (
                                 <p className="mb-1 text-[11px]" style={{ color: JADE }}>
-                                    economia de R$ {economiaAnual(plano.valor)}/ano
+                                    economia de {formatarReais(plano.economia_anual)}/ano
                                 </p>
                             )}
 
@@ -189,12 +189,10 @@ export default function Precos({ planos }: Props) {
                                 style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)' }}
                             >
                                 <span className="text-[12px] font-semibold" style={{ color: JADE }}>
-                                    {plano.limite_bot_mes === null
-                                        ? 'Agendamentos via bot ilimitados'
-                                        : `Até ${plano.limite_bot_mes} agendamentos via bot/mês`}
+                                    {textoLimiteBot(plano)}
                                 </span>
-                                <span className="mt-0.5 block text-[11px]" style={{ color: 'rgba(232,230,225,0.4)' }}>
-                                    sem cobrança por agendamento
+                                <span className="mt-0.5 block text-[11px]" style={{ color: 'rgba(232,230,225,0.55)' }}>
+                                    {textoTaxaBot(plano)}
                                 </span>
                             </div>
 
@@ -236,17 +234,22 @@ export default function Precos({ planos }: Props) {
                     style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}
                 >
                     <p className="text-sm font-semibold" style={{ color: 'rgba(232,230,225,0.8)' }}>
-                        O valor exibido é o valor da sua assinatura.
+                        {temTaxa
+                            ? 'Mensalidade fixa + taxa só pelos agendamentos que o bot marca.'
+                            : 'O valor exibido é o valor da sua assinatura.'}
                     </p>
                     <p className="mt-1 text-xs" style={{ color: 'rgba(232,230,225,0.4)' }}>
-                        Sem taxa por agendamento. No anual, você paga 10 mensalidades e recebe 12 meses de acesso.
+                        {temTaxa
+                            ? `A taxa soma os agendamentos do bot no mês (reservas pelo painel e cancelados não contam) e é cobrada via Pix no início do mês seguinte. Meses abaixo de ${formatarReais(valorMinimoCobranca)} não são cobrados. `
+                            : 'Sem taxa por agendamento. '}
+                        No anual, você paga {mesesPagosNoAnual} mensalidades e recebe 12 meses de acesso.
                     </p>
                 </div>
 
                 {/* Trial notice */}
                 <div className="mx-auto mt-6 max-w-4xl text-center">
                     <p className="text-xs" style={{ color: 'rgba(232,230,225,0.3)' }}>
-                        Todos os planos incluem 14 dias de trial gratuito · Sem cartão de crédito · Cancele quando quiser
+                        Todos os planos incluem {trialDias} dias de trial gratuito · Sem cartão de crédito · Cancele quando quiser
                     </p>
                 </div>
             </div>

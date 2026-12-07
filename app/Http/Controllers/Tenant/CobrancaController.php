@@ -3,23 +3,15 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
-use App\Models\Agendamento;
+use App\Services\CobrancaBotService;
 use Illuminate\Http\JsonResponse;
 
 class CobrancaController extends Controller
 {
-    public function resumo(): JsonResponse
+    public function resumo(CobrancaBotService $cobrancas): JsonResponse
     {
         $tenant = app('tenant');
-
-        $agendamentosMes = Agendamento::where('tenant_id', $tenant->id)
-            ->where('origem', 'bot')
-            ->where('status', '!=', 'cancelado')
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->count();
-
-        $estimativa = round($agendamentosMes * (float) $tenant->taxa_agendamento_bot, 2);
+        $estimativa = $cobrancas->estimativaMesAtual($tenant);
 
         $historico = $tenant->cobrancasBot()
             ->orderByDesc('periodo')
@@ -27,9 +19,9 @@ class CobrancaController extends Controller
             ->get(['periodo', 'quantidade_agendamentos', 'valor_total', 'status']);
 
         return response()->json([
-            'agendamentos_mes' => $agendamentosMes,
-            'taxa' => (float) $tenant->taxa_agendamento_bot,
-            'estimativa' => $estimativa,
+            'agendamentos_mes' => $estimativa['quantidade'],
+            'taxa' => $estimativa['taxa'],
+            'estimativa' => $estimativa['valor'],
             'historico' => $historico,
         ]);
     }

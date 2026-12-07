@@ -7,6 +7,7 @@ use App\Jobs\EnviarLembretesJob;
 use App\Models\Agendamento;
 use App\Models\CobrancaBot;
 use App\Models\Conversa;
+use App\Services\CobrancaBotService;
 use App\Services\MetricasRetornoService;
 use App\Support\TenantAccess;
 use Carbon\Carbon;
@@ -102,6 +103,14 @@ class DashboardController extends Controller
             ]);
         }
 
+        // Cobrança da taxa do bot é assunto do dono: só administradores a veem.
+        $cobrancasBot = app(CobrancaBotService::class);
+        $veCobranca = TenantAccess::papel($tenant) === 'admin';
+        $estimativaBot = $veCobranca
+            ? $cobrancasBot->estimativaMesAtual($tenant)
+            : ['periodo' => $cobrancasBot->periodoAtual($tenant), 'quantidade' => 0, 'taxa' => 0.0, 'valor' => 0.0];
+        [$inicioMesBot, $fimMesBot] = $cobrancasBot->intervalo($tenant, $estimativaBot['periodo']);
+
         return Inertia::render('Tenant/Dashboard', [
             'tenant' => $tenant,
             'stats' => [
@@ -120,18 +129,20 @@ class DashboardController extends Controller
                     ->sum('valor_total'),
                 'whatsapp_conectado' => (bool) $tenant->whatsapp_conectado,
                 'bot_agendamentos_mes' => (clone $agendamentos)
-                    ->whereIn('origem', ['bot', 'whatsapp'])
+                    ->whereIn('origem', Agendamento::ORIGENS_BOT)
                     ->where('status', '!=', 'cancelado')
-                    ->whereMonth('created_at', now()->month)
-                    ->whereYear('created_at', now()->year)
+                    ->where('created_at', '>=', $inicioMesBot)
+                    ->where('created_at', '<', $fimMesBot)
                     ->count(),
-                'bot_taxa' => (float) $tenant->taxa_agendamento_bot,
+                'bot_taxa' => $estimativaBot['taxa'],
+                'bot_estimativa' => $estimativaBot['valor'],
+                'bot_estimativa_agendamentos' => $estimativaBot['quantidade'],
                 'conversas_aguardando' => $aguardandoHumano,
                 'conversas_nao_lidas' => $conversasNaoLidas,
                 'clientes_total' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->count(),
             ],
             'pendencias' => $pendencias->values(),
-            'ultima_cobranca_bot' => Schema::hasTable('cobrancas_bot')
+            'ultima_cobranca_bot' => $veCobranca && Schema::hasTable('cobrancas_bot')
                 ? CobrancaBot::where('tenant_id', $tenant->id)
                     ->orderByDesc('periodo')
                     ->first(['periodo', 'quantidade_agendamentos', 'valor_total', 'status'])

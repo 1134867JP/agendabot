@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AsaasApiException;
 use App\Services\AsaasService;
+use App\Support\PlanoCatalogo;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,15 +23,16 @@ class SubscriptionController extends Controller
 
         return Inertia::render('Tenant/Renovar', [
             'tenant' => $tenant,
-            'planos' => config('plans'),
+            'planos' => PlanoCatalogo::publico(),
             'planoAtual' => $tenant->plano,
+            'mesesPagosNoAnual' => PlanoCatalogo::MESES_PAGOS_NO_ANUAL,
         ]);
     }
 
     public function processarRenovacao(Request $request, AsaasService $asaas): \Symfony\Component\HttpFoundation\Response
     {
         $validated = $request->validate([
-            'plano' => 'required|in:starter,pro,business',
+            'plano' => ['required', Rule::in(PlanoCatalogo::slugs())],
             'ciclo' => 'required|in:mensal,anual',
             'metodo' => 'required|in:CREDIT_CARD,PIX',
         ]);
@@ -54,10 +57,12 @@ class SubscriptionController extends Controller
                 ),
             ));
 
-            $tenant->update([
-                'plano' => $validated['plano'],
-                'taxa_agendamento_bot' => 0,
-            ]);
+            // Trocar de plano já aplica a taxa do novo plano; renovar o mesmo
+            // plano mantém a taxa contratada (a confirmação do pagamento
+            // aplica a taxa a quem está assinando pela primeira vez).
+            if ($validated['plano'] !== $tenant->plano) {
+                $tenant->update(PlanoCatalogo::atributosDoPlano($validated['plano']));
+            }
 
             // O POST é feito pelo Inertia via Axios. Um redirect 302 externo
             // faria o Axios seguir o checkout do Asaas dentro do XHR e falhar

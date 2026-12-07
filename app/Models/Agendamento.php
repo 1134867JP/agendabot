@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Agendamento extends Model
 {
+    /** Origens de agendamentos marcados pelo bot no WhatsApp ('whatsapp' é o valor legado). */
+    public const ORIGENS_BOT = ['bot', 'whatsapp'];
+
     protected $fillable = [
         'tenant_id', 'recurso_id', 'cliente_nome', 'cliente_telefone',
         'inicio', 'fim', 'status', 'origem', 'observacoes', 'valor_total', 'lembrete_enviado',

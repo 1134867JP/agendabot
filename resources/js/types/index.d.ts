@@ -78,6 +78,21 @@ export interface SubscriptionInfo {
     isento_cobranca: boolean;
 }
 
+/** Plano como o backend envia (App\Support\PlanoCatalogo::publico, fonte config/plans.php). */
+export interface PlanoPublico {
+    nome: string;
+    descricao: string;
+    destaque: boolean;
+    valor: number;
+    valor_anual: number;
+    economia_anual: number;
+    taxa_agendamento_bot: number;
+    profissionais: number | null;
+    limite_bot_mes: number | null;
+    features: string[];
+    nao_inclui: string[];
+}
+
 export interface HorarioFuncionamento {
     id: number;
     dia_semana: number;

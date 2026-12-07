@@ -7,25 +7,6 @@ const INDIGO = '#14b8a6';
 const JADE   = '#5eead4';
 const DARK   = '#0d1012';
 
-// ── Planos ────────────────────────────────────────────────────────────────────
-const PLANOS = [
-    {
-        slug: 'basico', nome: 'Básico', valor: 79.90, destaque: false,
-        descricao: 'Até 3 recursos, 300 conversas/mês',
-        features: ['Bot WhatsApp com IA', 'Até 3 recursos', '300 conversas por mês', 'Agenda visual', 'Reserva manual'],
-    },
-    {
-        slug: 'profissional', nome: 'Profissional', valor: 129.90, destaque: true,
-        descricao: 'Até 10 recursos, 1.500 conversas/mês',
-        features: ['Bot WhatsApp com IA', 'Até 10 recursos', '1.500 conversas por mês', 'Relatórios avançados', 'Suporte prioritário'],
-    },
-    {
-        slug: 'ilimitado', nome: 'Ilimitado', valor: 199.90, destaque: false,
-        descricao: 'Recursos ilimitados, conversas ilimitadas',
-        features: ['Bot WhatsApp com IA', 'Recursos ilimitados', 'Conversas ilimitadas', 'Histórico completo', 'Suporte via chat'],
-    },
-];
-
 // ── Chat mockup ───────────────────────────────────────────────────────────────
 const chatMessages = [
     { from: 'client', text: 'Oi! Quero marcar um horário com o João pra amanhã' },

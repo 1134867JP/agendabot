@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CobrancaBot;
 use App\Models\Tenant;
 use App\Models\TokenUsage;
+use App\Support\PlanoCatalogo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,7 +28,7 @@ class FinanceiroController extends Controller
             // Receita: mensalidade do plano
             $mensalidade = $tenant->isento_cobranca
                 ? 0.0
-                : (float) (config("plans.{$tenant->plano}.valor") ?? 0);
+                : PlanoCatalogo::valorMensal((string) $tenant->plano);
 
             // Receita: taxa variável de bot (cobranças registradas)
             $cobranca = CobrancaBot::where('tenant_id', $tenant->id)

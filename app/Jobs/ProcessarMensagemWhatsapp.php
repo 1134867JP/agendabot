@@ -11,6 +11,7 @@ use App\Models\OperationalEvent;
 use App\Models\Tenant;
 use App\Services\AgendamentoService;
 use App\Services\AgendouService;
+use App\Services\CobrancaBotService;
 use App\Services\IntencaoService;
 use App\Services\OutboundMessageService;
 use App\Services\TranscricaoAudioService;
@@ -116,11 +117,14 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
         // A mensagem do cliente já foi salva no webhook; aqui só respondemos o aviso.
         $limiteBot = $this->tenant->isento_cobranca ? null : config("plans.{$this->tenant->plano}.limite_bot_mes");
         if ($limiteBot !== null) {
+            // Mesmo mês (fuso do estabelecimento) e mesmas origens da cobrança da taxa.
+            $cobrancasBot = app(CobrancaBotService::class);
+            [$inicioMes, $fimMes] = $cobrancasBot->intervalo($this->tenant, $cobrancasBot->periodoAtual($this->tenant));
             $agendamentosMes = Agendamento::where('tenant_id', $this->tenant->id)
-                ->where('origem', 'bot')
+                ->whereIn('origem', Agendamento::ORIGENS_BOT)
                 ->where('status', '!=', 'cancelado')
-                ->whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
+                ->where('created_at', '>=', $inicioMes)
+                ->where('created_at', '<', $fimMes)
                 ->count();
 
             $alertaKey = "alerta_limite_80_{$this->tenant->id}_".now()->format('Ym');
