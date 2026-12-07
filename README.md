@@ -399,16 +399,25 @@ No painel em `/painel/configuracoes/bot`:
 
 ### Custo da Claude API
 
-Com Haiku 4.5 e prompt caching (~70% de cache hit rate):
+Preços em `config/ai.php` (`pricing.claude`), em US$ por milhão de tokens:
 
-| Tipo de token | Preço |
-|--------------|-------|
-| Input | US$ 1,00 / MTok |
-| Output | US$ 5,00 / MTok |
-| Cache write | US$ 1,25 / MTok |
-| Cache read | US$ 0,10 / MTok |
+| Modelo | Entrada | Saída | Cache write | Cache read |
+|--------|---------|-------|-------------|------------|
+| Haiku 4.5 (`claude-haiku-4-5-20251001`, padrão) | 1,00 | 5,00 | 1,25 | 0,10 |
+| Haiku mais novo (`claude-haiku-5-5`), prompt até 100 mil tokens | 0,10 | 0,50 | 0,125 | 0,01 |
+| Haiku mais novo, prompt acima de 100 mil tokens | 0,50 | 2,50 | 0,625 | 0,05 |
 
-Custo estimado: **~US$ 0,0004 por mensagem**. O painel `/superadmin/tokens` exibe custo real por empresa, input/output tokens, cache hits e economia gerada pelo cache.
+O modelo é escolhido por `CLAUDE_MODEL`; o código funciona com os dois (o `ClaudeProvider`
+não envia ao modelo novo o que ele recusa e lê a resposta mesmo com blocos de raciocínio).
+`CLAUDE_BOT_EFFORT` (padrão `low`) controla o quanto o modelo novo pensa antes de responder.
+O modelo novo conta cerca de 30% mais tokens para o mesmo texto; o custo registrado já usa os
+tokens reais de cada chamada. Para comparar os modelos em conversas reais (precisa de chave):
+
+```bash
+php artisan bot:avaliar-modelo --modelo=claude-haiku-4-5-20251001,claude-haiku-5-5 -v
+```
+
+O painel `/superadmin/tokens` exibe custo real por empresa e por modelo, input/output tokens, cache hits, economia gerada pelo cache e quanto o consumo Claude do mês custaria em cada modelo.
 
 ---
 
@@ -522,6 +531,7 @@ EVOLUTION_API_KEY=sua-chave-global
 
 CLAUDE_API_KEY=sk-ant-...
 CLAUDE_MODEL=claude-haiku-4-5-20251001
+CLAUDE_BOT_EFFORT=low
 
 ASAAS_API_KEY=
 ASAAS_SANDBOX=true
