@@ -7,6 +7,7 @@ use App\Jobs\ProcessarMensagemWhatsapp;
 use App\Jobs\SincronizarConversasWhatsappJob;
 use App\Models\Tenant;
 use App\Services\ConversaSyncService;
+use App\Services\PreferenciaMensagensService;
 use App\Services\WhatsAppSyncState;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,6 +20,7 @@ class WebhookController extends Controller
         string $tenantSlug,
         ConversaSyncService $sync,
         WhatsAppSyncState $syncState,
+        PreferenciaMensagensService $preferencias,
     ): Response {
         $tenant = Tenant::where('slug', $tenantSlug)
             ->where('ativo', true)
@@ -157,6 +159,13 @@ class WebhookController extends Controller
 
         if (! $mensagem) {
             // Duplicata (mesmo evolution_message_id) — nada a processar
+            return response('ok');
+        }
+
+        // SAIR/VOLTAR das mensagens automáticas é tratado aqui, antes do bot e
+        // mesmo com bot desligado ou conversa com a equipe: a resposta é fixa e
+        // a mensagem não vai para a IA.
+        if ($preferencias->tratarComandoDoCliente($tenant, $mensagem)) {
             return response('ok');
         }
 

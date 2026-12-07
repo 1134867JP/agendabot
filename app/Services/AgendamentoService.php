@@ -129,7 +129,11 @@ class AgendamentoService
 
     public function cancelar(Agendamento $agendamento): void
     {
-        $agendamento->update(['status' => 'cancelado']);
+        if ($agendamento->status === 'cancelado') {
+            return; // Mantém o momento do primeiro cancelamento.
+        }
+
+        $agendamento->update(['status' => 'cancelado', 'cancelado_em' => now()]);
     }
 
     private function validarAntecedencia(Carbon $inicio, array $regras, string $tz): void

@@ -60,6 +60,8 @@ class BotTransferenciaAposAcaoTest extends TestCase
         $conversa = $this->clienteEnvia('5551933000001', 'preciso cancelar meu horário de quinta');
 
         $this->assertSame('cancelado', $agendamento->fresh()->status);
+        // Momento do cancelamento usado nas métricas de retorno.
+        $this->assertNotNull($agendamento->fresh()->cancelado_em);
         $this->assertSame('ativa', $conversa->status_v2);
         $this->assertStringContainsString('foi cancelado', $this->ultimaRespostaDoBot($conversa));
         $this->assertSame(1, $this->chamadasAIa());

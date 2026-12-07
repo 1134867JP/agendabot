@@ -10,9 +10,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Cliente extends Model
 {
-    protected $fillable = ['tenant_id', 'nome', 'telefone', 'cpf', 'data_nascimento', 'observacoes'];
+    /** Quem mudou a preferência de mensagens automáticas por último. */
+    public const ALTERADO_PELO_CLIENTE = 'cliente';
 
-    protected $casts = ['tenant_id' => 'integer', 'data_nascimento' => 'date'];
+    public const ALTERADO_PELA_EQUIPE = 'equipe';
+
+    protected $fillable = [
+        'tenant_id', 'nome', 'telefone', 'cpf', 'data_nascimento', 'observacoes',
+        'mensagens_automaticas_desativadas_em', 'mensagens_automaticas_alteradas_em',
+        'mensagens_automaticas_alteradas_por',
+    ];
+
+    protected $casts = [
+        'tenant_id' => 'integer',
+        'data_nascimento' => 'date',
+        'mensagens_automaticas_desativadas_em' => 'datetime',
+        'mensagens_automaticas_alteradas_em' => 'datetime',
+    ];
 
     public function tenant(): BelongsTo
     {
@@ -27,5 +41,15 @@ class Cliente extends Model
     public function conversas(): HasMany
     {
         return $this->hasMany(Conversa::class);
+    }
+
+    /**
+     * Falso quando o cliente respondeu SAIR (ou a equipe desligou no painel).
+     * Para decidir um envio, use OutboundMessageService::podeEnviarAutomatica(),
+     * que também considera o mesmo telefone gravado em outro formato.
+     */
+    public function aceitaMensagensAutomaticas(): bool
+    {
+        return $this->mensagens_automaticas_desativadas_em === null;
     }
 }
