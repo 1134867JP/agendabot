@@ -11,7 +11,10 @@ interface RegrasAgendamentoConfig {
     permite_cliente_remarcar: boolean;
     permite_cliente_cancelar: boolean;
     politica_cancelamento: string | null;
+    horas_alerta_sem_confirmacao: number;
 }
+
+const HORAS_ALERTA = [1, 2, 3, 4, 6, 12, 24];
 
 interface Props extends PageProps {
     config: RegrasAgendamentoConfig;
@@ -54,7 +57,11 @@ export default function RegrasAgendamento({ config }: Props) {
         permite_cliente_remarcar: config.permite_cliente_remarcar,
         permite_cliente_cancelar: config.permite_cliente_cancelar,
         politica_cancelamento: config.politica_cancelamento ?? '',
+        horas_alerta_sem_confirmacao: config.horas_alerta_sem_confirmacao ?? 3,
     });
+    const opcoesHorasAlerta = HORAS_ALERTA.includes(data.horas_alerta_sem_confirmacao)
+        ? HORAS_ALERTA
+        : [...HORAS_ALERTA, data.horas_alerta_sem_confirmacao].sort((a, b) => a - b);
 
     const presetAtivo = PRESETS.find(preset =>
         preset.values.antecedencia_minima_minutos === data.antecedencia_minima_minutos
@@ -130,6 +137,29 @@ export default function RegrasAgendamento({ config }: Props) {
                             <Toggle checked={data.permite_cliente_cancelar} onChange={value => setData('permite_cliente_cancelar', value)} ariaLabel="Permitir que o cliente cancele pelo WhatsApp" />
                         </div>
                     </div>
+                </section>
+
+                <section className="card p-4 sm:p-6">
+                    <h2 className="text-sm font-semibold text-primary">Confirmação do lembrete</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
+                        O lembrete pede para o cliente responder SIM ou NÃO. Quem responde NÃO libera o horário na hora.
+                    </p>
+                    <label className="mt-4 block sm:max-w-xs">
+                        <span className="label mb-1">Avisar se o cliente não responder até</span>
+                        <select
+                            className="input"
+                            value={data.horas_alerta_sem_confirmacao}
+                            onChange={e => setData('horas_alerta_sem_confirmacao', Number(e.target.value))}
+                        >
+                            {opcoesHorasAlerta.map(horas => (
+                                <option key={horas} value={horas}>{horas === 1 ? '1 hora antes' : `${horas} horas antes`}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <p className="mt-2 text-xs" style={{ color: 'var(--text-3)' }}>
+                        O aviso aparece na tela Hoje, com o selo "Sem confirmação" no atendimento.
+                    </p>
+                    {errors.horas_alerta_sem_confirmacao && <p className="mt-1 text-xs text-red-400">{errors.horas_alerta_sem_confirmacao}</p>}
                 </section>
 
                 <section className="card overflow-hidden">

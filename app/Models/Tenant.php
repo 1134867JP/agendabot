@@ -337,7 +337,19 @@ class Tenant extends Model
             'permite_cliente_remarcar' => true,
             'permite_cliente_cancelar' => true,
             'politica_cancelamento' => null,
+            'horas_alerta_sem_confirmacao' => 3,
         ], $this->configuracoes['regras_agendamento'] ?? []);
+    }
+
+    /**
+     * Se o cliente não responder ao pedido de confirmação até tantas horas
+     * antes do horário, o painel avisa o dono (Regras da agenda; padrão 3h).
+     */
+    public function horasAlertaSemConfirmacao(): int
+    {
+        $horas = (int) ($this->regrasAgendamentoConfig()['horas_alerta_sem_confirmacao'] ?? 0);
+
+        return $horas > 0 ? min($horas, 48) : 3;
     }
 
     /**

@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\ProcessarMensagemWhatsapp;
 use App\Models\Agendamento;
 use App\Models\Cliente;
 use App\Models\Profissional;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\AgendamentoService;
+use App\Services\ConfirmacaoPresencaService;
 use App\Services\ConversaSyncService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,13 +100,14 @@ class CanceladoEmTest extends TestCase
     {
         $telefone = '5551988000001';
         $cliente = Cliente::create(['tenant_id' => $this->tenant->id, 'telefone' => $telefone, 'nome' => 'Cliente']);
-        $agendamento = $this->agendamento(['cliente_id' => $cliente->id, 'cliente_telefone' => $telefone]);
+        // O "não" só cancela direto quando responde ao pedido de confirmação do lembrete.
+        $agendamento = $this->agendamento(['cliente_id' => $cliente->id, 'cliente_telefone' => $telefone, 'lembrete_enviado' => true]);
         Http::fake(['*' => Http::response(['status' => 'success'], 200)]);
 
         $mensagem = app(ConversaSyncService::class)->registrarMensagemRecebida(
             $this->tenant, $telefone, 'não', 'MSG_CANCELA_1', 'Cliente'
         );
-        ProcessarMensagemWhatsapp::dispatchSync($this->tenant, $telefone, $mensagem->id);
+        $this->assertTrue(app(ConfirmacaoPresencaService::class)->tratarRespostaDoCliente($this->tenant, $mensagem));
 
         $agendamento->refresh();
         $this->assertSame('cancelado', $agendamento->status);

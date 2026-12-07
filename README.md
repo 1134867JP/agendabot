@@ -79,6 +79,7 @@ Evolution API ──── webhook ────► POST /webhook/{tenant-slug}
 2. `WebhookController` identifica o tenant pelo slug, filtra mensagens `fromMe`, e despacha `ProcessarMensagemWhatsapp`
 3. O job verifica duplicatas por `evolution_message_id`, cria/atualiza `Cliente` e `Conversa`
    - Antes de despachar o job, o webhook verifica se a mensagem é só **SAIR** (ou parar/stop/cancelar lembretes) ou **VOLTAR**: nesse caso o `PreferenciaMensagensService` liga/desliga as mensagens automáticas do cliente, responde com texto fixo e a mensagem não vai para o bot. Lembretes e confirmações automáticas passam por `OutboundMessageService::podeEnviarAutomatica()` (propósitos em `OutboundMessage::PROPOSITOS_AUTOMATICOS`).
+   - Em seguida, se a mensagem é só a resposta ao pedido de confirmação do lembrete (SIM, ok, 👍, NÃO, "não vou", cancela…) e o cliente tem horário futuro aguardando resposta, o `ConfirmacaoPresencaService` confirma (`confirmed_by_client_at`) ou cancela pelo `AgendamentoService` (`recusado_pelo_cliente_em`) e responde com texto fixo. Mensagens ambíguas seguem para o bot.
 4. Se a conversa está em atendimento humano, salva a mensagem e não aciona o Claude
 5. O job verifica o limite de agendamentos via bot do plano e envia aviso ao dono caso necessário
 6. Monta histórico das últimas 12 mensagens (ajustado para garantir que começa com `role=user`)
@@ -205,7 +206,8 @@ Integração com gateway de pagamentos Asaas para criar clientes, cobranças e a
 | `ProcessarMensagemWhatsapp` | Orquestra todo o fluxo do bot (tries=3, backoff 30/60/120s, timeout 90s) |
 | `CreateEvolutionInstanceJob` | Cria instância na Evolution API após onboarding |
 | `ExpirarConversasInativasJob` | Reseta conversas sem atividade há mais de 30 min para evitar estados corrompidos |
-| `EnviarLembretesJob` | Envia lembrete de agendamento via WhatsApp (D-1) |
+| `EnviarLembretesJob` | Envia lembrete de agendamento via WhatsApp (2h antes na barbearia, 24h nos demais), pedindo SIM ou NÃO |
+| `AlertarSemConfirmacaoJob` | A cada 5 min, marca `alerta_sem_confirmacao_em` em quem não respondeu ao lembrete até X horas antes (Regras da agenda, padrão 3h); aparece na tela Hoje e no sino |
 | `BackupELimparHistoricoJob` | Aplica a retenção de mensagens do plano: 30 dias no Starter, 90 no Pro e ilimitada no Business |
 | `SincronizarConversasWhatsappJob` | Sincroniza conversas e nomes via API do Evolution (com lock para evitar duplicatas) |
 | `VerificarTrialExpiradoJob` | Verifica trials vencidos e envia e-mail de aviso |

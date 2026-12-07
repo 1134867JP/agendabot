@@ -6,6 +6,7 @@ use App\Jobs\BackupELimparHistoricoJob;
 use App\Jobs\ProcessarMensagemWhatsapp;
 use App\Jobs\SincronizarConversasWhatsappJob;
 use App\Models\Tenant;
+use App\Services\ConfirmacaoPresencaService;
 use App\Services\ConversaSyncService;
 use App\Services\PreferenciaMensagensService;
 use App\Services\WhatsAppSyncState;
@@ -21,6 +22,7 @@ class WebhookController extends Controller
         ConversaSyncService $sync,
         WhatsAppSyncState $syncState,
         PreferenciaMensagensService $preferencias,
+        ConfirmacaoPresencaService $confirmacoes,
     ): Response {
         $tenant = Tenant::where('slug', $tenantSlug)
             ->where('ativo', true)
@@ -166,6 +168,13 @@ class WebhookController extends Controller
         // mesmo com bot desligado ou conversa com a equipe: a resposta é fixa e
         // a mensagem não vai para a IA.
         if ($preferencias->tratarComandoDoCliente($tenant, $mensagem)) {
+            return response('ok');
+        }
+
+        // SIM/NÃO ao pedido de confirmação (lembrete): também tratado aqui, com
+        // resposta fixa, porque o lembrete sai mesmo com o bot desligado. Mensagem
+        // ambígua ou sem horário aguardando confirmação segue para o bot.
+        if ($confirmacoes->tratarRespostaDoCliente($tenant, $mensagem)) {
             return response('ok');
         }
 

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\EnviarLembretesJob;
 use App\Jobs\SincronizarConversasWhatsappJob;
+use App\Models\Agendamento;
 use App\Models\Cliente;
 use App\Models\Conversa;
 use App\Models\Mensagem;
+use App\Services\ConfirmacaoPresencaService;
 use App\Services\EvolutionApiService;
 use App\Services\OutboundMessageService;
 use App\Services\WhatsAppSyncState;
@@ -87,7 +90,7 @@ class ConversaController extends Controller
         return response()->json($mensagens);
     }
 
-    public function notificacoes(): JsonResponse
+    public function notificacoes(ConfirmacaoPresencaService $confirmacoes): JsonResponse
     {
         $tenant = app('tenant');
 
@@ -125,9 +128,22 @@ class ConversaController extends Controller
                 'em' => $c->ultima_mensagem_em,
             ]);
 
+        // Clientes que não confirmaram o horário de hoje (ver AlertarSemConfirmacaoJob).
+        $semConfirmacao = ($tenant->modo_bot ?? 'agendamento') === 'agendamento'
+            ? $confirmacoes->semConfirmacaoHoje(
+                TenantAccess::scopeAgendamentos(Agendamento::where('tenant_id', $tenant->id), $tenant),
+                $tenant,
+            )->map(fn (Agendamento $a) => [
+                'id' => $a->id,
+                'cliente_nome' => $a->cliente_nome,
+                'hora' => EnviarLembretesJob::inicioNoFuso($a)->format('H:i'),
+            ])->values()
+            : collect();
+
         return response()->json([
             'conversas_nao_lidas' => $total,
             'preview' => $preview,
+            'sem_confirmacao' => $semConfirmacao,
             'ultima_conversa_id' => $ultimaMensagem?->conversa_id,
             'ultima_mensagem_id' => $ultimaMensagem?->id,
             'ultima_mensagem_em' => $ultimaMensagem?->enviada_em,
