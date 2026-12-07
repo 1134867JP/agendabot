@@ -64,7 +64,7 @@ export default function OnboardingStep3({ tenant, defaults }: Props) {
                     </div>
 
                     <div className="grid flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-                        <main className="min-w-0">
+                        <main className="anim-page min-w-0">
                             <div className="mb-6">
                                 <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--jade)' }}>
                                     Vamos deixar tudo pronto

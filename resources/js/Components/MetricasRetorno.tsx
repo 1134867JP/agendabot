@@ -161,7 +161,7 @@ function BarraCancelamentos({ cancelamentos }: { cancelamentos: MetricasRetorno[
 
     return (
         <div>
-            <div className="flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--border)' }} aria-hidden>
+            <div className="anim-grow-x flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--border)' }} aria-hidden>
                 {partes.map(parte => (
                     <div key={parte.rotulo} style={{ width: `${(parte.valor / total) * 100}%`, background: parte.cor }} />
                 ))}

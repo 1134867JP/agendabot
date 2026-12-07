@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import ForceDark from '@/Components/ForceDark';
+import { useRevelarAoRolar } from '@/hooks/useRevelarAoRolar';
 
 const DARK  = '#0d1012';
 const INDIGO = '#14b8a6';
@@ -128,6 +129,7 @@ function LandingFooter() {
 
 export default function LandingLayout({ children, currentPage }: Props) {
     const [scrolled, setScrolled] = useState(false);
+    useRevelarAoRolar();
 
     useEffect(() => {
         const handler = () => setScrolled(window.scrollY > 20);

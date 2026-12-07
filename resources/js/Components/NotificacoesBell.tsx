@@ -67,6 +67,14 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
     const count = naoLidas + semConfirmacao.length;
     const [aberto, setAberto] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    // O sino balança só quando chega mensagem nova com a tela aberta, não ao montar
+    // (o layout é remontado a cada troca de página).
+    const contagemAnterior = useRef(count);
+    const [toques, setToques] = useState(0);
+    useEffect(() => {
+        if (count > contagemAnterior.current) setToques(t => t + 1);
+        contagemAnterior.current = count;
+    }, [count]);
     const btnSize = size === 'sm' ? 'h-7 w-7' : 'h-8 w-8';
     const iconSize = size === 'sm' ? 15 : 17;
     const dropdownPos = align === 'right' ? 'right-0' : 'left-0';
@@ -90,12 +98,13 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
                 style={{ color: count > 0 ? '#00a884' : 'var(--text-3)' }}
                 title={count > 0 ? `${count} notificação(ões)` : 'Notificações'}
             >
-                <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <svg key={`sino-${toques}`} className={toques > 0 ? 'anim-ring' : undefined} width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
                 </svg>
                 {count > 0 && (
                     <span
-                        className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white"
+                        key={`badge-${toques}`}
+                        className={`${toques > 0 ? 'anim-pop ' : ''}absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white`}
                         style={{ background: '#00a884' }}
                     >
                         {count > 99 ? '99+' : count}
@@ -106,7 +115,7 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
             {/* Dropdown */}
             {aberto && (
                 <div
-                    className={`absolute ${dropdownPos} top-full z-50 mt-2 w-72 rounded-2xl shadow-2xl overflow-hidden`}
+                    className={`anim-scale-in origin-top absolute ${dropdownPos} top-full z-50 mt-2 w-72 rounded-2xl shadow-2xl overflow-hidden`}
                     style={{ background: 'var(--bg-card, var(--bg-surface))', border: '1px solid var(--border)' }}
                 >
                     {/* Header */}

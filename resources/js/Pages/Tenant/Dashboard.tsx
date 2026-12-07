@@ -6,6 +6,7 @@ import { usaProfissionais } from '@/lib/tenantNav';
 import { linkWhatsApp } from '@/lib/telefone';
 import { useConfirm } from '@/hooks/useConfirm';
 import { MetricasRetorno, RetornoDoMesResumo } from '@/Components/MetricasRetorno';
+import NumeroAnimado from '@/Components/UI/NumeroAnimado';
 
 interface Stats {
     agendamentos_hoje: number;
@@ -101,7 +102,9 @@ function StatCard({ label, value, sub, href }: { label: string; value: string | 
         <Link href={href} className="card-hover flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
             <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
             <div>
-                <p className="truncate text-lg font-semibold leading-none text-primary sm:text-2xl">{value}</p>
+                <p className="truncate text-lg font-semibold leading-none text-primary sm:text-2xl">
+                    {typeof value === 'number' ? <NumeroAnimado valor={value} /> : value}
+                </p>
                 <p className="mt-1 hidden text-xs sm:block" style={{ color: 'var(--text-3)' }}>{sub}</p>
             </div>
         </Link>
@@ -413,7 +416,7 @@ export default function TenantDashboard({
                                 <p className="text-xs" style={{ color: 'var(--text-3)' }}>Os horários marcados pelo WhatsApp aparecem aqui automaticamente.</p>
                             </div>
                         ) : (
-                            <ul>
+                            <ul className="anim-list">
                                 {agenda_hoje.map(item => (
                                     <LinhaAtendimento
                                         key={item.id}

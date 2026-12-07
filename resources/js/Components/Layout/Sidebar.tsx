@@ -35,7 +35,7 @@ const SECTIONS_TENANT: { label: string; items: NavItem[] }[] = [
     {
         label: 'Gestão',
         items: [
-            { label: 'Desempenho', routeName: 'tenant.analytics', path: '/painel/analytics', planos: ['pro', 'business'], adminOnly: true, icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 00-2-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2 2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+            { label: 'Desempenho', routeName: 'tenant.analytics', path: '/painel/analytics', planos: ['pro', 'business'], adminOnly: true, icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 00-2-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
         ],
     },
     {
@@ -164,7 +164,7 @@ export default function Sidebar({
             {/* Mobile overlay */}
             {open && (
                 <div
-                    className="fixed inset-0 z-20 bg-black/60 backdrop-blur-xs lg:hidden" aria-hidden="true"
+                    className="anim-fade-in fixed inset-0 z-20 bg-black/60 backdrop-blur-xs lg:hidden" aria-hidden="true"
                     onClick={onClose}
                 />
             )}
@@ -172,7 +172,7 @@ export default function Sidebar({
             <aside
                 className={`
                     fixed inset-y-0 left-0 z-30 flex w-64 max-w-[calc(100vw-2rem)] flex-col lg:w-52
-                    transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:z-auto
+                    transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:static lg:translate-x-0 lg:z-auto
                     ${open ? 'translate-x-0' : '-translate-x-full'}
                 `}
                 style={{ background: 'var(--bg-sidebar)', borderRight: '1px solid var(--border)' }}

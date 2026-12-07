@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import AppLayout from '@/Layouts/AppLayout';
+import NumeroAnimado from '@/Components/UI/NumeroAnimado';
 import { MetricasRetorno, RetornoDoMesDetalhado } from '@/Components/MetricasRetorno';
 
 interface Stat {
@@ -48,7 +49,7 @@ function StatCard({
     suffix = '%',
 }: {
     label: string;
-    value: string;
+    value: React.ReactNode;
     sub?: string;
     change?: number;
     suffix?: string;
@@ -125,7 +126,7 @@ function RankingList({ items, emptyText }: { items: ItemRanking[]; emptyText: st
     const max = Math.max(items[0]?.total ?? 0, 1);
 
     return (
-        <ul className="space-y-4">
+        <ul className="anim-list space-y-4">
             {items.map((item, i) => (
                 <li key={`${item.nome}-${i}`}>
                     <div className="mb-1.5 flex items-center justify-between gap-4">
@@ -134,8 +135,8 @@ function RankingList({ items, emptyText }: { items: ItemRanking[]; emptyText: st
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--border)' }}>
                         <div
-                            className="h-full rounded-full"
-                            style={{ width: `${(item.total / max) * 100}%`, background: 'var(--accent)' }}
+                            className="anim-grow-x h-full rounded-full"
+                            style={{ width: `${(item.total / max) * 100}%`, background: 'var(--accent)', animationDelay: `${220 + i * 60}ms` }}
                         />
                     </div>
                 </li>
@@ -156,8 +157,10 @@ export default function Analytics({
     retorno,
 }: Props) {
     const agendamento = modo === 'agendamento';
-    const receita = stats.receita_mes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const receitaBot = stats.receita_bot.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+    const receita = <NumeroAnimado valor={stats.receita_mes} formatar={brl} />;
+    const receitaBot = <NumeroAnimado valor={stats.receita_bot} formatar={brl} />;
     const tempoResposta = stats.tempo_resposta_ms > 0 ? `${(stats.tempo_resposta_ms / 1000).toFixed(1)}s` : '—';
     const inicio = new Date(`${periodo.inicio}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
     const fim = new Date(`${periodo.fim}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
@@ -201,14 +204,14 @@ export default function Analytics({
                 <div className={`grid gap-4 sm:grid-cols-2 ${agendamento ? 'xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
                     {agendamento ? (
                         <>
-                            <StatCard label="Agendamentos" value={String(stats.total_mes)} sub="confirmados e concluídos" change={comparacao.agendamentos} />
+                            <StatCard label="Agendamentos" value={<NumeroAnimado valor={stats.total_mes} />} sub="confirmados e concluídos" change={comparacao.agendamentos} />
                             <StatCard label="Receita prevista" value={receita} sub="valor dos agendamentos" change={comparacao.receita} />
-                            <StatCard label="Conversas" value={String(stats.conversas_mes)} sub="clientes que chamaram no WhatsApp" change={comparacao.conversas} />
-                            <StatCard label="Conversão" value={`${stats.taxa_conversao}%`} sub="desses, marcaram pelo bot" change={comparacao.conversao} suffix=" p.p." />
+                            <StatCard label="Conversas" value={<NumeroAnimado valor={stats.conversas_mes} />} sub="clientes que chamaram no WhatsApp" change={comparacao.conversas} />
+                            <StatCard label="Conversão" value={<NumeroAnimado valor={stats.taxa_conversao} formatar={pct} />} sub="desses, marcaram pelo bot" change={comparacao.conversao} suffix=" p.p." />
                         </>
                     ) : (
                         <>
-                            <StatCard label="Conversas" value={String(stats.conversas_mes)} sub="atendimentos iniciados" change={comparacao.conversas} />
+                            <StatCard label="Conversas" value={<NumeroAnimado valor={stats.conversas_mes} />} sub="atendimentos iniciados" change={comparacao.conversas} />
                             <StatCard label="Tempo de resposta" value={tempoResposta} sub="média do processamento" />
                         </>
                     )}

@@ -129,7 +129,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
 
             {/* ── Plans grid ──────────────────────────────────────────────────── */}
             <div className="px-4 py-10 sm:px-6 sm:py-12">
-                <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-3">
+                <div className="anim-list mx-auto grid max-w-4xl gap-4 md:grid-cols-3">
                     {planoList.map(([slug, plano]) => (
                         <div
                             key={slug}
@@ -230,6 +230,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                 </div>
 
                 <div
+                    data-reveal
                     className="mx-auto mt-8 max-w-4xl rounded-2xl p-6 text-center"
                     style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}
                 >
@@ -256,7 +257,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
 
             {/* ── FAQ ─────────────────────────────────────────────────────────── */}
             <div className="px-5 py-14 sm:px-6 sm:py-16" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                <div className="mx-auto max-w-2xl">
+                <div data-reveal className="mx-auto max-w-2xl">
                     <div className="mb-10 text-center">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: INDIGO }}>FAQ</p>
                         <h2 className="text-3xl sm:text-4xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.9)' }}>

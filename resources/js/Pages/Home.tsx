@@ -345,7 +345,7 @@ export default function Home() {
             </div>
 
             {/* ── Como funciona ─────────────────────────────────────────────── */}
-            <section id="como-funciona" className="px-6 py-28">
+            <section data-reveal id="como-funciona" className="px-6 py-28">
                 <div className="mx-auto max-w-4xl">
                     <div className="mb-16 text-center">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: INDIGO }}>Como funciona</p>
@@ -396,7 +396,7 @@ export default function Home() {
             </section>
 
             {/* ── Para quem ─────────────────────────────────────────────────── */}
-            <section id="para-quem" className="px-6 py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <section data-reveal id="para-quem" className="px-6 py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <div className="mx-auto max-w-4xl">
                     <div className="mb-14 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -485,7 +485,7 @@ export default function Home() {
             </section>
 
             {/* ── Features ──────────────────────────────────────────────────── */}
-            <section id="funcionalidades" className="px-6 py-24">
+            <section data-reveal id="funcionalidades" className="px-6 py-24">
                 <div className="mx-auto max-w-4xl">
                     <div className="mb-14 text-center">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: INDIGO }}>Funcionalidades</p>
@@ -533,7 +533,7 @@ export default function Home() {
             </section>
 
             {/* ── CTA final ─────────────────────────────────────────────────── */}
-            <section className="relative px-6 py-28 overflow-hidden" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <section data-reveal className="relative px-6 py-28 overflow-hidden" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 {/* Mesh gradient background */}
                 <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 60% 70% at 50% 50%, ${INDIGO}0d 0%, transparent 70%)` }} />
                 <div className="pointer-events-none absolute left-1/4 top-0 h-64 w-64 -translate-y-1/2 rounded-full blur-3xl" style={{ background: `${JADE}08` }} />

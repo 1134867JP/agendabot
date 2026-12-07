@@ -79,7 +79,7 @@ export default function OnboardingStep2({ planos, trialDias, valorMinimoCobranca
                     <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
                 </div>
 
-                <div className="grid w-full max-w-4xl gap-5 sm:grid-cols-3">
+                <div className="anim-list grid w-full max-w-4xl gap-5 sm:grid-cols-3">
                     {planoList.map(([slug, plano]) => (
                         <div
                             key={slug}

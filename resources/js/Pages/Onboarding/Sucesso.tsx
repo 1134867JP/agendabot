@@ -61,18 +61,20 @@ export default function OnboardingSucesso({ user, tenant }: Props) {
 
             <div className="w-full max-w-lg text-center sm:my-auto">
                 <div
-                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-3xl"
-                    style={{ background: 'var(--accent-light)', border: '1px solid var(--border-strong)' }}
+                    className="anim-pop mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full"
+                    style={{ background: 'var(--accent-light)', border: '1px solid var(--border-strong)', color: 'var(--accent)' }}
                 >
-                    ✓
+                    <svg className="anim-draw" width={36} height={36} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
                 </div>
 
-                <h1 className="text-3xl text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                <h1 className="anim-fade-up text-3xl text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
                     Tudo pronto, {firstName}!
                 </h1>
-                <p className="mt-2 text-sm" style={{ color: 'var(--text-3)' }}>Seu estabelecimento está configurado.</p>
+                <p className="anim-fade-up mt-2 text-sm" style={{ color: 'var(--text-3)', animationDelay: '80ms' }}>Seu estabelecimento está configurado.</p>
 
-                <div className="mt-8 space-y-3 text-left">
+                <div className="anim-list mt-8 space-y-3 text-left" style={{ '--stagger': '70ms' } as React.CSSProperties}>
                     {steps.map(s => (
                         <div key={s.n} className="card flex items-start gap-4 p-4">
                             <div

@@ -18,7 +18,7 @@ export default function Guest({ children }: PropsWithChildren) {
                 />
 
                 <div className="relative w-full max-w-md">
-                    <Link href={route('home')} className="mb-7 flex items-center justify-center gap-2.5">
+                    <Link href={route('home')} className="anim-fade-in mb-7 flex items-center justify-center gap-2.5">
                         <span
                             className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white shadow-xs"
                             style={{ background: 'var(--accent)' }}
@@ -33,7 +33,7 @@ export default function Guest({ children }: PropsWithChildren) {
                         </span>
                     </Link>
 
-                    <main className="card overflow-hidden p-5 sm:p-7">
+                    <main className="anim-scale-in card overflow-hidden p-5 sm:p-7" style={{ animationDelay: '60ms' }}>
                         {children}
                     </main>
 

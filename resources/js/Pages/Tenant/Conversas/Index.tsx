@@ -205,7 +205,7 @@ function Bubble({ msg, prevRemetente }: { msg: Mensagem; prevRemetente?: string 
     return (
         <div className={`flex ${isCliente ? 'justify-start' : 'justify-end'} ${showLabel ? 'mt-3' : 'mt-1'}`}>
             <div
-                className="max-w-[88%] text-sm shadow-xs sm:max-w-[75%] lg:max-w-[60%]"
+                className={`anim-bubble max-w-[88%] text-sm shadow-xs sm:max-w-[75%] lg:max-w-[60%] ${isCliente ? 'origin-bottom-left' : 'origin-bottom-right'}`}
                 style={{ background: bg, border, borderRadius: radius, color: 'var(--text-1)', wordBreak: 'break-word', overflow: 'hidden' }}
             >
                 {showLabel && (

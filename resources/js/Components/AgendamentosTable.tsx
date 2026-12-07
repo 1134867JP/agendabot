@@ -80,7 +80,7 @@ export default function AgendamentosTable({ agendamentos, filtros }: Props) {
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="anim-list">
                                     {agendamentos.data.map(agendamento => (
                                         <tr key={agendamento.id} className="table-row-hover" style={{ borderBottom: '1px solid var(--border)' }}>
                                             <td className="px-4 py-3">

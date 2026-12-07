@@ -1,0 +1,240 @@
+/*
+ * Movimento do painel.
+ *
+ * Regras gerais:
+ * - Entradas curtas (até ~450 ms) e só com opacity/transform, que não mexem no layout.
+ * - Saída de elementos fixos (avisos, menus) usa classes com estado explícito.
+ * - Quem pede menos movimento no sistema (prefers-reduced-motion) vê tudo parado:
+ *   o bloco no fim deste arquivo zera atrasos e animações daqui.
+ */
+
+:root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+    --motion-fast: 160ms;
+    --motion-base: 280ms;
+    --motion-slow: 440ms;
+    --stagger: 45ms;
+}
+
+@keyframes anim-fade-up {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes anim-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes anim-scale-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes anim-pop {
+    0%   { transform: scale(0.6); opacity: 0; }
+    60%  { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+@keyframes anim-slide-down {
+    from { opacity: 0; transform: translate3d(0, -10px, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes anim-slide-out-up {
+    from { opacity: 1; transform: none; }
+    to   { opacity: 0; transform: translate3d(0, -8px, 0); }
+}
+
+@keyframes anim-sheet-up {
+    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes anim-ring {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(14deg); }
+    30% { transform: rotate(-12deg); }
+    45% { transform: rotate(9deg); }
+    60% { transform: rotate(-6deg); }
+    75% { transform: rotate(3deg); }
+}
+
+@keyframes anim-dot-pulse {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+    70%  { box-shadow: 0 0 0 5px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes anim-bubble {
+    from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes anim-countdown {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
+
+@keyframes anim-grow-x {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+}
+
+@keyframes anim-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Entrada da página                                                   */
+/* ------------------------------------------------------------------ */
+
+/*
+ * O AppLayout envolve o conteúdo de cada tela em .anim-page (display: contents,
+ * então nada muda no layout) com key = componente da página: trocar de tela
+ * remonta o invólucro e a entrada roda de novo; recarregar dados na mesma tela, não.
+ *
+ * Anima os blocos de fora para dentro: um filho direto que não contém cartões
+ * entra inteiro; os cartões e seções mais externos entram um a um, em cascata.
+ * O índice da cascata vem da posição do elemento entre os irmãos.
+ */
+.anim-page :nth-child(1) { --anim-i: 0; }
+.anim-page :nth-child(2) { --anim-i: 1; }
+.anim-page :nth-child(3) { --anim-i: 2; }
+.anim-page :nth-child(4) { --anim-i: 3; }
+.anim-page :nth-child(5) { --anim-i: 4; }
+.anim-page :nth-child(6) { --anim-i: 5; }
+.anim-page :nth-child(7) { --anim-i: 6; }
+.anim-page :nth-child(n + 8) { --anim-i: 7; }
+
+/* Regras separadas: um navegador sem :has() descarta só a primeira. */
+.anim-page > :not(:has(.card, .card-hover, section)) {
+    animation: anim-fade-up var(--motion-slow) var(--ease-out) backwards;
+    animation-delay: calc(var(--anim-i, 0) * var(--stagger));
+}
+
+.anim-page :is(.card, .card-hover, section):not(:is(.card, .card-hover, section) *) {
+    animation: anim-fade-up var(--motion-slow) var(--ease-out) backwards;
+    animation-delay: calc((var(--anim-i, 0) + 1) * var(--stagger));
+}
+
+/* Itens de uma lista que entram em cascata (linhas da agenda, clientes...). */
+.anim-list > * {
+    animation: anim-fade-up var(--motion-base) var(--ease-out) backwards;
+}
+.anim-list > :nth-child(2) { animation-delay: calc(1 * var(--stagger)); }
+.anim-list > :nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
+.anim-list > :nth-child(4) { animation-delay: calc(3 * var(--stagger)); }
+.anim-list > :nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
+.anim-list > :nth-child(6) { animation-delay: calc(5 * var(--stagger)); }
+.anim-list > :nth-child(7) { animation-delay: calc(6 * var(--stagger)); }
+.anim-list > :nth-child(8) { animation-delay: calc(7 * var(--stagger)); }
+.anim-list > :nth-child(n + 9) { animation-delay: calc(8 * var(--stagger)); }
+
+/* ------------------------------------------------------------------ */
+/* Utilitários                                                         */
+/* ------------------------------------------------------------------ */
+
+.anim-fade-in   { animation: anim-fade-in var(--motion-base) var(--ease-out) backwards; }
+.anim-fade-up   { animation: anim-fade-up var(--motion-slow) var(--ease-out) backwards; }
+.anim-scale-in  { animation: anim-scale-in var(--motion-base) var(--ease-out) backwards; }
+.anim-pop       { animation: anim-pop 420ms var(--ease-out) backwards; }
+.anim-sheet-up  { animation: anim-sheet-up var(--motion-base) var(--ease-out) backwards; transform-origin: bottom right; }
+.anim-ring      { animation: anim-ring 900ms ease-in-out; transform-origin: 50% 10%; }
+.anim-dot-pulse { animation: anim-dot-pulse 1.8s ease-out infinite; }
+.anim-bubble    { animation: anim-bubble 260ms var(--ease-out) backwards; }
+
+/* Barras de progresso/proporção que crescem da esquerda ao aparecer. */
+.anim-grow-x {
+    transform-origin: left;
+    animation: anim-grow-x 800ms var(--ease-out) 220ms backwards;
+}
+
+/* Botões e cartões clicáveis "afundam" de leve ao toque. */
+.pressable {
+    transition: transform var(--motion-fast) var(--ease-out);
+}
+.pressable:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* Aviso (flash) com saída e barra de tempo restante. */
+.flash-msg[data-saindo] {
+    animation: anim-slide-out-up 200ms var(--ease-in) forwards;
+}
+
+.flash-msg__tempo {
+    transform-origin: left;
+    animation: anim-countdown linear forwards;
+}
+
+.flash-msg:hover .flash-msg__tempo,
+.flash-msg:focus-within .flash-msg__tempo {
+    animation-play-state: paused;
+}
+
+/* Ícone de confirmação que se desenha (sucesso). */
+.anim-draw path,
+.anim-draw polyline {
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: anim-draw 520ms var(--ease-out) 180ms forwards;
+}
+
+/* ------------------------------------------------------------------ */
+/* Site público: blocos que aparecem ao rolar ([data-reveal])          */
+/* ------------------------------------------------------------------ */
+
+.js-reveal [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+        opacity 700ms var(--ease-out),
+        transform 700ms var(--ease-out);
+}
+
+.js-reveal [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Menos movimento                                                     */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    .anim-page > *,
+    .anim-page :is(.card, .card-hover, section),
+    .anim-list > *,
+    .anim-fade-in,
+    .anim-fade-up,
+    .anim-scale-in,
+    .anim-pop,
+    .anim-sheet-up,
+    .anim-ring,
+    .anim-dot-pulse,
+    .anim-bubble,
+    .anim-grow-x,
+    .flash-msg__tempo {
+        animation: none !important;
+    }
+
+    .anim-draw path,
+    .anim-draw polyline {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+
+    .pressable:active:not(:disabled) {
+        transform: none;
+    }
+
+    .js-reveal [data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
