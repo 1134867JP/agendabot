@@ -11,7 +11,6 @@ use App\Models\Servico;
 use App\Models\Tenant;
 use App\Support\TelefoneBr;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;

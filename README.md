@@ -243,6 +243,23 @@ GET  /termos    Termos de Uso
 GET  /privacidade Política de Privacidade
 ```
 
+### Página pública de agendamento (sem login, `routes/publico.php`, carregado por último)
+
+```
+GET  /{slug}                                   Cliente escolhe serviço → profissional ou "qualquer um" → dia → horário → nome e WhatsApp
+GET  /{slug}/disponibilidade                   Horários livres (mesmo cálculo do bot: AgendamentoService::buscarHorariosDisponiveis)
+POST /{slug}/agendar                           Cria o agendamento (origem `pagina_publica`) e envia a confirmação por WhatsApp
+GET  /{slug}/reserva/{token}                   Link pessoal para ver, cancelar ou remarcar (token guardado só como SHA-256)
+GET  /{slug}/reserva/{token}/disponibilidade
+POST /{slug}/reserva/{token}/cancelar
+POST /{slug}/reserva/{token}/remarcar
+```
+
+Só abre para estabelecimento ativo, com assinatura em dia, no modo agendamento e com agenda por profissional.
+Gravações limitadas a 5/min e 20/h por IP; até 3 reservas futuras por telefone pela página.
+Caminhos do sistema não podem virar slug: a lista fica em `App\Support\SlugsReservados` e um teste garante
+que toda rota nova de primeiro nível entre nela.
+
 ### Onboarding
 
 ```

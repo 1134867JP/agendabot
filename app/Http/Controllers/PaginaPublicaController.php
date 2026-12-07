@@ -118,7 +118,6 @@ class PaginaPublicaController extends Controller
         // O link é pessoal: não guardar em cache nem indexar.
         $resposta->headers->set('Cache-Control', 'no-store, private');
         $resposta->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $resposta->headers->set('Referrer-Policy', 'no-referrer');
 
         return $resposta;
     }

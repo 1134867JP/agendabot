@@ -9,14 +9,24 @@ import { EstabelecimentoPublico } from '@/types/publico';
 export default function PublicoLayout({ estabelecimento, children }: PropsWithChildren<{ estabelecimento: EstabelecimentoPublico }>) {
     definirNomeDaAba(estabelecimento.nome);
 
+    // Tema claro só aqui. O ThemeProvider aplica o tema salvo do painel depois
+    // deste efeito, então a classe é reaplicada sempre que ele trocar.
     useEffect(() => {
         const root = document.documentElement;
-        const anterior = root.classList.contains('dark') ? 'dark' : 'light';
-        root.classList.remove('dark');
-        root.classList.add('light');
+        const claro = () => {
+            if (!root.classList.contains('light') || root.classList.contains('dark')) {
+                root.classList.remove('dark');
+                root.classList.add('light');
+            }
+        };
+        claro();
+        const observador = new MutationObserver(claro);
+        observador.observe(root, { attributes: true, attributeFilter: ['class'] });
         return () => {
-            root.classList.remove('light');
-            root.classList.add(anterior);
+            observador.disconnect();
+            const salvo = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+            root.classList.remove('light', 'dark');
+            root.classList.add(salvo);
         };
     }, []);
 
