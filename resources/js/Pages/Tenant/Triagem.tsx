@@ -60,8 +60,8 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
         || 'Vou encaminhar sua conversa para a equipe. Assim que possível, alguém continuará o atendimento.';
 
     return (
-        <ConfiguracoesLayout title="Triagem" subtitle="Defina quando o bot deve passar a conversa para sua equipe">
-            <Head title="Triagem" />
+        <ConfiguracoesLayout title="Atendente humano" subtitle="Defina quando o bot deve passar a conversa para alguém da sua equipe">
+            <Head title="Atendente humano" />
 
             <div className="mx-auto max-w-2xl space-y-5">
                 {wasSuccessful && (

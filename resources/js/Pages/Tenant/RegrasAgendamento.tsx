@@ -72,8 +72,8 @@ export default function RegrasAgendamento({ config }: Props) {
     };
 
     return (
-        <ConfiguracoesLayout title="Preferências da agenda" subtitle="Escolha um estilo simples ou personalize quando precisar">
-            <Head title="Preferências da agenda" />
+        <ConfiguracoesLayout title="Regras da agenda" subtitle="Escolha um estilo simples ou personalize quando precisar">
+            <Head title="Regras da agenda" />
 
             <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
                 {wasSuccessful && (

@@ -16,10 +16,11 @@ export default function ConfiguracoesTabs() {
     const isActive = (path: string) => url === path || url.startsWith(path + '/');
 
     const mobileLabel = (routeName: string, label: string) => ({
-        'tenant.configuracoes.index': 'Empresa',
+        'tenant.configuracoes.index': 'Negócio',
         'tenant.profissionais.index': 'Atendentes',
-        'tenant.opcoes-extras.index': 'Extras',
+        'tenant.opcoes-extras.index': 'Pagamentos',
         'tenant.regras-agendamento.index': 'Regras',
+        'tenant.triagem.index': 'Humano',
         'tenant.equipe.index': 'Acessos',
     }[routeName] ?? label);
 

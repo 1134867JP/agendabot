@@ -387,7 +387,7 @@ function NovoProfissionalForm({ onClose }: { onClose: () => void }) {
 
 // ─── Formulário editar profissional (inline) ──────────────────────────────────
 
-function EditarProfissionalForm({ profissional, onClose }: { profissional: Profissional; onClose: () => void }) {
+function EditarProfissionalForm({ profissional, onClose, embutido = false }: { profissional: Profissional; onClose: () => void; embutido?: boolean }) {
     const { data, setData, put, processing, errors } = useForm({
         nome: profissional.nome,
         especialidades: profissional.especialidades ?? [],
@@ -411,10 +411,12 @@ function EditarProfissionalForm({ profissional, onClose }: { profissional: Profi
     return (
         <>
         {confirmModal}
-        <div className="card overflow-hidden" style={{ borderColor: 'var(--accent)' }}>
-            <div className="px-4 py-4 sm:px-6" style={{ borderBottom: '1px solid var(--border)' }}>
-                <h3 className="font-semibold text-primary">Editar profissional</h3>
-            </div>
+        <div className={embutido ? '' : 'card overflow-hidden'} style={embutido ? undefined : { borderColor: 'var(--accent)' }}>
+            {!embutido && (
+                <div className="px-4 py-4 sm:px-6" style={{ borderBottom: '1px solid var(--border)' }}>
+                    <h3 className="font-semibold text-primary">Editar profissional</h3>
+                </div>
+            )}
             <form onSubmit={submit} className="space-y-4 px-4 py-5 sm:px-6">
                 <div>
                     <label className="label mb-1" htmlFor="editar-prof-nome">Nome *</label>
@@ -452,19 +454,19 @@ function EditarProfissionalForm({ profissional, onClose }: { profissional: Profi
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
+type AbaProfissional = 'horarios' | 'servicos' | 'dados';
+
+const ABAS_PROFISSIONAL: { id: AbaProfissional; label: string }[] = [
+    { id: 'horarios', label: 'Horários' },
+    { id: 'servicos', label: 'Serviços e preços' },
+    { id: 'dados', label: 'Nome e status' },
+];
+
 export default function ProfissionaisIndex({ profissionais, servicos_disponiveis }: Props) {
     const [novoAberto, setNovoAberto] = useState(false);
-    const [editando, setEditando] = useState<number | null>(null);
-    const [expandido, setExpandido] = useState<number | null>(null);
-    const [servicosAbertos, setServicosAbertos] = useState<number | null>(null);
-
-    const toggleAtivo = (p: Profissional) => {
-        router.put(
-            route('tenant.profissionais.update', p.id),
-            { nome: p.nome, especialidades: p.especialidades ?? [], ativo: !p.ativo },
-            { preserveScroll: true }
-        );
-    };
+    // Um único painel aberto por vez, com abas: horários, serviços e dados.
+    const [aberto, setAberto] = useState<{ id: number; aba: AbaProfissional } | null>(null);
+    const fechar = () => setAberto(null);
 
     return (
         <ConfiguracoesLayout title="Profissionais" subtitle="Sua equipe, especialidades e horários de atendimento">
@@ -472,10 +474,10 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
 
             <Toolbar className="mb-5">
                 <p className="text-sm" style={{ color: 'var(--text-3)' }}>
-                    {profissionais.length} profissional{profissionais.length !== 1 ? 'is' : ''} cadastrado{profissionais.length !== 1 ? 's' : ''}
+                    {profissionais.length} {profissionais.length === 1 ? 'profissional cadastrado' : 'profissionais cadastrados'}
                 </p>
                 {!novoAberto && (
-                    <button onClick={() => { setNovoAberto(true); setEditando(null); }} className="btn-primary">
+                    <button onClick={() => { setNovoAberto(true); setAberto(null); }} className="btn-primary">
                         + Novo profissional
                     </button>
                 )}
@@ -497,79 +499,84 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
                     </div>
                 )}
 
-                {profissionais.map(p => (
-                    <div key={p.id} className="card overflow-hidden">
-                        {editando === p.id ? (
-                            <EditarProfissionalForm profissional={p} onClose={() => setEditando(null)} />
-                        ) : (
-                            <>
-                                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                                    <div className="flex items-center gap-4">
-                                        <div
-                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
-                                            style={{ background: p.ativo ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }}
-                                        >
-                                            {p.nome.charAt(0).toUpperCase()}
-                                        </div>
-                                        <div>
+                {profissionais.map(p => {
+                    const painel = aberto?.id === p.id ? aberto : null;
+                    return (
+                        <div key={p.id} className="card overflow-hidden" style={painel ? { borderColor: 'var(--accent)' } : undefined}>
+                            <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-6">
+                                <button
+                                    type="button"
+                                    onClick={() => { setAberto(painel ? null : { id: p.id, aba: 'horarios' }); setNovoAberto(false); }}
+                                    className="flex min-w-0 flex-1 items-center gap-4 text-left"
+                                    aria-expanded={Boolean(painel)}
+                                >
+                                    <div
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
+                                        style={{ background: p.ativo ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }}
+                                    >
+                                        {p.nome.charAt(0).toUpperCase()}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <p className="font-semibold text-primary">{p.nome}</p>
-                                            {p.especialidades && p.especialidades.length > 0 && (
-                                                <div className="mt-1 flex flex-wrap gap-1">
-                                                    {p.especialidades.map((esp, i) => (
-                                                        <span key={i} className="rounded-sm px-1.5 py-0.5 text-[11px]" style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-3)' }}>
-                                                            {esp}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                                                {p.horarios.length > 0
-                                                    ? `${p.horarios.length} dia${p.horarios.length !== 1 ? 's' : ''} configurado${p.horarios.length !== 1 ? 's' : ''}`
-                                                    : 'Sem horários definidos'}
-                                                {' · '}
-                                                {p.servicos?.length
-                                                    ? `${p.servicos.length} serviço${p.servicos.length !== 1 ? 's' : ''}`
-                                                    : 'faz todos os serviços'}
-                                            </p>
+                                            {!p.ativo && <StatusBadge tone="neutral" dot>Inativo</StatusBadge>}
                                         </div>
+                                        {p.especialidades && p.especialidades.length > 0 && (
+                                            <div className="mt-1 flex flex-wrap gap-1">
+                                                {p.especialidades.map((esp, i) => (
+                                                    <span key={i} className="rounded-sm px-1.5 py-0.5 text-[11px]" style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-3)' }}>
+                                                        {esp}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                            {p.horarios.length > 0
+                                                ? `Atende ${p.horarios.length} dia${p.horarios.length !== 1 ? 's' : ''} por semana`
+                                                : 'Sem horários definidos'}
+                                            {' · '}
+                                            {p.servicos?.length
+                                                ? `${p.servicos.length} serviço${p.servicos.length !== 1 ? 's' : ''}`
+                                                : 'faz todos os serviços'}
+                                        </p>
                                     </div>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { setAberto(painel ? null : { id: p.id, aba: 'horarios' }); setNovoAberto(false); }}
+                                    className="btn-secondary min-h-10 shrink-0 justify-center px-4 text-xs"
+                                >
+                                    {painel ? 'Fechar' : 'Editar'}
+                                </button>
+                            </div>
 
-                                    <div className="grid w-full grid-cols-2 gap-2 pl-14 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:pl-0">
-                                        <StatusBadge tone={p.ativo ? 'success' : 'neutral'} dot>{p.ativo ? 'Ativo' : 'Inativo'}</StatusBadge>
-                                        <button
-                                            onClick={() => { setExpandido(expandido === p.id ? null : p.id); setServicosAbertos(null); }}
-                                            className="btn-secondary min-h-10 justify-center py-1.5 text-xs"
-                                        >
-                                            {expandido === p.id ? 'Fechar' : 'Horários'}
-                                        </button>
-                                        <button
-                                            onClick={() => { setServicosAbertos(servicosAbertos === p.id ? null : p.id); setExpandido(null); }}
-                                            className="btn-secondary min-h-10 justify-center py-1.5 text-xs"
-                                        >
-                                            {servicosAbertos === p.id ? 'Fechar' : 'Serviços'}
-                                        </button>
-                                        <button
-                                            onClick={() => { setEditando(p.id); setNovoAberto(false); setExpandido(null); }}
-                                            className="btn-secondary min-h-10 justify-center py-1.5 text-xs"
-                                        >
-                                            Editar
-                                        </button>
-                                        <button onClick={() => toggleAtivo(p)} className="btn-secondary min-h-10 justify-center py-1.5 text-xs">
-                                            {p.ativo ? 'Desativar' : 'Ativar'}
-                                        </button>
+                            {painel && (
+                                <div style={{ borderTop: '1px solid var(--border)' }}>
+                                    <div className="flex gap-1 px-4 pt-3 sm:px-6" role="tablist">
+                                        {ABAS_PROFISSIONAL.map(aba => (
+                                            <button
+                                                key={aba.id}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={painel.aba === aba.id}
+                                                onClick={() => setAberto({ id: p.id, aba: aba.id })}
+                                                className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                                                style={painel.aba === aba.id
+                                                    ? { background: 'var(--bg-surface-2)', color: 'var(--text-1)' }
+                                                    : { color: 'var(--text-3)' }}
+                                            >
+                                                {aba.label}
+                                            </button>
+                                        ))}
                                     </div>
+                                    {painel.aba === 'horarios' && <HorariosEditor profissional={p} onClose={fechar} />}
+                                    {painel.aba === 'servicos' && <ServicosEditor profissional={p} catalogo={servicos_disponiveis} onClose={fechar} />}
+                                    {painel.aba === 'dados' && <EditarProfissionalForm profissional={p} onClose={fechar} embutido />}
                                 </div>
-
-                                {expandido === p.id && (
-                                    <HorariosEditor profissional={p} onClose={() => setExpandido(null)} />
-                                )}
-                                {servicosAbertos === p.id && (
-                                    <ServicosEditor profissional={p} catalogo={servicos_disponiveis} onClose={() => setServicosAbertos(null)} />
-                                )}
-                            </>
-                        )}
-                    </div>
-                ))}
+                            )}
+                        </div>
+                    );
+                })}
             </div>
         </ConfiguracoesLayout>
     );
