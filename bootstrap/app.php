@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Webhook routes sem nenhum middleware (sem session, sem Inertia, sem CSRF)
             require __DIR__.'/../routes/webhooks.php';
+
+            // Página pública /{slug}: sempre a última, para não engolir rotas do sistema.
+            require __DIR__.'/../routes/publico.php';
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

@@ -115,7 +115,7 @@ export interface Agendamento {
     /** Cliente não compareceu (o status fica "concluido"). */
     no_show?: boolean;
     valor_total: number | null;
-    origem: 'bot' | 'whatsapp' | 'manual';
+    origem: 'bot' | 'whatsapp' | 'manual' | 'pagina_publica';
     observacoes: string | null;
 }
 
