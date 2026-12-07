@@ -7,6 +7,7 @@ import { useNotificacoes } from '@/hooks/useNotificacoes';
 import NotificacoesBell from '@/Components/NotificacoesBell';
 import BottomNavigation from '@/Components/Layout/BottomNavigation';
 import PageHeader from '@/Components/UI/PageHeader';
+import { definirNomeDaAba } from '@/lib/tituloAba';
 import FlashMessage from '@/Components/UI/FlashMessage';
 
 function useAppHeight() {
@@ -57,6 +58,8 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
     }>>();
 
     const { currentTenant, flash, subscription } = page.props;
+    // Antes dos efeitos do <Head> da página: a aba mostra o nome do estabelecimento.
+    definirNomeDaAba(currentTenant?.nome);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const conversasGerenciamAtualizacao = page.url.startsWith('/painel/conversas');
     const {
@@ -88,8 +91,7 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
             <div className={`flex min-w-0 flex-1 flex-col ${fullHeight ? 'overflow-hidden' : 'lg:overflow-hidden'}`}>
                 <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 lg:hidden" style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}>
                     <button onClick={() => setSidebarOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-2)' }} aria-label="Abrir menu"><MenuIcon /></button>
-                    <span className="text-base text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>Agendabot</span>
-                    {currentTenant && <span className="min-w-0 flex-1 truncate text-sm text-muted">{currentTenant.nome}</span>}
+                    <span className="min-w-0 flex-1 truncate text-base text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>{currentTenant?.nome ?? 'Painel'}</span>
                     {currentTenant && <div className="ml-auto"><NotificacoesBell count={conversasNaoLidas} preview={conversasPreview} size="md" align="right" /></div>}
                 </header>
                 {subscription && <SubscriptionBanner subscription={subscription} />}
