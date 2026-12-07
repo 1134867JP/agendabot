@@ -1127,7 +1127,7 @@ export default function AgendamentosIndex({
 
             {/* Tabela */}
             <div className="card overflow-hidden">
-                <div className="divide-y divide-(--border) lg:hidden" style={{ borderColor: "var(--border)" }}>
+                <div className="anim-list divide-y divide-(--border) lg:hidden" style={{ borderColor: "var(--border)" }}>
                     {agendamentos.data.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
                             <p className="text-sm font-medium text-primary">Nenhum agendamento encontrado</p>
@@ -1235,7 +1235,7 @@ export default function AgendamentosIndex({
                                 ))}
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="anim-list">
                             {agendamentos.data.length === 0 ? (
                                 <tr>
                                     <td

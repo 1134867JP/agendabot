@@ -310,8 +310,9 @@
         transform: translateY(-1px);
       }
 
-      &:active {
-        transform: translateY(0);
+      &:active:not(:disabled) {
+        transform: translateY(0) scale(0.97);
+        transition-duration: 80ms;
       }
 
       @media (max-width: 639px) {
@@ -331,6 +332,11 @@
         border-color: var(--border-strong);
       }
 
+      &:active:not(:disabled) {
+        transform: scale(0.97);
+        transition-duration: 80ms;
+      }
+
       @media (max-width: 639px) {
         min-height: 44px;
       }
@@ -340,10 +346,15 @@
       color: var(--danger-text);
       background: var(--danger-btn-bg);
       border: 1px solid var(--danger-btn-bdr);
-      @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors;
+      @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all;
 
       &:hover {
         filter: brightness(1.08);
+      }
+
+      &:active:not(:disabled) {
+        transform: scale(0.97);
+        transition-duration: 80ms;
       }
 
       @media (max-width: 639px) {
@@ -513,8 +524,20 @@
     }
 
     .config-tab--active {
+      position: relative;
       color: var(--accent);
-      border-bottom-color: var(--accent);
+
+      /* Sublinhado que cresce do centro ao abrir a aba (ver motion.css). */
+      &::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0.5rem;
+        bottom: -2px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+        animation: anim-grow-x var(--motion-base, 280ms) var(--ease-out, ease-out) backwards;
+      }
       & svg {
         color: var(--accent);
       }
@@ -557,6 +580,11 @@
         border-color: var(--border-strong);
         transform: translateY(-1px);
         box-shadow: 0 10px 24px rgba(3, 24, 22, 0.1);
+      }
+
+      &:active {
+        transform: scale(0.985);
+        transition-duration: 80ms;
       }
     }
 

@@ -80,7 +80,7 @@ export default function QuickActions() {
                 <nav
                     id="quick-actions-menu"
                     aria-labelledby="quick-actions-title"
-                    className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-7rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl shadow-2xl"
+                    className="anim-sheet-up fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-7rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl shadow-2xl"
                     style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}
                 >
                     <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -89,7 +89,7 @@ export default function QuickActions() {
                             {modoAgendamento ? 'Agende ou atenda sem procurar no menu.' : 'Atenda clientes sem sair do seu fluxo.'}
                         </p>
                     </div>
-                    <div className="p-2">
+                    <div className="anim-list p-2">
                         {actions.map(action => (
                             <Link
                                 key={action.label}

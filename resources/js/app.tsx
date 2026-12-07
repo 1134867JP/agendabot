@@ -1,5 +1,6 @@
 import '../css/app.css';
 import '../css/ui.css';
+import '../css/motion.css';
 import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';
@@ -28,6 +29,9 @@ createInertiaApp({
         );
     },
     progress: {
+        // Só aparece se a troca de tela demorar; navegação rápida fica limpa.
+        delay: 180,
         color: '#14b8a6',
+        showSpinner: false,
     },
 });

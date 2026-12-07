@@ -81,7 +81,7 @@ export default function OnboardingStep1() {
                         </p>
                     </div>
 
-                    <form onSubmit={submit} className="card space-y-5 p-4 sm:p-7">
+                    <form onSubmit={submit} className="anim-fade-up card space-y-5 p-4 sm:p-7">
                         <section className="space-y-4">
                             <div>
                                 <p className="text-sm font-semibold text-primary">Sobre o estabelecimento</p>

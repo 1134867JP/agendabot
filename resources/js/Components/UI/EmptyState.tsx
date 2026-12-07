@@ -19,7 +19,7 @@ export default function EmptyState({ title, description, action, icon, compact =
     return (
         <div className={`flex flex-col items-center justify-center px-5 text-center ${compact ? 'py-8' : 'py-14'}`}>
             <span
-                className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl"
+                className="anim-pop mb-3 flex h-11 w-11 items-center justify-center rounded-xl"
                 style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
             >
                 {icon ?? <DefaultIcon />}
