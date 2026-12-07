@@ -7,11 +7,10 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from '@/Components/ThemeProvider';
 import AppErrorBoundary from '@/Components/UI/AppErrorBoundary';
-
-const appName = import.meta.env.VITE_APP_NAME || 'Agendabot';
+import { tituloDaAba } from '@/lib/tituloAba';
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: tituloDaAba,
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.tsx`,

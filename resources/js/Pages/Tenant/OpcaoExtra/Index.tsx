@@ -167,10 +167,10 @@ export default function OpcaoExtraIndex({ opcoes }: Props) {
 
     return (
         <ConfiguracoesLayout
-            title="Opções extras"
+            title="Pagamentos e convênios"
             subtitle="Convênios, formas de pagamento e outras informações do atendimento"
         >
-            <Head title="Opções extras" />
+            <Head title="Pagamentos e convênios" />
 
             <Toolbar className="mb-5">
                 <p className="text-sm text-muted">

@@ -276,7 +276,7 @@ export default function SuperAdminDashboard({ stats, ia, tenants }: Props) {
                         </table>
                     </div>
 
-                    <div className="divide-y lg:hidden" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border) lg:hidden" style={{ borderColor: 'var(--border)' }}>
                         {tenants.data.map(t => (
                             <article key={t.id} className="space-y-4 p-4 sm:p-5">
                                 <div className="flex min-w-0 items-start justify-between gap-3">

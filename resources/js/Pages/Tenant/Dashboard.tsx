@@ -1,7 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
-import { PageProps, Agendamento, Tenant } from '@/types';
+import { PageProps, Tenant } from '@/types';
 import { usaProfissionais } from '@/lib/tenantNav';
+import { linkWhatsApp } from '@/lib/telefone';
+import { useConfirm } from '@/hooks/useConfirm';
 
 interface Stats {
     agendamentos_hoje: number;
@@ -40,11 +43,26 @@ interface UltimaCobranca {
     status: 'pendente' | 'pago' | 'falhou';
 }
 
+interface AtendimentoHoje {
+    id: number;
+    hora_inicio: string;
+    hora_fim: string;
+    ja_comecou: boolean;
+    ja_passou: boolean;
+    cliente_nome: string;
+    cliente_telefone: string | null;
+    servico: string | null;
+    profissional: string | null;
+    valor_total: string | number | null;
+    status: 'agendado' | 'confirmado' | 'concluido' | 'cancelado';
+    no_show: boolean;
+}
+
 interface Props extends PageProps {
     tenant: Tenant;
     stats: Stats;
     pendencias: Pendencia[];
-    proximos_agendamentos: Agendamento[];
+    agenda_hoje: AtendimentoHoje[];
     setup_completo: SetupCompleto;
     ultima_cobranca_bot: UltimaCobranca | null;
 }
@@ -55,51 +73,134 @@ const Icon = ({ path, size = 16 }: { path: string; size?: number }) => (
     </svg>
 );
 
-function StatCard({ label, value, sub, href, icon }: {
-    label: string;
-    value: string | number;
-    sub: string;
-    href: string;
-    icon: string;
-}) {
+const ICONES = {
+    check: 'M5 12l4 4L19 6',
+    x: 'M18 6L6 18M6 6l12 12',
+    calendario: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+    mais: 'M12 5v14M5 12h14',
+    whatsapp: 'M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z',
+};
+
+function StatCard({ label, value, sub, href }: { label: string; value: string | number; sub: string; href: string }) {
     return (
-        <Link href={href} className="card-hover group flex min-h-28 flex-col justify-between p-4">
-            <div className="flex items-start justify-between gap-3">
-                <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
-                <span className="transition-colors group-hover:text-(--accent)" style={{ color: 'var(--text-3)' }}><Icon path={icon} /></span>
-            </div>
+        <Link href={href} className="card-hover flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
             <div>
-                <p className="text-2xl font-semibold leading-none text-primary">{value}</p>
-                <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>{sub}</p>
+                <p className="truncate text-lg font-semibold leading-none text-primary sm:text-2xl">{value}</p>
+                <p className="mt-1 hidden text-xs sm:block" style={{ color: 'var(--text-3)' }}>{sub}</p>
             </div>
         </Link>
     );
-}
-
-function formatDt(iso: string) {
-    const d = new Date(iso);
-    const hoje = new Date();
-    const amanha = new Date(hoje);
-    amanha.setDate(hoje.getDate() + 1);
-    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    if (d.toDateString() === hoje.toDateString()) return 'Hoje, ' + hora;
-    if (d.toDateString() === amanha.toDateString()) return 'Amanhã, ' + hora;
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) + ', ' + hora;
 }
 
 function formatBrl(value: number) {
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+function dataDeHoje() {
+    const texto = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Próximo atendimento ainda não encerrado: é o que recebe destaque na lista. */
+function idDoProximo(agenda: AtendimentoHoje[]): number | null {
+    return agenda.find(item => !item.ja_passou && item.status !== 'concluido')?.id ?? null;
+}
+
+function SituacaoBadge({ item }: { item: AtendimentoHoje }) {
+    if (item.no_show) return <span className="badge badge-red">Faltou</span>;
+    if (item.status === 'concluido') return <span className="badge badge-green">Atendido</span>;
+    if (item.ja_passou) return <span className="badge badge-amber">Aguardando baixa</span>;
+    return null;
+}
+
+function LinhaAtendimento({
+    item,
+    destaque,
+    ocupado,
+    onConcluir,
+    onFaltou,
+}: {
+    item: AtendimentoHoje;
+    destaque: boolean;
+    ocupado: boolean;
+    onConcluir: () => void;
+    onFaltou: () => void;
+}) {
+    const encerrado = item.status === 'concluido' || item.no_show;
+    const whatsapp = linkWhatsApp(item.cliente_telefone);
+    const detalhe = [item.servico, item.profissional].filter(Boolean).join(' · ');
+
+    const pedeAcao = !encerrado && item.ja_comecou;
+
+    return (
+        <li
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5"
+            style={{
+                borderBottom: '1px solid var(--border)',
+                background: destaque ? 'var(--jade-light)' : undefined,
+                opacity: encerrado ? 0.6 : 1,
+            }}
+        >
+            <div className="w-14 shrink-0 whitespace-nowrap text-right">
+                <p className="text-base font-semibold leading-tight text-primary">{item.hora_inicio}</p>
+                <p className="text-[11px]" style={{ color: 'var(--text-3)' }}>até {item.hora_fim}</p>
+            </div>
+            <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p className="truncate text-sm font-medium text-primary">{item.cliente_nome}</p>
+                    {destaque && <span className="badge badge-brand">Próximo</span>}
+                    <SituacaoBadge item={item} />
+                </div>
+                {detalhe && <p className="truncate text-xs" style={{ color: 'var(--text-3)' }}>{detalhe}</p>}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-3">
+                {item.status === 'concluido' && !item.no_show && (
+                    <button type="button" onClick={onFaltou} disabled={ocupado} className="text-xs underline-offset-2 hover:underline" style={{ color: 'var(--text-3)' }}>
+                        Não veio?
+                    </button>
+                )}
+                {whatsapp && (
+                    <a
+                        href={whatsapp}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary h-10 w-10 justify-center p-0"
+                        title={`Abrir conversa com ${item.cliente_nome} no WhatsApp`}
+                        aria-label={`Abrir conversa com ${item.cliente_nome} no WhatsApp`}
+                    >
+                        <Icon path={ICONES.whatsapp} />
+                    </a>
+                )}
+            </div>
+
+            {pedeAcao && (
+                <div className="order-last flex w-full gap-2 pl-18 sm:order-none sm:w-auto sm:shrink-0 sm:pl-0">
+                    <button type="button" onClick={onFaltou} disabled={ocupado} className="btn-secondary min-h-10 flex-1 justify-center px-3 text-xs sm:flex-none">
+                        <Icon path={ICONES.x} size={14} /> Faltou
+                    </button>
+                    <button type="button" onClick={onConcluir} disabled={ocupado} className="btn-primary min-h-10 flex-1 justify-center px-3 text-xs sm:flex-none">
+                        <Icon path={ICONES.check} size={14} /> Atendido
+                    </button>
+                </div>
+            )}
+        </li>
+    );
+}
+
 export default function TenantDashboard({
     tenant,
     stats,
     pendencias,
-    proximos_agendamentos,
+    agenda_hoje,
     setup_completo,
     ultima_cobranca_bot,
     subscription,
 }: Props) {
+    const { confirm, modal: confirmModal } = useConfirm();
+    const [ocupadoId, setOcupadoId] = useState<number | null>(null);
+
     const modoAgendamento = (tenant.modo_bot ?? 'agendamento') === 'agendamento';
     const comProfissionais = usaProfissionais(tenant.tipo_servico);
     const possuiRelatorios = tenant.plano === 'pro' || tenant.plano === 'business' || Boolean(subscription?.isento_cobranca);
@@ -122,63 +223,70 @@ export default function TenantDashboard({
         { done: setup_completo.whatsapp, label: 'Conecte o WhatsApp', description: 'Ative o canal usado pelos seus clientes.', href: route('tenant.whatsapp') },
     ];
 
-    const concluidos = setupItems.filter(item => item.done).length;
-    const progresso = Math.round((concluidos / setupItems.length) * 100);
-    const todoConfigurado = concluidos === setupItems.length;
+    const pendentesSetup = setupItems.filter(item => !item.done);
+    const concluidos = setupItems.length - pendentesSetup.length;
+    // Conta nova vê o passo a passo completo; depois que a maior parte está feita,
+    // basta uma faixa discreta com o que falta.
+    const mostrarChecklistCompleto = pendentesSetup.length > 0 && concluidos < Math.ceil(setupItems.length / 2);
+    // O aviso de WhatsApp desconectado já aparece nas pendências; não repetir na faixa.
+    const pendentesFaixa = pendentesSetup.filter(item => !(item.href === route('tenant.whatsapp') && pendencias.some(p => p.id === 'whatsapp')));
+
+    const proximoId = idDoProximo(agenda_hoje);
+    const restantes = agenda_hoje.filter(item => item.status !== 'concluido' && !item.no_show).length;
+    const previstoHoje = agenda_hoje
+        .filter(item => !item.no_show)
+        .reduce((total, item) => total + Number(item.valor_total ?? 0), 0);
+
+    const executar = (id: number, rota: string) => {
+        setOcupadoId(id);
+        router.patch(route(rota, id), {}, { preserveScroll: true, onFinish: () => setOcupadoId(null) });
+    };
+
+    const concluir = (item: AtendimentoHoje) => executar(item.id, 'tenant.agendamentos.concluir');
+
+    const marcarFalta = async (item: AtendimentoHoje) => {
+        const ok = await confirm({
+            title: 'Marcar falta',
+            message: `Registrar que ${item.cliente_nome} não compareceu às ${item.hora_inicio}?`,
+            confirmLabel: 'Marcar falta',
+            variant: 'warning',
+        });
+        if (ok) executar(item.id, 'tenant.agendamentos.no-show');
+    };
 
     const statsCards = modoAgendamento
         ? [
-            { label: 'Hoje', value: stats.agendamentos_hoje, sub: 'agendamentos confirmados', href: route('tenant.agenda'), icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
-            { label: 'Esta semana', value: stats.agendamentos_semana, sub: 'reservas programadas', href: route('tenant.agendamentos.index'), icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2' },
-            { label: 'Receita no mês', value: formatBrl(Number(stats.receita_mes)), sub: 'valor dos atendimentos', href: hrefRelatorios, icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8v1m0 8v1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-            { label: 'Precisa de atenção', value: stats.conversas_aguardando, sub: 'conversas aguardando equipe', href: pendencias[0]?.href ?? route('tenant.conversas.index'), icon: 'M12 9v4m0 4h.01M10.3 3.7L2.2 18a2 2 0 001.7 3h16.2a2 2 0 001.7-3L13.7 3.7a2 2 0 00-3.4 0z' },
+            { label: 'Esta semana', value: stats.agendamentos_semana, sub: 'atendimentos marcados', href: route('tenant.agenda') },
+            { label: 'Receita no mês', value: formatBrl(Number(stats.receita_mes)), sub: 'valor dos atendimentos', href: hrefRelatorios },
+            { label: 'Pelo WhatsApp', value: stats.bot_agendamentos_mes, sub: 'marcados pelo bot neste mês', href: hrefRelatorios },
         ]
         : [
-            { label: 'Aguardando equipe', value: stats.conversas_aguardando, sub: 'transferências do bot', href: route('tenant.conversas.index', { status_v2: 'aguardando_humano' }), icon: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z' },
-            { label: 'Não lidas', value: stats.conversas_nao_lidas, sub: 'novas mensagens', href: route('tenant.conversas.index'), icon: 'M4 4h16v12H7l-3 3V4z' },
-            { label: 'Clientes', value: stats.clientes_total, sub: 'contatos cadastrados', href: route('tenant.clientes.index'), icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8z' },
-            { label: 'Atendimentos no mês', value: stats.bot_agendamentos_mes, sub: 'conduzidos pelo bot', href: route('tenant.conversas.index'), icon: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z' },
+            { label: 'Aguardando equipe', value: stats.conversas_aguardando, sub: 'transferências do bot', href: route('tenant.conversas.index', { status_v2: 'aguardando_humano' }) },
+            { label: 'Não lidas', value: stats.conversas_nao_lidas, sub: 'novas mensagens', href: route('tenant.conversas.index') },
+            { label: 'Clientes', value: stats.clientes_total, sub: 'contatos cadastrados', href: route('tenant.clientes.index') },
         ];
 
     return (
         <AppLayout
             title="Hoje"
-            subtitle={modoAgendamento ? 'Sua operação de agenda em um só lugar' : 'Atendimentos e transferências que precisam da sua equipe'}
+            subtitle={dataDeHoje()}
+            headerActions={
+                <Link href={route('tenant.bot.simulador')} className="btn-secondary hidden min-h-10 text-xs sm:inline-flex">
+                    Testar o bot
+                </Link>
+            }
         >
             <Head title="Hoje" />
+            {confirmModal}
 
             <div className="space-y-6">
-                <div className="flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-primary">Modo de operação</p>
-                            <span className="badge badge-brand">{modoAgendamento ? 'Agendamento' : 'Triagem'}</span>
-                        </div>
-                        <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
-                            {modoAgendamento
-                                ? 'O bot atende, consulta disponibilidade e conclui reservas.'
-                                : 'O bot coleta informações e transfere a conversa quando necessário.'}
-                        </p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 sm:flex">
-                        <Link href={route('tenant.bot.simulador')} className="btn-secondary min-h-11 justify-center">Testar atendimento</Link>
-                        <Link href={route('tenant.configuracoes.index')} className="btn-secondary min-h-11 justify-center">Ajustar funcionamento</Link>
-                    </div>
-                </div>
-
-                {!todoConfigurado && (
+                {mostrarChecklistCompleto && (
                     <section className="card overflow-hidden">
-                        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" style={{ borderBottom: '1px solid var(--border)' }}>
-                            <div>
-                                <p className="text-sm font-semibold text-primary">Preparar o sistema</p>
-                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{concluidos} de {setupItems.length} etapas concluídas</p>
-                            </div>
-                            <div className="w-full sm:w-44">
-                                <div className="mb-1 flex justify-between text-[10px]" style={{ color: 'var(--text-3)' }}><span>Progresso</span><span>{progresso}%</span></div>
-                                <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--bg-surface-2)' }}>
-                                    <div className="h-full rounded-full transition-all" style={{ width: progresso + '%', background: 'var(--jade)' }} />
-                                </div>
-                            </div>
+                        <div className="p-4 sm:p-5" style={{ borderBottom: '1px solid var(--border)' }}>
+                            <p className="text-sm font-semibold text-primary">Vamos deixar tudo pronto</p>
+                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                {concluidos} de {setupItems.length} passos feitos. Depois disso o bot já agenda sozinho.
+                            </p>
                         </div>
                         <div className="grid md:grid-cols-2">
                             {setupItems.map((item, index) => (
@@ -192,7 +300,7 @@ export default function TenantDashboard({
                                         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
                                         style={{ background: item.done ? 'var(--jade-light)' : 'var(--bg-surface-2)', color: item.done ? 'var(--jade)' : 'var(--text-3)' }}
                                     >
-                                        {item.done ? <Icon path="M5 12l4 4L19 6" size={14} /> : index + 1}
+                                        {item.done ? <Icon path={ICONES.check} size={14} /> : index + 1}
                                     </span>
                                     <span>
                                         <span className="block text-sm font-medium text-primary">{item.label}</span>
@@ -204,103 +312,97 @@ export default function TenantDashboard({
                     </section>
                 )}
 
-                <section>
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                        <div>
-                            <h2 className="text-sm font-semibold text-primary">Precisa da sua atenção</h2>
-                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>Prioridades da operação agora</p>
+                {pendencias.length > 0 && (
+                    <section className="grid gap-3 lg:grid-cols-2" aria-label="Precisa da sua atenção">
+                        {pendencias.map(item => {
+                            const colors = item.tone === 'danger'
+                                ? { bg: 'rgba(239,68,68,.07)', border: 'rgba(239,68,68,.2)', color: '#f87171' }
+                                : item.tone === 'warning'
+                                ? { bg: 'var(--amber-btn-bg)', border: 'var(--amber-btn-bdr)', color: 'var(--amber-text)' }
+                                : { bg: 'var(--bg-surface)', border: 'var(--border)', color: 'var(--accent)' };
+                            return (
+                                <Link key={item.id} href={item.href} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 transition-all hover:brightness-110" style={{ background: colors.bg, border: '1px solid ' + colors.border }}>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-primary">{item.title}</p>
+                                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{item.description}</p>
+                                    </div>
+                                    <span className="shrink-0 text-xs font-semibold" style={{ color: colors.color }}>{item.action} →</span>
+                                </Link>
+                            );
+                        })}
+                    </section>
+                )}
+
+                {!mostrarChecklistCompleto && pendentesFaixa.length > 0 && (
+                    <div className="flex flex-col gap-2 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ background: 'var(--bg-surface)', border: '1px dashed var(--border)' }}>
+                        <p className="text-xs" style={{ color: 'var(--text-3)' }}>
+                            {pendentesFaixa.length === 1 ? 'Falta 1 passo para terminar a configuração:' : `Faltam ${pendentesFaixa.length} passos para terminar a configuração:`}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {pendentesFaixa.map(item => (
+                                <Link key={item.label} href={item.href} className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                                    {item.label} →
+                                </Link>
+                            ))}
                         </div>
                     </div>
-
-                    {pendencias.length === 0 ? (
-                        <div className="flex items-center gap-3 rounded-xl p-4" style={{ background: 'var(--jade-light)', border: '1px solid rgba(0,168,132,.22)' }}>
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ background: 'rgba(0,168,132,.14)', color: 'var(--jade)' }}><Icon path="M5 12l4 4L19 6" /></span>
-                            <div>
-                                <p className="text-sm font-medium" style={{ color: 'var(--jade)' }}>Tudo em ordem</p>
-                                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Nenhuma pendência operacional foi encontrada.</p>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="grid gap-3 lg:grid-cols-2">
-                            {pendencias.map(item => {
-                                const colors = item.tone === 'danger'
-                                    ? { bg: 'rgba(239,68,68,.07)', border: 'rgba(239,68,68,.2)', color: '#f87171' }
-                                    : item.tone === 'warning'
-                                    ? { bg: 'var(--amber-btn-bg)', border: 'var(--amber-btn-bdr)', color: 'var(--amber-text)' }
-                                    : { bg: 'var(--bg-surface)', border: 'var(--border)', color: 'var(--accent)' };
-                                return (
-                                    <Link key={item.id} href={item.href} className="flex min-h-24 items-center justify-between gap-4 rounded-xl p-4 transition-all hover:brightness-110" style={{ background: colors.bg, border: '1px solid ' + colors.border }}>
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-semibold text-primary">{item.title}</p>
-                                            <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>{item.description}</p>
-                                        </div>
-                                        <span className="shrink-0 text-xs font-semibold" style={{ color: colors.color }}>{item.action} →</span>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
-
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {statsCards.map(card => <StatCard key={card.label} {...card} />)}
-                </div>
+                )}
 
                 {modoAgendamento && (
                     <section className="card overflow-hidden">
-                        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-6" style={{ borderBottom: '1px solid var(--border)' }}>
+                        <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" style={{ borderBottom: '1px solid var(--border)' }}>
                             <div>
-                                <h2 className="text-sm font-semibold text-primary">Próximos agendamentos</h2>
-                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>O que vem a seguir na sua agenda</p>
+                                <h2 className="text-base font-semibold text-primary">Atendimentos de hoje</h2>
+                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                    {agenda_hoje.length === 0
+                                        ? 'Nenhum horário marcado'
+                                        : `${agenda_hoje.length} no total · ${restantes} pela frente · ${formatBrl(previstoHoje)} previstos`}
+                                </p>
                             </div>
-                            <Link href={route('tenant.agendamentos.index')} className="text-xs font-medium" style={{ color: 'var(--accent)' }}>Ver todos →</Link>
+                            <div className="grid grid-cols-2 gap-2 sm:flex">
+                                <Link href={route('tenant.agenda')} className="btn-secondary min-h-10 justify-center text-xs">
+                                    <Icon path={ICONES.calendario} size={14} /> Ver agenda
+                                </Link>
+                                <Link href={route('tenant.agendamentos.index', { novo: 1 })} className="btn-primary min-h-10 justify-center text-xs">
+                                    <Icon path={ICONES.mais} size={14} /> <span>Novo<span className="hidden sm:inline"> agendamento</span></span>
+                                </Link>
+                            </div>
                         </div>
 
-                        {proximos_agendamentos.length === 0 ? (
-                            <div className="flex flex-col items-center gap-3 px-4 py-10 text-center sm:px-6">
-                                <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}><Icon path="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></span>
-                                <div>
-                                    <p className="text-sm font-medium text-primary">Sua agenda está livre</p>
-                                    <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>Crie uma reserva manual ou aguarde os agendamentos pelo WhatsApp.</p>
-                                </div>
-                                <Link href={route('tenant.agendamentos.index', { novo: 1 })} className="btn-primary min-h-11">Criar primeiro agendamento</Link>
+                        {agenda_hoje.length === 0 ? (
+                            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                                <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}>
+                                    <Icon path={ICONES.calendario} />
+                                </span>
+                                <p className="text-sm font-medium text-primary">Agenda livre hoje</p>
+                                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Os horários marcados pelo WhatsApp aparecem aqui automaticamente.</p>
                             </div>
                         ) : (
                             <ul>
-                                {proximos_agendamentos.map(appointment => (
-                                    <li key={appointment.id} className="table-row-hover flex items-start justify-between gap-3 px-4 py-3.5 sm:items-center sm:px-6" style={{ borderBottom: '1px solid var(--border)' }}>
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>{appointment.cliente_nome.charAt(0).toUpperCase()}</span>
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-medium text-primary">{appointment.cliente_nome}</p>
-                                                <p className="truncate text-xs" style={{ color: 'var(--text-3)' }}>{appointment.recurso?.nome ?? 'Atendimento'}</p>
-                                            </div>
-                                        </div>
-                                        <div className="shrink-0 text-right">
-                                            <p className="whitespace-nowrap text-xs text-primary sm:text-sm">{formatDt(appointment.inicio)}</p>
-                                            {appointment.valor_total && <p className="text-xs" style={{ color: 'var(--text-3)' }}>{formatBrl(Number(appointment.valor_total))}</p>}
-                                        </div>
-                                    </li>
+                                {agenda_hoje.map(item => (
+                                    <LinhaAtendimento
+                                        key={item.id}
+                                        item={item}
+                                        destaque={item.id === proximoId}
+                                        ocupado={ocupadoId === item.id}
+                                        onConcluir={() => concluir(item)}
+                                        onFaltou={() => marcarFalta(item)}
+                                    />
                                 ))}
                             </ul>
                         )}
                     </section>
                 )}
 
-                {modoAgendamento && (
-                    <section className="rounded-xl p-4 sm:p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>Uso do agendamento automático</p>
-                                <p className="mt-2 text-xl font-semibold text-primary">{stats.bot_agendamentos_mes} reserva{stats.bot_agendamentos_mes === 1 ? '' : 's'} pelo bot neste mês</p>
-                                <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>Estimativa de cobrança: <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_agendamentos_mes * stats.bot_taxa)}</strong></p>
-                            </div>
-                            <Link href={hrefRelatorios} className="btn-secondary min-h-11">{possuiRelatorios ? 'Ver desempenho' : 'Conhecer relatórios'}</Link>
-                        </div>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    {statsCards.map(card => <StatCard key={card.label} {...card} />)}
+                </div>
+
+                {modoAgendamento && stats.bot_taxa > 0 && (
+                    <section className="rounded-xl p-4 text-xs sm:p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-3)' }}>
+                        Estimativa de cobrança do bot neste mês: <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_agendamentos_mes * stats.bot_taxa)}</strong>
                         {ultima_cobranca_bot && (
-                            <p className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}>
-                                Última cobrança ({ultima_cobranca_bot.periodo}): {formatBrl(Number(ultima_cobranca_bot.valor_total))} — {ultima_cobranca_bot.status === 'pago' ? 'paga' : ultima_cobranca_bot.status === 'falhou' ? 'falhou' : 'pendente'}
-                            </p>
+                            <> · Última cobrança ({ultima_cobranca_bot.periodo}): {formatBrl(Number(ultima_cobranca_bot.valor_total))} ({ultima_cobranca_bot.status === 'pago' ? 'paga' : ultima_cobranca_bot.status === 'falhou' ? 'falhou' : 'pendente'})</>
                         )}
                     </section>
                 )}

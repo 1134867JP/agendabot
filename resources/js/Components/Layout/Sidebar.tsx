@@ -180,27 +180,17 @@ export default function Sidebar({
                 {/* Logo */}
                 <div className="px-4 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
                     <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-[17px] text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.01em' }}>
+                        <span className="flex min-w-0 items-center gap-2 text-[17px] text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.01em' }}>
                             <span
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
-                                style={{ background: 'var(--jade)' }}
+                                aria-hidden
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-sans text-[13px] font-bold"
+                                style={{ background: 'var(--jade)', color: 'var(--accent-contrast)' }}
                             >
-                                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                                    <line x1="16" y1="2" x2="16" y2="6"/>
-                                    <line x1="8" y1="2" x2="8" y2="6"/>
-                                    <line x1="3" y1="10" x2="21" y2="10"/>
-                                    <polyline points="9 16 11 18 15 14"/>
-                                </svg>
+                                {(currentTenant?.nome ?? 'P').trim().charAt(0).toUpperCase()}
                             </span>
-                            Agendabot
+                            <span className="truncate" title={currentTenant?.nome}>{currentTenant?.nome ?? 'Painel'}</span>
                         </span>
                     </div>
-                    {currentTenant && (
-                        <span className="mt-1.5 block truncate text-[11px]" style={{ color: 'var(--text-3)' }}>
-                            {currentTenant.nome}
-                        </span>
-                    )}
                     {isSuperAdmin && !currentTenant && (
                         <span className="mt-1 block text-[11px]" style={{ color: 'var(--accent)' }}>Super Admin</span>
                     )}

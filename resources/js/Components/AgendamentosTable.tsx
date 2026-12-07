@@ -5,6 +5,7 @@ import EmptyState from '@/Components/UI/EmptyState';
 import FormField from '@/Components/UI/FormField';
 import StatusBadge from '@/Components/UI/StatusBadge';
 import Toolbar from '@/Components/UI/Toolbar';
+import { formatarTelefone } from '@/lib/telefone';
 
 const statusConfig = {
     confirmado: { label: 'Confirmado', tone: 'info' as const },
@@ -84,7 +85,7 @@ export default function AgendamentosTable({ agendamentos, filtros }: Props) {
                                         <tr key={agendamento.id} className="table-row-hover" style={{ borderBottom: '1px solid var(--border)' }}>
                                             <td className="px-4 py-3">
                                                 <div className="font-medium text-primary">{agendamento.cliente_nome}</div>
-                                                <div className="mt-0.5 text-xs text-muted">{agendamento.cliente_telefone}</div>
+                                                <div className="mt-0.5 text-xs text-muted">{formatarTelefone(agendamento.cliente_telefone)}</div>
                                             </td>
                                             <td className="px-4 py-3 text-secondary">{agendamento.recurso?.nome ?? '—'}</td>
                                             <td className="whitespace-nowrap px-4 py-3 text-secondary">{fmt(agendamento.inicio)}</td>
@@ -111,7 +112,7 @@ export default function AgendamentosTable({ agendamentos, filtros }: Props) {
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <h3 className="truncate text-sm font-semibold text-primary">{agendamento.cliente_nome}</h3>
-                                        <p className="mt-0.5 truncate text-xs text-muted">{agendamento.cliente_telefone}</p>
+                                        <p className="mt-0.5 truncate text-xs text-muted">{formatarTelefone(agendamento.cliente_telefone)}</p>
                                     </div>
                                     {badge(agendamento.status)}
                                 </div>

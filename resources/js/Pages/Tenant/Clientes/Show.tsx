@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { PageProps, Tenant } from '@/types';
+import { formatarTelefone } from '@/lib/telefone';
 
 interface Cliente {
     id: number;
@@ -58,13 +59,6 @@ function Avatar({ nome, size = 44 }: { nome: string; size?: number }) {
     );
 }
 
-function fmtTelefone(tel: string): string {
-    const digits = tel.replace(/\D/g, '');
-    const local = digits.startsWith('55') && digits.length >= 12 ? digits.slice(2) : digits;
-    if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
-    if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
-    return digits;
-}
 
 const STATUS_BADGE: Record<string, string> = {
     agendado:   'badge-green',
@@ -209,7 +203,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                         <h2 className="truncate text-lg font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
                             {cliente.nome}
                         </h2>
-                        <p className="mt-0.5 text-sm" style={{ color: 'var(--text-3)' }}>{fmtTelefone(cliente.telefone)}</p>
+                        <p className="mt-0.5 text-sm" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
                     </div>
                 </div>
 
@@ -280,7 +274,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                         <button type="button" onClick={() => router.visit(route('tenant.agendamentos.index', { novo: 1, cliente: cliente.telefone }))} className="btn-primary mt-2 min-h-11 text-xs">Criar agendamento</button>
                     </div>
                 ) : (
-                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         {agendamentos.map(a => (
                             <div key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">
                                 <div className="min-w-0">
@@ -321,7 +315,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                         <button type="button" onClick={() => router.visit(route('tenant.conversas.index', { nova: 1, telefone: cliente.telefone }))} className="btn-primary mt-2 min-h-11 text-xs">Iniciar conversa</button>
                     </div>
                 ) : (
-                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         {conversas.map(c => (
                             <button
                                 key={c.id}

@@ -26,7 +26,7 @@ const ICONS = {
 
 export function buildConfigTabs(tipo: TipoServico, isAdmin: boolean, agenda?: { modo?: string; recursos?: string; profissionais?: string }): ConfigTab[] {
     const tabs: ConfigTab[] = [
-        { label: 'Estabelecimento', routeName: 'tenant.configuracoes.index', path: '/painel/configuracoes', icon: ICONS.estabelecimento },
+        { label: 'Meu negócio', routeName: 'tenant.configuracoes.index', path: '/painel/configuracoes', icon: ICONS.estabelecimento },
     ];
 
     const exibeRecursos = agenda ? ['recurso', 'combinada'].includes(agenda.modo ?? '') : usaRecursos(tipo);
@@ -40,10 +40,11 @@ export function buildConfigTabs(tipo: TipoServico, isAdmin: boolean, agenda?: { 
         tabs.push({ label: 'Serviços',      routeName: 'tenant.servicos.index',      path: '/painel/servicos',      icon: ICONS.servicos });
     }
 
-    tabs.push({ label: 'Opções extras', routeName: 'tenant.opcoes-extras.index', path: '/painel/opcoes-extras', icon: ICONS.opcoes });
-    tabs.push({ label: 'Regras',   routeName: 'tenant.regras-agendamento.index', path: '/painel/regras-agendamento', icon: ICONS.regras });
-    tabs.push({ label: 'Triagem',  routeName: 'tenant.triagem.index',            path: '/painel/triagem',            icon: ICONS.triagem });
-    tabs.push({ label: 'WhatsApp', routeName: 'tenant.whatsapp',                 path: '/painel/whatsapp',           icon: ICONS.whatsapp });
+    // Ordem pelo uso: o que se configura no começo vem primeiro.
+    tabs.push({ label: 'WhatsApp',               routeName: 'tenant.whatsapp',                 path: '/painel/whatsapp',           icon: ICONS.whatsapp });
+    tabs.push({ label: 'Regras da agenda',       routeName: 'tenant.regras-agendamento.index', path: '/painel/regras-agendamento', icon: ICONS.regras });
+    tabs.push({ label: 'Atendente humano',       routeName: 'tenant.triagem.index',            path: '/painel/triagem',            icon: ICONS.triagem });
+    tabs.push({ label: 'Pagamentos',             routeName: 'tenant.opcoes-extras.index',      path: '/painel/opcoes-extras',      icon: ICONS.opcoes });
 
     if (isAdmin) {
         tabs.push({ label: 'Equipe', routeName: 'tenant.equipe.index', path: '/painel/equipe', icon: ICONS.equipe });

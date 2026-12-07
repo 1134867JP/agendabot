@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { CSSProperties, useState } from 'react';
 import { PageProps, Tenant } from '@/types';
 import QuickActions from '@/Components/Layout/QuickActions';
 
@@ -35,16 +36,26 @@ const items = [
     },
 ];
 
-export default function BottomNavigation() {
+const EASE = 'duration-300 ease-[cubic-bezier(0.3,0.8,0.2,1)] motion-reduce:transition-none';
+
+/**
+ * Navegação inferior (celular e tablet): ilha de vidro flutuante, com o conteúdo
+ * esmaecendo por trás. A aba ativa abre numa pílula com o rótulo; as outras mostram
+ * só o ícone. As larguras são frações fixas da barra (ativa = 2 partes, demais = 1),
+ * então a posição da pílula sai só do índice da aba. O "+" de ações rápidas fica
+ * à direita, dentro da ilha.
+ */
+export default function BottomNavigation({ conversasNaoLidas = 0 }: { conversasNaoLidas?: number }) {
     const page = usePage<SharedProps>();
     const tenant = page.props.currentTenant;
     const currentUrl = page.url;
+    // A pílula responde já no toque, sem esperar a página nova. Vale até a URL mudar.
+    const [tocado, setTocado] = useState<{ index: number; from: string } | null>(null);
 
     if (!tenant) return null;
 
     const schedulingEnabled = (tenant.modo_bot ?? 'agendamento') === 'agendamento';
     const visibleItems = items.filter(item => !item.schedulingOnly || schedulingEnabled);
-    const quickActionIndex = schedulingEnabled ? 2 : 1;
 
     const isActive = (item: typeof items[number]) => {
         if (item.activePaths) return item.activePaths.some(path => currentUrl === path || currentUrl.startsWith(`${path}/`));
@@ -52,63 +63,88 @@ export default function BottomNavigation() {
         return currentUrl === item.path || currentUrl.startsWith(`${item.path}/`);
     };
 
+    const rotaIndex = visibleItems.findIndex(isActive);
+    const activeIndex = tocado?.from === currentUrl ? tocado.index : rotaIndex;
+    // n abas: a ativa ocupa 2 partes e as outras 1 parte cada.
+    const parte = 100 / (visibleItems.length + 1);
+
     return (
-        <nav
-            className="fixed inset-x-0 bottom-0 z-30 grid min-h-18 lg:hidden"
-            style={{
-                gridTemplateColumns: `repeat(${visibleItems.length + 1}, minmax(0, 1fr))`,
-                paddingBottom: 'env(safe-area-inset-bottom)',
-                background: 'color-mix(in srgb, var(--bg-sidebar) 94%, transparent)',
-                borderTop: '1px solid var(--border-strong)',
-                backdropFilter: 'blur(16px)',
-            }}
-            aria-label="Navegação principal"
-        >
-            {visibleItems.slice(0, quickActionIndex).map(item => {
-                const active = isActive(item);
-                return (
-                    <Link
-                        key={item.routeName}
-                        href={route(item.routeName)}
-                        className="relative flex min-h-18 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors"
-                        style={{ color: active ? 'var(--accent)' : 'var(--text-3)' }}
-                        aria-current={active ? 'page' : undefined}
-                    >
-                        {active && (
+        <>
+            <div
+                aria-hidden
+                className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-28 lg:hidden print:hidden"
+                style={{ background: 'linear-gradient(to top, var(--bg-app) 15%, color-mix(in srgb, var(--bg-app) 80%, transparent) 55%, transparent)' }}
+            />
+            <nav
+                aria-label="Navegação principal"
+                className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden print:hidden"
+            >
+                <div className="nav-glass pointer-events-auto flex h-16 w-full max-w-lg items-stretch gap-1.5 rounded-[24px] p-1.5">
+                    <div className="relative min-w-0 flex-1">
+                        {activeIndex >= 0 && (
                             <span
-                                className="absolute top-0 h-0.5 w-8 rounded-b-full"
-                                style={{ background: 'var(--accent)' }}
                                 aria-hidden
+                                style={{ '--tab': activeIndex, '--parte': `${parte}%` } as CSSProperties}
+                                className={`absolute inset-y-0 left-[calc(var(--tab)*var(--parte))] w-[calc(2*var(--parte))] rounded-[18px] bg-(--accent-light) transition-[left] ${EASE}`}
                             />
                         )}
-                        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d={item.icon} />
-                        </svg>
-                        <span>{item.label}</span>
-                    </Link>
-                );
-            })}
-            <QuickActions />
-            {visibleItems.slice(quickActionIndex).map(item => {
-                const active = isActive(item);
-                return (
-                    <Link
-                        key={item.routeName}
-                        href={route(item.routeName)}
-                        className="relative flex min-h-18 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors"
-                        style={{ color: active ? 'var(--accent)' : 'var(--text-3)' }}
-                        aria-current={active ? 'page' : undefined}
-                    >
-                        {active && (
-                            <span className="absolute top-0 h-0.5 w-8 rounded-b-full" style={{ background: 'var(--accent)' }} aria-hidden />
-                        )}
-                        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d={item.icon} />
-                        </svg>
-                        <span>{item.label}</span>
-                    </Link>
-                );
-            })}
-        </nav>
+                        <ul className="relative flex h-full">
+                            {visibleItems.map((item, index) => {
+                                const ativo = index === activeIndex;
+                                const badge = item.routeName === 'tenant.conversas.index' && conversasNaoLidas > 0 ? conversasNaoLidas : 0;
+                                return (
+                                    <li
+                                        key={item.routeName}
+                                        className={`flex min-w-0 transition-[width] ${EASE}`}
+                                        style={{ width: `${ativo ? 2 * parte : parte}%` }}
+                                    >
+                                        <Link
+                                            href={route(item.routeName)}
+                                            onClick={() => setTocado({ index, from: currentUrl })}
+                                            aria-current={index === rotaIndex ? 'page' : undefined}
+                                            className="flex min-w-0 flex-1 items-center justify-center rounded-[18px] text-[13px] font-semibold transition-colors"
+                                            style={{ color: ativo ? 'var(--accent)' : 'var(--text-2)' }}
+                                        >
+                                            <span className="relative grid shrink-0 place-items-center">
+                                                <svg
+                                                    width={22}
+                                                    height={22}
+                                                    viewBox="0 0 24 24"
+                                                    fill={ativo ? 'currentColor' : 'none'}
+                                                    fillOpacity={ativo ? 0.16 : undefined}
+                                                    stroke="currentColor"
+                                                    strokeWidth={ativo ? 2.2 : 1.8}
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    aria-hidden
+                                                >
+                                                    <path d={item.icon} />
+                                                </svg>
+                                                {badge > 0 && (
+                                                    <span
+                                                        aria-hidden
+                                                        className="absolute -right-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold leading-none text-white"
+                                                        style={{ background: '#00a884', boxShadow: '0 0 0 2px var(--bg-surface)' }}
+                                                    >
+                                                        {badge > 99 ? '99+' : badge}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <span
+                                                className={`overflow-hidden whitespace-nowrap transition-[max-width,margin,opacity] ${EASE} ${ativo ? 'ml-1.5 max-w-24 opacity-100' : 'ml-0 max-w-0 opacity-0'}`}
+                                            >
+                                                {item.label}
+                                            </span>
+                                            {badge > 0 && <span className="sr-only">, {badge} {badge === 1 ? 'conversa não lida' : 'conversas não lidas'}</span>}
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                    <QuickActions />
+                </div>
+            </nav>
+        </>
     );
 }

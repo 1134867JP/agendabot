@@ -525,6 +525,102 @@ function WeekGrid({
     );
 }
 
+// ─── Day by professional (desktop) ────────────────────────────────────────────
+
+interface ColunaDia {
+    id: number;
+    nome: string;
+    cor: string;
+}
+
+function DayByProfessionalGrid({
+    dia,
+    colunas,
+    agendamentos,
+    filtrarPorProfissional,
+    onSlotClick,
+    onDetalhe,
+}: {
+    dia: Date;
+    colunas: ColunaDia[];
+    agendamentos: AgendamentoCalendario[];
+    /** Em agendas por profissional cada coluna mostra só os eventos daquela pessoa. */
+    filtrarPorProfissional: boolean;
+    onSlotClick: (data: string, hora: string, colunaId: number) => void;
+    onDetalhe: (a: AgendamentoCalendario) => void;
+}) {
+    const iso = toISO(dia);
+    const isHoje = iso === toISO(new Date());
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const eventosDoDia = agendamentos.filter(a => getDateSP(a.start) === iso);
+
+    useEffect(() => {
+        if (bodyRef.current) bodyRef.current.scrollTop = PX_PER_HOUR;
+    }, []);
+
+    return (
+        <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex shrink-0" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}>
+                <div style={{ width: 52, flexShrink: 0 }} />
+                {colunas.map(coluna => {
+                    const total = eventosDoDia.filter(a => a.tipo === 'agendamento' && a.status !== 'cancelado'
+                        && (!filtrarPorProfissional || a.profissional_id === coluna.id)).length;
+                    return (
+                        <div key={coluna.id} className="flex flex-1 items-center justify-center gap-2 py-3" style={{ borderLeft: '1px solid var(--border)' }}>
+                            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: coluna.cor }} />
+                            <span className="truncate text-sm font-semibold text-primary">{coluna.nome}</span>
+                            <span className="text-xs" style={{ color: 'var(--text-3)' }}>{total} {total === 1 ? 'horário' : 'horários'}</span>
+                        </div>
+                    );
+                })}
+            </div>
+
+            <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain scroll-hidden">
+                <div className="flex" style={{ height: TOTAL_HEIGHT }}>
+                    <div style={{ width: 52, flexShrink: 0, position: 'relative' }}>
+                        {HOURS.slice(0, -1).map(h => (
+                            <div key={h} className="absolute right-2 font-mono" style={{ top: (h - HOUR_START) * PX_PER_HOUR - 7, fontSize: 10, color: 'var(--text-3)' }}>
+                                {String(h).padStart(2, '0')}:00
+                            </div>
+                        ))}
+                    </div>
+
+                    {colunas.map(coluna => {
+                        const eventos = filtrarPorProfissional
+                            ? eventosDoDia.filter(a => a.profissional_id === coluna.id || a.profissional_id === null)
+                            : eventosDoDia;
+                        return (
+                            <div
+                                key={coluna.id}
+                                style={{
+                                    flex: 1,
+                                    position: 'relative',
+                                    borderLeft: '1px solid var(--border)',
+                                    background: isHoje ? 'rgba(0,168,132,0.02)' : undefined,
+                                }}
+                            >
+                                {HOURS.slice(0, -1).map(h => (
+                                    <div
+                                        key={h}
+                                        onClick={() => onSlotClick(iso, `${String(h).padStart(2, '0')}:00`, coluna.id)}
+                                        className="absolute left-0 right-0 cursor-pointer transition-colors hover:bg-(--accent-light)"
+                                        title={`Agendar com ${coluna.nome} às ${String(h).padStart(2, '0')}:00`}
+                                        style={{ top: (h - HOUR_START) * PX_PER_HOUR, height: PX_PER_HOUR, borderTop: '1px solid var(--border)' }}
+                                    />
+                                ))}
+                                {eventos.map(a => (
+                                    <EventBlock key={`${a.tipo}-${a.id}`} event={a} dayEvents={eventos} onClick={onDetalhe} />
+                                ))}
+                                {isHoje && <NowIndicator />}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 // ─── Day Timeline (mobile) ────────────────────────────────────────────────────
 
 function DayTimeline({
@@ -565,7 +661,7 @@ function DayTimeline({
                     <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 5v14M5 12h14" />
                     </svg>
-                    Nova reserva
+                    Novo agendamento
                 </button>
             </div>
         );
@@ -837,6 +933,17 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     [profissionais, recursos, usaRecursos]);
 
     const temVisaoGeral = !usaRecursos && profissionais.length > 1;
+    // Desktop: "dia" mostra uma coluna por profissional (padrão com equipe);
+    // "semana" mantém a grade semanal. A escolha fica salva no navegador.
+    const [visaoDesktop, setVisaoDesktop] = useState<'dia' | 'semana'>(() => {
+        const salva = typeof window !== 'undefined' ? window.localStorage.getItem('agendou:agenda-visao') : null;
+        if (salva === 'dia' || salva === 'semana') return salva;
+        return temVisaoGeral ? 'dia' : 'semana';
+    });
+    const escolherVisao = (visao: 'dia' | 'semana') => {
+        setVisaoDesktop(visao);
+        window.localStorage.setItem('agendou:agenda-visao', visao);
+    };
 
     const [semana, setSemana]         = useState(() => startOfWeek(new Date()));
     const [diaAtivo, setDiaAtivo]     = useState(() => new Date());
@@ -846,7 +953,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     const [loading, setLoading]       = useState(false);
     const [detalhe, setDetalhe]       = useState<AgendamentoCalendario | null>(null);
     const [detalheBloqueio, setDetalheBloqueio] = useState<AgendamentoCalendario | null>(null);
-    const [modalNova, setModalNova]   = useState<{ data: string; hora: string } | null>(null);
+    const [modalNova, setModalNova]   = useState<{ data: string; hora: string; profissionalId?: number } | null>(null);
     const [modalBloqueio, setModalBloqueio] = useState<{ data: string; hora: string } | null>(null);
     const [bloqueioForm, setBloqueioForm] = useState({ fim: '10:00', motivo: '' });
     const [bloqueioEntidadeId, setBloqueioEntidadeId] = useState<number>(() => entidades[0]?.id ?? 0);
@@ -989,7 +1096,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
         setNovaForm(form => {
             const servicoInicial = servicosDisponiveis.find(servico => servico.id === form.servicoId)
                 ?? servicosDisponiveis[0];
-            const profissionalInicial = tipoEntidade === 'profissional' ? (entidadeId || profissionais[0]?.id || 0) : 0;
+            const profissionalInicial = tipoEntidade === 'profissional' ? (modalNova.profissionalId || entidadeId || profissionais[0]?.id || 0) : 0;
             return {
                 ...form,
                 servicoId: servicoInicial?.id ?? 0,
@@ -1000,7 +1107,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
             };
         });
         if (tipoEntidade === 'profissional') {
-            setNovoProfissionalId(entidadeId || profissionais[0]?.id || 0);
+            setNovoProfissionalId(modalNova.profissionalId || entidadeId || profissionais[0]?.id || 0);
         }
         setErroReserva(null);
     }, [entidadeId, modalNova, profissionais, servicos, servicosDisponiveis, tipoEntidade]);
@@ -1023,6 +1130,9 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
 
     const prevWeek = () => { const s = addDays(semana, -7); setSemana(s); setDiaAtivo(s); };
     const nextWeek = () => { const s = addDays(semana,  7); setSemana(s); setDiaAtivo(s); };
+    const irDia = (delta: number) => { const d = addDays(diaAtivo, delta); setDiaAtivo(d); setSemana(startOfWeek(d)); };
+    const anteriorDesktop = () => (visaoDesktop === 'dia' ? irDia(-1) : prevWeek());
+    const proximoDesktop = () => (visaoDesktop === 'dia' ? irDia(1) : nextWeek());
     const goToday  = () => { const t = new Date(); setSemana(startOfWeek(t)); setDiaAtivo(t); };
 
     const cancelar = (id: number) => {
@@ -1131,6 +1241,10 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     };
 
     const fmtRange = () => {
+        if (visaoDesktop === 'dia') {
+            const texto = diaAtivo.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+            return texto.charAt(0).toUpperCase() + texto.slice(1);
+        }
         const d0 = dias[0];
         const d6 = dias[6];
         const m0 = d0.toLocaleDateString('pt-BR', { month: 'short' });
@@ -1378,8 +1492,8 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                     >
                         <button
                             type="button"
-                            onClick={prevWeek}
-                            aria-label="Semana anterior"
+                            onClick={anteriorDesktop}
+                            aria-label={visaoDesktop === 'dia' ? 'Dia anterior' : 'Semana anterior'}
                             className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)"
                             style={{ color: 'var(--text-3)' }}
                         >
@@ -1398,8 +1512,8 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
 
                         <button
                             type="button"
-                            onClick={nextWeek}
-                            aria-label="Próxima semana"
+                            onClick={proximoDesktop}
+                            aria-label={visaoDesktop === 'dia' ? 'Próximo dia' : 'Próxima semana'}
                             className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)"
                             style={{ color: 'var(--text-3)' }}
                         >
@@ -1408,9 +1522,26 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                             </svg>
                         </button>
 
-                        <span className="text-sm font-medium" style={{ color: 'var(--text-2)' }}>
+                        <span className="whitespace-nowrap text-sm font-medium" style={{ color: 'var(--text-2)' }}>
                             {fmtRange()}
                         </span>
+
+                        <div className="ml-2 flex rounded-lg p-0.5" style={{ border: '1px solid var(--border-strong)' }} role="group" aria-label="Visualização">
+                            {(['dia', 'semana'] as const).map(visao => (
+                                <button
+                                    key={visao}
+                                    type="button"
+                                    onClick={() => escolherVisao(visao)}
+                                    aria-pressed={visaoDesktop === visao}
+                                    className="rounded-md px-3 py-1 text-xs font-medium transition-colors"
+                                    style={visaoDesktop === visao
+                                        ? { background: 'var(--bg-surface-2)', color: 'var(--text-1)' }
+                                        : { color: 'var(--text-3)' }}
+                                >
+                                    {visao === 'dia' ? 'Dia' : 'Semana'}
+                                </button>
+                            ))}
+                        </div>
 
                         <div className="flex-1" />
 
@@ -1425,13 +1556,13 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                             <>
                                 <Link
                                     href={route(usaRecursos ? 'tenant.recursos.index' : 'tenant.profissionais.index')}
-                                    className="btn-secondary text-sm"
+                                    className="btn-secondary whitespace-nowrap text-sm"
                                 >
                                     Configurar horários
                                 </Link>
                                 <button
                                     onClick={() => abrirBloqueio(toISO(diaAtivo), horaInicialReserva())}
-                                    className="btn-secondary text-sm"
+                                    className="btn-secondary whitespace-nowrap text-sm"
                                 >
                                     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
@@ -1441,7 +1572,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
 
                                 <button
                                     onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
-                                    className="btn-primary text-sm"
+                                    className="btn-primary whitespace-nowrap text-sm"
                                 >
                                     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M12 5v14M5 12h14" />
@@ -1467,6 +1598,19 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                 {usaRecursos ? 'Cadastrar primeira quadra' : 'Criar primeiro profissional'}
                             </Link>
                         </div>
+                    ) : visaoDesktop === 'dia' ? (
+                        <DayByProfessionalGrid
+                            dia={diaAtivo}
+                            colunas={entidadeId === ALL_PROFESSIONALS_ID ? entidades : entidades.filter(e => e.id === entidadeId)}
+                            agendamentos={agendamentos}
+                            filtrarPorProfissional={tipoEntidade === 'profissional'}
+                            onSlotClick={(data, hora, colunaId) => setModalNova({
+                                data,
+                                hora,
+                                profissionalId: tipoEntidade === 'profissional' ? colunaId : undefined,
+                            })}
+                            onDetalhe={abrirDetalhe}
+                        />
                     ) : (
                         <WeekGrid
                             dias={dias}

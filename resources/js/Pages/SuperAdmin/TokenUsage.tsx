@@ -292,7 +292,7 @@ export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economi
                     </div>
                 ) : (
                     <>
-                    <div className="divide-y lg:hidden" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border) lg:hidden" style={{ borderColor: 'var(--border)' }}>
                         {porProvider.map(p => (
                             <article key={`${p.provider}-${p.model}`} className="px-4 py-4">
                                 <div className="flex min-w-0 items-start justify-between gap-3">
@@ -336,7 +336,7 @@ export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economi
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                        <tbody className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                             {porProvider.map(p => (
                                 <tr key={`${p.provider}-${p.model}`} className="transition-colors hover:bg-white/2">
                                     <td className="px-5 py-3 font-medium" style={{ color: 'var(--text-1)' }}>
@@ -377,7 +377,7 @@ export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economi
                     </div>
                 ) : (
                     <>
-                    <div className="divide-y lg:hidden" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border) lg:hidden" style={{ borderColor: 'var(--border)' }}>
                         {porTenant.map(t => (
                             <article key={t.id} className="px-4 py-4">
                                 <div className="flex min-w-0 items-start justify-between gap-3">
@@ -416,7 +416,7 @@ export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economi
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                        <tbody className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                             {porTenant.map(t => (
                                 <tr key={t.id} className="transition-colors hover:bg-white/2">
                                     <td className="px-5 py-3 font-medium" style={{ color: 'var(--text-1)' }}>{t.nome}</td>

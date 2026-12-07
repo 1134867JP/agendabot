@@ -618,7 +618,7 @@ export default function Configuracoes({ tenant }: Props) {
                                 </div>
                             </div>
 
-                            <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                            <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                                 {data.horarios_funcionamento_semana.map((dia, diaIndex) => (
                                     <div
                                         key={DIAS_COMPLETOS[diaIndex]}

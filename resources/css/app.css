@@ -123,16 +123,16 @@
 
 @layer base {
     :root, .dark {
-        --bg-app:        #050707;
+        --bg-app:        #1b2326;
         --amber-text:    #f1c77a;
         --amber-btn-bg:  rgba(227,169,75,0.14);
         --amber-btn-bdr: rgba(227,169,75,0.26);
         --danger-text:   #f0a09a;
         --danger-btn-bg: rgba(225,100,100,0.14);
         --danger-btn-bdr:rgba(225,100,100,0.26);
-        --bg-sidebar:    #090c0c;
-        --bg-surface:    #0e1212;
-        --bg-surface-2:  #161b1b;
+        --bg-sidebar:    #1f282b;
+        --bg-surface:    #253033;
+        --bg-surface-2:  #2f3b3f;
         --accent:        #2dd4bf;
         --accent-hover:  #5eead4;
         --accent-light:  rgba(45, 212, 191, 0.12);
@@ -140,10 +140,12 @@
         --jade:          #2dd4bf;
         --jade-light:    rgba(45, 212, 191, 0.12);
         --text-1:        #ecfdfb;
-        --text-2:        rgba(219, 242, 238, 0.68);
-        --text-3:        rgba(173, 207, 201, 0.48);
-        --border:        rgba(184, 226, 219, 0.10);
-        --border-strong: rgba(184, 226, 219, 0.18);
+        --text-2:        rgba(226, 244, 240, 0.80);
+        --text-3:        rgba(190, 218, 212, 0.64);
+        --border:        rgba(184, 226, 219, 0.12);
+        --border-strong: rgba(184, 226, 219, 0.22);
+        --accent-contrast: #042f2c;
+        --glass-highlight: rgba(255, 255, 255, 0.06);
         --scrollbar-thumb: rgba(173, 207, 201, 0.22);
         --scrollbar-thumb-hover: rgba(173, 207, 201, 0.38);
         color-scheme: dark;
@@ -171,6 +173,8 @@
         --text-3:        rgba(48, 82, 76, 0.62);
         --border:        rgba(36, 91, 82, 0.13);
         --border-strong: rgba(36, 91, 82, 0.22);
+        --accent-contrast: #ffffff;
+        --glass-highlight: rgba(255, 255, 255, 0.85);
         --scrollbar-thumb: rgba(48, 82, 76, 0.26);
         --scrollbar-thumb-hover: rgba(48, 82, 76, 0.42);
         color-scheme: light;

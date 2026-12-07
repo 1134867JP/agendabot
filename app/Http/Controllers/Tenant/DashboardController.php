@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\EnviarLembretesJob;
 use App\Models\Agendamento;
 use App\Models\CobrancaBot;
 use App\Models\Conversa;
 use App\Support\TenantAccess;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -133,16 +135,58 @@ class DashboardController extends Controller
                     ->orderByDesc('periodo')
                     ->first(['periodo', 'quantidade_agendamentos', 'valor_total', 'status'])
                 : null,
-            'proximos_agendamentos' => $modoAgendamento
-                ? (clone $agendamentos)
-                    ->with('recurso')
-                    ->where('inicio', '>=', now())
-                    ->whereIn('status', ['confirmado', 'agendado'])
-                    ->orderBy('inicio')
-                    ->limit(5)
-                    ->get()
-                : [],
+            'agenda_hoje' => $modoAgendamento ? $this->agendaDeHoje($agendamentos, $tenant) : [],
             'setup_completo' => $setupCompleto,
         ]);
+    }
+
+    /**
+     * Atendimentos do dia no fuso do estabelecimento (exceto cancelados), em
+     * ordem de horário, já no formato que a tela "Hoje" exibe.
+     *
+     * `inicio` é timestamptz (instante absoluto); `data_hora` guarda o horário
+     * de parede do estabelecimento. Cada coluna é comparada no seu formato.
+     */
+    private function agendaDeHoje($agendamentos, $tenant): array
+    {
+        $tz = $tenant->resolvedTimezone();
+        $inicioDia = Carbon::now($tz)->startOfDay();
+        $fimDia = $inicioDia->copy()->endOfDay();
+
+        return (clone $agendamentos)
+            ->with(['profissional', 'recurso', 'servico', 'itensServico'])
+            ->where('status', '!=', 'cancelado')
+            ->where(fn ($q) => $q
+                ->whereBetween('data_hora', [$inicioDia->format('Y-m-d H:i:s'), $fimDia->format('Y-m-d H:i:s')])
+                ->orWhere(fn ($q2) => $q2
+                    ->whereNull('data_hora')
+                    ->whereBetween('inicio', [$inicioDia->copy()->utc(), $fimDia->copy()->utc()])))
+            ->get()
+            ->map(function (Agendamento $agendamento) use ($tz, $tenant) {
+                $agendamento->setRelation('tenant', $tenant);
+                $inicio = EnviarLembretesJob::inicioNoFuso($agendamento);
+                $duracao = $agendamento->duracao_minutos
+                    ?? ($agendamento->inicio && $agendamento->fim
+                        ? (int) Carbon::parse($agendamento->inicio)->diffInMinutes(Carbon::parse($agendamento->fim))
+                        : 30);
+
+                return [
+                    'id' => $agendamento->id,
+                    'hora_inicio' => $inicio->format('H:i'),
+                    'hora_fim' => $inicio->copy()->addMinutes($duracao)->format('H:i'),
+                    'ja_comecou' => $inicio->lte(Carbon::now($tz)),
+                    'ja_passou' => $inicio->copy()->addMinutes($duracao)->lt(Carbon::now($tz)),
+                    'cliente_nome' => $agendamento->cliente_nome,
+                    'cliente_telefone' => $agendamento->cliente_telefone,
+                    'servico' => $agendamento->descricaoServicos() ?? $agendamento->recurso?->nome,
+                    'profissional' => $agendamento->profissional?->nome,
+                    'valor_total' => $agendamento->valor_total,
+                    'status' => $agendamento->status,
+                    'no_show' => (bool) $agendamento->no_show,
+                ];
+            })
+            ->sortBy('hora_inicio')
+            ->values()
+            ->all();
     }
 }

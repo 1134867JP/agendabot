@@ -6,6 +6,7 @@ import AgendaViewTabs from "@/Components/AgendaViewTabs";
 import ServicosCombo, { ServicoComboOpcao } from "@/Components/ServicosCombo";
 import { PageProps, Agendamento, Recurso, PaginatedData, Tenant } from "@/types";
 import { useConfirm } from "@/hooks/useConfirm";
+import { formatarTelefone } from "@/lib/telefone";
 
 interface Props extends PageProps {
     tenant: Tenant;
@@ -156,31 +157,20 @@ function AcoesAgendamento({
     }, [aberto]);
 
     return (
-        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-            <button
-                type="button"
-                onClick={onEditar}
-                className="min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors hover:brightness-125"
-                style={{
-                    background: "rgba(99,102,241,0.08)",
-                    color: "var(--accent)",
-                    border: "1px solid rgba(99,102,241,0.25)",
-                }}
-            >
-                Editar
-            </button>
+        <div className="flex items-center justify-end gap-2 whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
             <button
                 ref={botaoRef}
                 type="button"
                 onClick={alternarMenu}
                 aria-expanded={aberto}
-                aria-label="Mais ações"
-                className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors hover:bg-surface-2"
+                aria-haspopup="menu"
+                aria-label={`Ações do agendamento de ${agendamento.cliente_nome}`}
+                title="Ações"
+                className="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-surface-2"
                 style={{ color: "var(--text-2)", border: "1px solid var(--border-strong)" }}
             >
-                Ações
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <polyline points="6 9 12 15 18 9" />
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
                 </svg>
             </button>
             {aberto && createPortal(
@@ -195,6 +185,9 @@ function AcoesAgendamento({
                     }}
                     role="menu"
                 >
+                    <button type="button" onClick={() => { setAberto(false); onEditar(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-surface-2" style={{ color: "var(--text-2)" }} role="menuitem">
+                        Editar
+                    </button>
                     {podeMarcarFalta && (
                         <button type="button" onClick={() => { setAberto(false); onMarcarFalta(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-surface-2" style={{ color: "var(--text-2)" }} role="menuitem">
                             Marcar falta
@@ -686,7 +679,7 @@ function NovaReservaModal({
                         }}
                         className="text-xl font-semibold text-primary"
                     >
-                        Nova reserva manual
+                        {agenda.modo === 'recurso' ? 'Nova reserva' : 'Novo agendamento'}
                     </h3>
                     <button
                         type="button"
@@ -1051,7 +1044,7 @@ export default function AgendamentosIndex({
     return (
         <AppLayout
             title="Agenda"
-            subtitle="Visualização em lista das reservas confirmadas, concluídas e canceladas"
+            subtitle="Todos os agendamentos: confirmados, concluídos e cancelados"
         >
             <Head title="Agenda — Lista" />
             {confirmModal}
@@ -1134,11 +1127,11 @@ export default function AgendamentosIndex({
 
             {/* Tabela */}
             <div className="card overflow-hidden">
-                <div className="divide-y lg:hidden" style={{ borderColor: "var(--border)" }}>
+                <div className="divide-y divide-(--border) lg:hidden" style={{ borderColor: "var(--border)" }}>
                     {agendamentos.data.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
                             <p className="text-sm font-medium text-primary">Nenhum agendamento encontrado</p>
-                            <p className="text-xs" style={{ color: "var(--text-3)" }}>Ajuste os filtros ou crie uma reserva manual.</p>
+                            <p className="text-xs" style={{ color: "var(--text-3)" }}>Ajuste os filtros ou crie um agendamento.</p>
                             {podeCriarReserva ? (
                                 <button type="button" onClick={() => setModalAberto(true)} className="btn-primary mt-2 min-h-11">
                                     Criar agendamento
@@ -1152,11 +1145,15 @@ export default function AgendamentosIndex({
                     ) : agendamentos.data.map((a) => {
                         const inicio = a.data_hora ?? a.inicio;
                         return (
-                            <article key={a.id} className="p-4">
+                            <article
+                                key={a.id}
+                                className="cursor-pointer p-4 transition-colors hover:bg-surface-2"
+                                onClick={() => setAgendamentoEditando(a)}
+                            >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-semibold text-primary">{a.cliente_nome}</p>
-                                        <p className="mt-0.5 text-xs" style={{ color: "var(--text-3)" }}>{a.cliente_telefone}</p>
+                                        <p className="mt-0.5 text-xs" style={{ color: "var(--text-3)" }}>{formatarTelefone(a.cliente_telefone)}</p>
                                     </div>
                                     <span className={`badge shrink-0 ${statusBadge(a)}`}>
                                         {statusLabel(a)}
@@ -1293,7 +1290,7 @@ export default function AgendamentosIndex({
                                                 className="text-xs"
                                                 style={{ color: "var(--text-3)" }}
                                             >
-                                                Ajuste os filtros ou crie uma reserva manual.
+                                                Ajuste os filtros ou crie um agendamento.
                                             </p>
                                             {podeCriarReserva ? (
                                                 <button
@@ -1315,7 +1312,9 @@ export default function AgendamentosIndex({
                                 agendamentos.data.map((a) => (
                                     <tr
                                         key={a.id}
-                                        className="table-row-hover"
+                                        className="table-row-hover cursor-pointer"
+                                        onClick={() => setAgendamentoEditando(a)}
+                                        title="Clique para ver e editar"
                                         style={{
                                             borderBottom:
                                                 "1px solid var(--border)",
@@ -1331,7 +1330,7 @@ export default function AgendamentosIndex({
                                                     color: "var(--text-3)",
                                                 }}
                                             >
-                                                {a.cliente_telefone}
+                                                {formatarTelefone(a.cliente_telefone)}
                                             </p>
                                         </td>
                                         <td
@@ -1465,7 +1464,7 @@ export default function AgendamentosIndex({
                     }}
                 >
                     <span className="text-xl leading-none sm:text-base sm:leading-6">+</span>
-                    <span className="hidden sm:inline">Nova reserva</span>
+                    <span className="hidden sm:inline">{tenant.tipo_servico === "quadra" ? "Nova reserva" : "Novo agendamento"}</span>
                 </button>
             )}
 

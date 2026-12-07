@@ -181,7 +181,7 @@ export default function TenantsIndex({ tenants }: Props) {
                     </table>
                 </div>
 
-                <div className="divide-y lg:hidden" style={{ borderColor: 'var(--border)' }}>
+                <div className="divide-y divide-(--border) lg:hidden" style={{ borderColor: 'var(--border)' }}>
                     {tenants.data.length === 0 && (
                         <div className="px-4 py-10 text-center text-sm" style={{ color: 'var(--text-3)' }}>
                             Nenhum tenant cadastrado.
