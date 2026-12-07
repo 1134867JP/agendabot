@@ -100,7 +100,7 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
                     {children}
                 </main>
             </div>
-            {currentTenant && !sidebarOpen && <BottomNavigation />}
+            {currentTenant && !sidebarOpen && <BottomNavigation conversasNaoLidas={conversasNaoLidas} />}
         </div>
     );
 }

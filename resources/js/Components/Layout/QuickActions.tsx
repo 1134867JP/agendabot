@@ -75,12 +75,12 @@ export default function QuickActions() {
     ];
 
     return (
-        <div ref={ref} className="relative flex min-h-18 min-w-0 items-center justify-center">
+        <div ref={ref} className="relative flex shrink-0 items-stretch">
             {open && (
                 <nav
                     id="quick-actions-menu"
                     aria-labelledby="quick-actions-title"
-                    className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-7rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl shadow-2xl"
+                    className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-7rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl shadow-2xl"
                     style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}
                 >
                     <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -119,17 +119,13 @@ export default function QuickActions() {
                 aria-controls="quick-actions-menu"
                 aria-expanded={open}
                 aria-label={open ? 'Fechar ações rápidas' : 'Abrir ações rápidas'}
-                className="flex min-h-18 w-full min-w-0 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--accent)"
-                style={{ color: open ? 'var(--accent)' : 'var(--text-3)' }}
+                title={open ? 'Fechar' : 'Novo'}
+                className="flex aspect-square h-full items-center justify-center rounded-[18px] shadow-md transition-[filter,transform] hover:brightness-110 active:scale-95 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) motion-reduce:transition-none"
+                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >
-                <span
-                    aria-hidden="true"
-                    className={'flex h-8 w-8 items-center justify-center rounded-full transition-transform motion-reduce:transition-none ' + (open ? 'rotate-45' : '')}
-                    style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}
-                >
+                <span aria-hidden="true" className={'transition-transform duration-300 motion-reduce:transition-none ' + (open ? 'rotate-45' : '')}>
                     <PlusIcon />
                 </span>
-                <span>{open ? 'Fechar' : 'Novo'}</span>
             </button>
         </div>
     );

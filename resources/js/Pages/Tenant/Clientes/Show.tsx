@@ -274,7 +274,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                         <button type="button" onClick={() => router.visit(route('tenant.agendamentos.index', { novo: 1, cliente: cliente.telefone }))} className="btn-primary mt-2 min-h-11 text-xs">Criar agendamento</button>
                     </div>
                 ) : (
-                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         {agendamentos.map(a => (
                             <div key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">
                                 <div className="min-w-0">
@@ -315,7 +315,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                         <button type="button" onClick={() => router.visit(route('tenant.conversas.index', { nova: 1, telefone: cliente.telefone }))} className="btn-primary mt-2 min-h-11 text-xs">Iniciar conversa</button>
                     </div>
                 ) : (
-                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         {conversas.map(c => (
                             <button
                                 key={c.id}

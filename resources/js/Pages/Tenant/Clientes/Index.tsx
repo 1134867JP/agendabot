@@ -215,7 +215,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                             <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} aria-label="Selecionar clientes desta página" className="h-4 w-4 rounded-sm" />
                             <span className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>Selecionar página</span>
                         </div>
-                        <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                        <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                             {clientes.data.map(cliente => {
                                 const selecionado = selecionados.includes(cliente.id);
                                 return (

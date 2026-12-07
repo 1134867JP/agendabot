@@ -339,7 +339,7 @@ export default function Equipe({ usuarios, meu_id, profissionais_disponiveis, em
                         <p className="text-sm font-medium text-primary">Nenhum membro na equipe ainda</p>
                     </div>
                 ) : (
-                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         {usuarios.map(u => (
                             <div key={u.id} className="flex items-start gap-3 px-4 py-3.5 sm:items-center sm:gap-3.5">
                                 <Avatar nome={u.name} size={38} />

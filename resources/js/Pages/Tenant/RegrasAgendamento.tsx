@@ -114,7 +114,7 @@ export default function RegrasAgendamento({ config }: Props) {
 
                 <section className="card p-4 sm:p-6">
                     <h2 className="text-sm font-semibold text-primary">Seu cliente poderá</h2>
-                    <div className="mt-4 divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="mt-4 divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         <div className="flex items-center justify-between gap-4 py-3">
                             <div>
                                 <p className="text-sm text-primary">Remarcar pelo WhatsApp</p>

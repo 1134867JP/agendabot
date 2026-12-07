@@ -295,7 +295,7 @@ export default function Logs() {
                         {busca ? `Nenhum resultado para "${busca}"` : 'Nenhuma entrada encontrada'}
                     </div>
                 ) : (
-                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                    <div className="divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                         {visiveis.map((e, i) => (
                             <div key={i}>
                                 <button
