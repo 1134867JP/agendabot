@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Services\PreferenciaMensagensService;
 use App\Support\TenantAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -157,6 +158,27 @@ class ClienteController extends Controller
         $cliente->update($data);
 
         return back()->with('success', 'Dados do cliente atualizados.');
+    }
+
+    /**
+     * A equipe liga/desliga as mensagens automáticas (ex.: o cliente pediu por
+     * telefone). Fica registrado quando e que foi pelo painel.
+     */
+    public function mensagensAutomaticas(Request $request, Cliente $cliente, PreferenciaMensagensService $preferencias): RedirectResponse
+    {
+        TenantAccess::assertCliente($cliente, app('tenant'));
+
+        $request->validate(['ativas' => ['required', 'boolean']]);
+
+        if ($request->boolean('ativas')) {
+            $preferencias->reativar($cliente, Cliente::ALTERADO_PELA_EQUIPE, userId: $request->user()->id);
+
+            return back()->with('success', 'Mensagens automáticas reativadas para este cliente.');
+        }
+
+        $preferencias->desativar($cliente, Cliente::ALTERADO_PELA_EQUIPE, userId: $request->user()->id);
+
+        return back()->with('success', 'Este cliente não vai mais receber mensagens automáticas.');
     }
 
     public function destroy($cliente): RedirectResponse

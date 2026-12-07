@@ -7,6 +7,7 @@ use App\Models\Conversa;
 use App\Models\Mensagem;
 use App\Models\OutboundMessage;
 use App\Models\Tenant;
+use App\Support\Telefone;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -730,23 +731,6 @@ class ConversaSyncService
 
     private function variantesTelefone(string $telefone): array
     {
-        $telefone = preg_replace('/\D/', '', $telefone);
-        $variantes = [$telefone];
-
-        if (str_starts_with($telefone, '55') && strlen($telefone) === 13 && $telefone[4] === '9') {
-            $variantes[] = substr($telefone, 0, 4).substr($telefone, 5);
-        } elseif (str_starts_with($telefone, '55') && strlen($telefone) === 12) {
-            $variantes[] = substr($telefone, 0, 4).'9'.substr($telefone, 4);
-        } elseif (strlen($telefone) === 11) {
-            $variantes[] = '55'.$telefone;
-            if ($telefone[2] === '9') {
-                $variantes[] = '55'.substr($telefone, 0, 2).substr($telefone, 3);
-            }
-        } elseif (strlen($telefone) === 10) {
-            $variantes[] = '55'.$telefone;
-            $variantes[] = '55'.substr($telefone, 0, 2).'9'.substr($telefone, 2);
-        }
-
-        return array_values(array_unique(array_filter($variantes)));
+        return Telefone::variantes($telefone);
     }
 }

@@ -78,6 +78,7 @@ Evolution API ──── webhook ────► POST /webhook/{tenant-slug}
 1. Evolution API recebe mensagem e envia ao webhook `/webhook/{slug}`
 2. `WebhookController` identifica o tenant pelo slug, filtra mensagens `fromMe`, e despacha `ProcessarMensagemWhatsapp`
 3. O job verifica duplicatas por `evolution_message_id`, cria/atualiza `Cliente` e `Conversa`
+   - Antes de despachar o job, o webhook verifica se a mensagem é só **SAIR** (ou parar/stop/cancelar lembretes) ou **VOLTAR**: nesse caso o `PreferenciaMensagensService` liga/desliga as mensagens automáticas do cliente, responde com texto fixo e a mensagem não vai para o bot. Lembretes e confirmações automáticas passam por `OutboundMessageService::podeEnviarAutomatica()` (propósitos em `OutboundMessage::PROPOSITOS_AUTOMATICOS`).
 4. Se a conversa está em atendimento humano, salva a mensagem e não aciona o Claude
 5. O job verifica o limite de agendamentos via bot do plano e envia aviso ao dono caso necessário
 6. Monta histórico das últimas 12 mensagens (ajustado para garantir que começa com `role=user`)
