@@ -5,6 +5,7 @@ import { PageProps, Tenant } from '@/types';
 import { usaProfissionais } from '@/lib/tenantNav';
 import { linkWhatsApp } from '@/lib/telefone';
 import { useConfirm } from '@/hooks/useConfirm';
+import { MetricasRetorno, RetornoDoMesResumo } from '@/Components/MetricasRetorno';
 
 interface Stats {
     agendamentos_hoje: number;
@@ -65,6 +66,8 @@ interface Props extends PageProps {
     agenda_hoje: AtendimentoHoje[];
     setup_completo: SetupCompleto;
     ultima_cobranca_bot: UltimaCobranca | null;
+    metricas_retorno: MetricasRetorno | null;
+    pode_ver_desempenho: boolean;
 }
 
 const Icon = ({ path, size = 16 }: { path: string; size?: number }) => (
@@ -196,6 +199,8 @@ export default function TenantDashboard({
     agenda_hoje,
     setup_completo,
     ultima_cobranca_bot,
+    metricas_retorno,
+    pode_ver_desempenho,
     subscription,
 }: Props) {
     const { confirm, modal: confirmModal } = useConfirm();
@@ -397,6 +402,10 @@ export default function TenantDashboard({
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                     {statsCards.map(card => <StatCard key={card.label} {...card} />)}
                 </div>
+
+                {metricas_retorno && (
+                    <RetornoDoMesResumo metricas={metricas_retorno} hrefDesempenho={pode_ver_desempenho ? hrefRelatorios : null} />
+                )}
 
                 {modoAgendamento && stats.bot_taxa > 0 && (
                     <section className="rounded-xl p-4 text-xs sm:p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-3)' }}>

@@ -7,6 +7,7 @@ use App\Jobs\EnviarLembretesJob;
 use App\Models\Agendamento;
 use App\Models\CobrancaBot;
 use App\Models\Conversa;
+use App\Services\MetricasRetornoService;
 use App\Support\TenantAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(MetricasRetornoService $metricasRetorno): Response
     {
         $tenant = app('tenant');
         $modoAgendamento = ($tenant->modo_bot ?? 'agendamento') === 'agendamento';
@@ -137,6 +138,9 @@ class DashboardController extends Controller
                 : null,
             'agenda_hoje' => $modoAgendamento ? $this->agendaDeHoje($agendamentos, $tenant) : [],
             'setup_completo' => $setupCompleto,
+            // Faltas, confirmações e horários reaproveitados do mês (escopo da equipe).
+            'metricas_retorno' => $modoAgendamento ? $metricasRetorno->calcular($tenant) : null,
+            'pode_ver_desempenho' => TenantAccess::papel($tenant) === 'admin',
         ]);
     }
 
