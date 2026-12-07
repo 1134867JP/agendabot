@@ -16,6 +16,7 @@ interface Cliente {
     telefone: string;
     agendamentos_count: number;
     created_at: string;
+    mensagens_automaticas_desativadas_em: string | null;
 }
 
 interface Props extends PageProps {
@@ -226,6 +227,11 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate text-sm font-medium text-primary">{cliente.nome}</p>
                                                 <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
+                                                {cliente.mensagens_automaticas_desativadas_em && (
+                                                    <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--amber-text)' }}>
+                                                        Não recebe mensagens automáticas desde {new Date(cliente.mensagens_automaticas_desativadas_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                                                    </p>
+                                                )}
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2">
                                                 <StatusBadge tone={cliente.agendamentos_count > 0 ? 'brand' : 'neutral'}>

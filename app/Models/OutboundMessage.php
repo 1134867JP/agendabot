@@ -15,6 +15,20 @@ class OutboundMessage extends Model
 
     public const STATUS_FAILED = 'failed';
 
+    /** Não enviada porque o cliente pediu para não receber mensagens automáticas. */
+    public const STATUS_SKIPPED = 'skipped';
+
+    /**
+     * Envios que ninguém da equipe escreveu nem respondem a uma mensagem do
+     * cliente. Só saem para quem aceita mensagens automáticas (ver
+     * OutboundMessageService::podeEnviarAutomatica). Um novo envio automático
+     * (lista de espera, pesquisa, aniversário…) deve entrar nesta lista.
+     */
+    public const PROPOSITOS_AUTOMATICOS = [
+        'appointment_reminder',
+        'appointment_confirmation',
+    ];
+
     protected $fillable = [
         'tenant_id', 'conversa_id', 'mensagem_id', 'agendamento_id',
         'telefone', 'conteudo', 'purpose', 'idempotency_key', 'status', 'provider_message_id',
@@ -27,6 +41,11 @@ class OutboundMessage extends Model
         'sent_at' => 'datetime',
         'failed_at' => 'datetime',
     ];
+
+    public static function ehAutomatica(string $purpose): bool
+    {
+        return in_array($purpose, self::PROPOSITOS_AUTOMATICOS, true);
+    }
 
     public function tenant(): BelongsTo
     {

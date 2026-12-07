@@ -3,10 +3,12 @@
 namespace App\Jobs;
 
 use App\Jobs\Concerns\RegistraFalha;
+use App\Models\Agendamento;
 use App\Models\Mensagem;
 use App\Models\OperationalEvent;
 use App\Models\OutboundMessage;
 use App\Services\EvolutionApiService;
+use App\Services\OutboundMessageService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,9 +38,11 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
         return (string) $this->outboundMessageId;
     }
 
-    public function handle(EvolutionApiService $evolution): void
+    public function handle(EvolutionApiService $evolution, ?OutboundMessageService $outboundMessages = null): void
     {
-        $outbound = DB::transaction(function (): ?OutboundMessage {
+        $outboundMessages ??= app(OutboundMessageService::class);
+
+        $outbound = DB::transaction(function () use ($outboundMessages): ?OutboundMessage {
             $message = OutboundMessage::query()
                 ->with('tenant')
                 ->lockForUpdate()
@@ -52,6 +56,22 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
                 $message->status === OutboundMessage::STATUS_PROCESSING
                 && $message->locked_at?->isAfter(now()->subMinutes(2))
             ) {
+                return null;
+            }
+
+            // Reavalia na hora do envio: o cliente pode ter respondido SAIR depois
+            // que o lembrete entrou na fila (ou entre uma tentativa e outra).
+            if (OutboundMessage::ehAutomatica($message->purpose) && ! $outboundMessages->podeEnviarAutomatica(
+                $message->tenant_id,
+                $message->telefone,
+                $message->agendamento_id ? Agendamento::whereKey($message->agendamento_id)->value('cliente_id') : null,
+            )) {
+                $message->update([
+                    'status' => OutboundMessage::STATUS_SKIPPED,
+                    'locked_at' => null,
+                    'last_error' => 'O cliente pediu para não receber mensagens automáticas.',
+                ]);
+
                 return null;
             }
 

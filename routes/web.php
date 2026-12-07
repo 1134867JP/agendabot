@@ -133,6 +133,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('clientes/buscar', [ClienteController::class, 'search'])->name('clientes.search');
         Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
         Route::patch('clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
+        Route::patch('clientes/{cliente}/mensagens-automaticas', [ClienteController::class, 'mensagensAutomaticas'])->middleware('tenant.admin')->name('clientes.mensagens-automaticas');
         Route::get('clientes/{cliente}/exportar', [ClienteController::class, 'export'])->middleware('tenant.admin')->name('clientes.export');
         Route::delete('clientes/{cliente}', [ClienteController::class, 'destroy'])->middleware(['tenant.admin', 'password.confirm'])->name('clientes.destroy');
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { PageProps, Tenant } from '@/types';
 import { formatarTelefone } from '@/lib/telefone';
+import { useConfirm } from '@/hooks/useConfirm';
 
 interface Cliente {
     id: number;
@@ -10,6 +11,9 @@ interface Cliente {
     telefone: string;
     created_at: string;
     observacoes: string | null;
+    mensagens_automaticas_desativadas_em: string | null;
+    mensagens_automaticas_alteradas_em: string | null;
+    mensagens_automaticas_alteradas_por: 'cliente' | 'equipe' | null;
 }
 
 interface AgendamentoCliente {
@@ -106,6 +110,65 @@ function fmtRelativo(iso: string | null) {
     return `${Math.floor(h / 24)}d atrás`;
 }
 
+function fmtDiaMes(iso: string | null) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+function MensagensAutomaticas({ cliente, podeAlterar }: { cliente: Cliente; podeAlterar: boolean }) {
+    const { confirm, modal: confirmModal } = useConfirm();
+    const [salvando, setSalvando] = useState(false);
+    const desativadas = cliente.mensagens_automaticas_desativadas_em !== null;
+    const pedidoDoCliente = cliente.mensagens_automaticas_alteradas_por === 'cliente';
+
+    const alterar = async () => {
+        if (desativadas && pedidoDoCliente) {
+            const ok = await confirm({
+                title: 'Reativar mensagens automáticas',
+                message: `${cliente.nome} pediu para não receber lembretes. Só reative se o cliente pediu para voltar.`,
+                confirmLabel: 'Reativar',
+                variant: 'warning',
+            });
+            if (!ok) return;
+        }
+
+        setSalvando(true);
+        router.patch(
+            route('tenant.clientes.mensagens-automaticas', cliente.id),
+            { ativas: desativadas },
+            { preserveScroll: true, onFinish: () => setSalvando(false) },
+        );
+    };
+
+    return (
+        <div className="card mb-4 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                    <p className="text-sm font-semibold text-primary">Lembretes automáticos</p>
+                    {desativadas ? (
+                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                            <span className="font-medium" style={{ color: 'var(--amber-text)' }}>Não recebe mensagens automáticas desde {fmtDiaMes(cliente.mensagens_automaticas_desativadas_em)}</span>
+                            {pedidoDoCliente ? ' · o cliente respondeu SAIR.' : ' · desligado pela equipe.'}
+                            {' '}Respostas do atendimento continuam chegando.
+                        </p>
+                    ) : (
+                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                            Recebe lembretes e confirmações pelo WhatsApp. Se responder SAIR, eles param.
+                            {cliente.mensagens_automaticas_alteradas_em && ` Reativado em ${fmtDiaMes(cliente.mensagens_automaticas_alteradas_em)}.`}
+                        </p>
+                    )}
+                </div>
+                {podeAlterar && (
+                    <button type="button" onClick={alterar} disabled={salvando} className="btn-secondary min-h-11 shrink-0">
+                        {salvando ? 'Salvando…' : desativadas ? 'Reativar lembretes' : 'Parar lembretes'}
+                    </button>
+                )}
+            </div>
+            {confirmModal}
+        </div>
+    );
+}
+
 function DeleteModal({ nome, onConfirm, onCancel }: { nome: string; onConfirm: () => void; onCancel: () => void }) {
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-xs sm:items-center sm:px-4 sm:py-6" role="dialog" aria-modal="true" aria-labelledby="excluir-cliente-title">
@@ -145,7 +208,8 @@ function DeleteModal({ nome, onConfirm, onCancel }: { nome: string; onConfirm: (
 export default function ClienteShow({ cliente, agendamentos, conversas }: Props) {
     const [showDelete, setShowDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const { currentTenant } = usePage<PageProps<{ currentTenant?: Tenant | null }>>().props;
+    const { currentTenant, auth, tenantPapel } = usePage<PageProps<{ currentTenant?: Tenant | null; tenantPapel?: string | null }>>().props;
+    const podeAlterarMensagens = Boolean(auth.user.is_super_admin) || tenantPapel === 'admin';
     const modoAgendamento = (currentTenant?.modo_bot ?? 'agendamento') === 'agendamento';
     const notesForm = useForm({
         nome: cliente.nome,
@@ -229,6 +293,8 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                     </div>
                 </div>
             </div>
+
+            <MensagensAutomaticas cliente={cliente} podeAlterar={podeAlterarMensagens} />
 
             <form onSubmit={salvarObservacoes} className="card mb-4 p-4 sm:p-5">
                 <div className="mb-3 flex items-start justify-between gap-3">
