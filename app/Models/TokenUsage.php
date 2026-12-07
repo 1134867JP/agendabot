@@ -26,42 +26,50 @@ class TokenUsage extends Model
         return $this->belongsTo(Tenant::class);
     }
 
-    // Preços Haiku 4.5 em USD por token
-    const PRECO_INPUT = 0.000001;    // $1.00 / MTok
-
-    const PRECO_OUTPUT = 0.000005;    // $5.00 / MTok
-
-    const PRECO_CACHE_WRITE = 0.00000125;  // $1.25 / MTok
-
-    const PRECO_CACHE_READ = 0.0000001;   // $0.10 / MTok
-
-    public static function calcularCusto(int $input, int $output, int $cacheWrite, int $cacheRead): float
-    {
-        return ($input * self::PRECO_INPUT)
-             + ($output * self::PRECO_OUTPUT)
-             + ($cacheWrite * self::PRECO_CACHE_WRITE)
-             + ($cacheRead * self::PRECO_CACHE_READ);
-    }
-
+    /**
+     * Custo em USD de uma chamada, pelo preço do provider/modelo em config/ai.php.
+     * Modelos com duas tabelas (ver "acima_de") usam a maior quando o prompt da
+     * chamada (entrada + cache gravado + cache lido) passa do limite.
+     */
     public static function calcularCustoModelo(string $provider, string $model, array $usage): float
     {
-        $pricing = self::precosModelo($provider, $model);
+        $input = (int) ($usage['input_tokens'] ?? 0);
+        $cacheWrite = (int) ($usage['cache_creation_input_tokens'] ?? 0);
+        $cacheRead = (int) ($usage['cache_read_input_tokens'] ?? 0);
+        $pricing = self::precosModelo($provider, $model, $input + $cacheWrite + $cacheRead);
 
         return round(
-            ((int) ($usage['input_tokens'] ?? 0) / 1_000_000) * $pricing['input']
+            ($input / 1_000_000) * $pricing['input']
             + ((int) ($usage['output_tokens'] ?? 0) / 1_000_000) * $pricing['output']
-            + ((int) ($usage['cache_creation_input_tokens'] ?? 0) / 1_000_000) * $pricing['cache_write']
-            + ((int) ($usage['cache_read_input_tokens'] ?? 0) / 1_000_000) * $pricing['cache_read'],
+            + ($cacheWrite / 1_000_000) * $pricing['cache_write']
+            + ($cacheRead / 1_000_000) * $pricing['cache_read'],
             8,
         );
     }
 
-    public static function precosModelo(string $provider, string $model): array
+    /**
+     * Preço (USD por milhão de tokens) do modelo. Com $tokensPrompt informado e
+     * acima do limite da tabela "acima_de", devolve a tabela de prompt longo.
+     *
+     * @return array{input: float|int, output: float|int, cache_write: float|int, cache_read: float|int}
+     */
+    public static function precosModelo(string $provider, string $model, ?int $tokensPrompt = null): array
     {
         $providerPricing = config("ai.pricing.{$provider}", []);
-
-        return ($providerPricing[$model] ?? null)
+        $pricing = ($providerPricing[$model] ?? null)
             ?? ($providerPricing['default'] ?? null)
             ?? ['input' => 0, 'output' => 0, 'cache_write' => 0, 'cache_read' => 0];
+
+        $longo = $pricing['acima_de'] ?? null;
+        if ($tokensPrompt !== null && is_array($longo) && $tokensPrompt > (int) ($longo['tokens_prompt'] ?? PHP_INT_MAX)) {
+            $pricing = $longo;
+        }
+
+        return [
+            'input' => $pricing['input'] ?? 0,
+            'output' => $pricing['output'] ?? 0,
+            'cache_write' => $pricing['cache_write'] ?? 0,
+            'cache_read' => $pricing['cache_read'] ?? 0,
+        ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PlanoCatalogo;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -36,6 +37,7 @@ class Tenant extends Model
         'ativo' => 'boolean',
         'bot_ativo' => 'boolean',
         'isento_cobranca' => 'boolean',
+        'taxa_agendamento_bot' => 'decimal:2',
         'trial_ends_at' => 'datetime',
         'subscription_ends_at' => 'datetime',
         'webhook_token_rotated_at' => 'datetime',
@@ -91,6 +93,21 @@ class Tenant extends Model
     {
         return $this->belongsToMany(User::class, 'tenant_users')
             ->withPivot('papel', 'ativo')->withTimestamps();
+    }
+
+    protected static function booted(): void
+    {
+        // Todo estabelecimento nasce com um plano do catálogo e com a taxa
+        // por agendamento desse plano (config/plans.php é a fonte).
+        static::creating(function (Tenant $tenant): void {
+            if (! PlanoCatalogo::existe($tenant->plano)) {
+                $tenant->plano = PlanoCatalogo::PADRAO;
+            }
+
+            if ($tenant->taxa_agendamento_bot === null) {
+                $tenant->taxa_agendamento_bot = PlanoCatalogo::taxaAgendamentoBot($tenant->plano);
+            }
+        });
     }
 
     public function cobrancasBot(): HasMany
@@ -237,6 +254,17 @@ class Tenant extends Model
         $valor = ($this->configuracoes ?? [])['confirmacao_antecipada'] ?? null;
 
         return $valor === null ? $this->tipo_servico !== 'barbeiro' : (bool) $valor;
+    }
+
+    /**
+     * Com quantas horas de antecedência um cancelamento ainda é "no prazo".
+     * Usa a regra do estabelecimento quando existir; senão, 24h.
+     */
+    public function horasAntecedenciaCancelamento(): int
+    {
+        $horas = (int) ($this->regrasAgendamentoConfig()['cancelamento_antecedencia_horas'] ?? 0);
+
+        return $horas > 0 ? $horas : 24;
     }
 
     public function regrasAgendamentoConfig(): array

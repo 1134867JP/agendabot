@@ -64,7 +64,13 @@ return [
         'base_url' => env('ASAAS_BASE_URL', 'https://sandbox.asaas.com/api/v3'),
         'sandbox' => env('ASAAS_SANDBOX', true),
         'webhook_secret' => env('ASAAS_WEBHOOK_SECRET'),
+        // Menor valor que o Asaas aceita numa cobrança Pix/boleto. Abaixo disso a
+        // taxa do bot do mês não é cobrada (fica registrada como dispensada).
+        'valor_minimo_cobranca' => (float) env('ASAAS_VALOR_MINIMO_COBRANCA', 5.00),
     ],
+
+    // Dias de teste grátis de um estabelecimento novo (mostrado na página de preços).
+    'trial_days' => (int) env('TRIAL_DAYS', 14),
 
     'error_alerts' => [
         'email' => env('ERROR_ALERT_EMAIL'),

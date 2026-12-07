@@ -20,6 +20,15 @@ class AgendouAgentService
         'paciente', 'nome do paciente', 'usuário', 'usuario',
     ];
 
+    /** Resposta quando o classificador de segurança do modelo recusa a mensagem. */
+    public const RESPOSTA_RECUSA = 'Desculpe, não consigo ajudar com esse assunto por aqui. Posso ajudar com outra coisa? 😊';
+
+    /** Resposta quando a geração para no max_tokens (texto cortado é descartado). */
+    public const RESPOSTA_CORTADA = 'Desculpe, me enrolei aqui. Pode mandar sua mensagem de novo, de um jeito mais curto? 🙏';
+
+    /** Resposta quando a IA falha e a conversa vai para a equipe. */
+    public const RESPOSTA_INSTABILIDADE = 'Tive uma instabilidade e vou encaminhar você para um atendente. 🙋';
+
     private Tenant $currentTenant;
 
     private array $currentCliente;
@@ -166,7 +175,7 @@ class AgendouAgentService
                     'total_messages' => count($messages),
                 ]);
 
-                return ['resposta' => 'Tive uma instabilidade e vou encaminhar você para um atendente. 🙋', 'transferir' => true, 'usage' => $totalUsage];
+                return ['resposta' => self::RESPOSTA_INSTABILIDADE, 'transferir' => true, 'usage' => $totalUsage];
             } catch (\Throwable $e) {
                 // Falhas inesperadas (por exemplo, uma resposta malformada de um
                 // provider) não podem encerrar o job sem resposta ao cliente. O
@@ -179,7 +188,7 @@ class AgendouAgentService
                     'total_messages' => count($messages),
                 ]);
 
-                return ['resposta' => 'Tive uma instabilidade e vou encaminhar você para um atendente. 🙋', 'transferir' => true, 'usage' => $totalUsage];
+                return ['resposta' => self::RESPOSTA_INSTABILIDADE, 'transferir' => true, 'usage' => $totalUsage];
             }
 
             $usage = $response->usage;
@@ -190,10 +199,31 @@ class AgendouAgentService
             $stopReason = $response->stopReason;
             $content = $response->content;
 
-            foreach ($content as $block) {
-                if ($block['type'] === 'text') {
-                    $resposta = $block['text'];
-                }
+            // Recusa (classificador de segurança) ou resposta cortada pelo max_tokens:
+            // o texto parcial é descartado e o cliente recebe uma mensagem controlada,
+            // com os dados reais se algo já foi gravado neste turno.
+            if (in_array($stopReason, ['refusal', 'max_tokens'], true)) {
+                Log::channel('jobs')->warning($stopReason === 'refusal' ? 'BOT_AI_REFUSAL' : 'BOT_AI_MAX_TOKENS', [
+                    'tenant_id' => $tenant->id,
+                    'provider' => $response->provider,
+                    'model' => $response->model,
+                    'acao_concluida' => $this->acaoConcluida['tipo'] ?? null,
+                ]);
+
+                return [
+                    'resposta' => $this->respostaDaAcaoConcluida($tenant)
+                        ?? ($stopReason === 'refusal' ? self::RESPOSTA_RECUSA : self::RESPOSTA_CORTADA),
+                    'transferir' => false,
+                    'usage' => $totalUsage,
+                    'agendamento_id' => $this->agendamentoCriadoId,
+                ];
+            }
+
+            // Junta os blocos de texto: modelos com raciocínio ligado mandam blocos
+            // "thinking" antes do texto, que nunca podem chegar ao cliente.
+            $texto = $response->texto();
+            if ($texto !== '') {
+                $resposta = $texto;
             }
 
             if ($stopReason !== 'tool_use') {

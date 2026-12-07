@@ -9,13 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Agendamento extends Model
 {
+    /** Origens de agendamentos marcados pelo bot no WhatsApp ('whatsapp' é o valor legado). */
+    public const ORIGENS_BOT = ['bot', 'whatsapp'];
+
     protected $fillable = [
         'tenant_id', 'recurso_id', 'cliente_nome', 'cliente_telefone',
         'inicio', 'fim', 'status', 'origem', 'observacoes', 'valor_total', 'lembrete_enviado',
         // v2
         'cliente_id', 'profissional_id', 'servico_id', 'duracao_minutos', 'opcao_extra', 'data_hora',
         'deposit_status', 'deposit_amount', 'deposit_payment_id', 'deposit_payment_url',
-        'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show',
+        'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show', 'cancelado_em',
         'recusado_pelo_cliente_em', 'alerta_sem_confirmacao_em',
     ];
 
@@ -29,9 +32,30 @@ class Agendamento extends Model
         'confirmation_sent_at' => 'datetime',
         'confirmed_by_client_at' => 'datetime',
         'no_show' => 'boolean',
+        'cancelado_em' => 'datetime',
         'recusado_pelo_cliente_em' => 'datetime',
         'alerta_sem_confirmacao_em' => 'datetime',
     ];
+
+    /**
+     * Guarda quando o agendamento foi cancelado, qualquer que seja o caminho
+     * (painel, bot, edição manual do status). Ao voltar para um status ativo,
+     * o registro do cancelamento deixa de valer.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Agendamento $agendamento): void {
+            if (! $agendamento->isDirty('status')) {
+                return;
+            }
+
+            if ($agendamento->status === 'cancelado') {
+                $agendamento->cancelado_em ??= now();
+            } elseif ($agendamento->getOriginal('status') === 'cancelado') {
+                $agendamento->cancelado_em = null;
+            }
+        });
+    }
 
     /**
      * Pedido de confirmação enviado (lembrete ou confirmação antecipada) e

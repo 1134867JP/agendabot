@@ -5,7 +5,9 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\OperationalEvent;
 use App\Models\TokenUsage;
+use App\Services\AI\ClaudeModelo;
 use App\Support\AiStatus;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -152,6 +154,50 @@ class TokenUsageController extends Controller
             'porTenant' => $porTenant,
             'porProvider' => $porProvider,
             'porDia' => $porDia,
+            'modelosClaude' => $this->modelosClaude($porProvider),
         ]);
+    }
+
+    /**
+     * Preço de cada modelo Claude da tabela e quanto o consumo Claude deste mês
+     * custaria nele. A projeção ajusta a contagem de tokens pelo tokenizer de cada
+     * modelo (o novo conta ~30% a mais para o mesmo texto) e usa a tabela de prompt
+     * curto: as conversas do bot ficam muito abaixo do limite de prompt longo.
+     */
+    private function modelosClaude(Collection $porProvider): array
+    {
+        $emUso = (string) config('ai.providers.claude.model');
+        $consumoClaude = $porProvider->where('provider', 'claude');
+
+        return collect(config('ai.pricing.claude', []))
+            ->except('default')
+            ->map(function (array $preco, string $modelo) use ($emUso, $consumoClaude): array {
+                $fatorDestino = ClaudeModelo::para($modelo)->fatorTokens;
+                // Sem informar o tamanho do prompt: os totais são do mês, não de uma chamada.
+                $tabela = TokenUsage::precosModelo('claude', $modelo);
+                $projecao = $consumoClaude->sum(function ($row) use ($tabela, $fatorDestino): float {
+                    $fator = $fatorDestino / ClaudeModelo::para((string) $row->model)->fatorTokens;
+
+                    return ($row->input * $tabela['input']
+                        + $row->output * $tabela['output']
+                        + $row->cache_write * $tabela['cache_write']
+                        + $row->cache_read * $tabela['cache_read']) * $fator / 1_000_000;
+                });
+                $longo = $preco['acima_de'] ?? null;
+
+                return [
+                    'model' => $modelo,
+                    'em_uso' => $modelo === $emUso,
+                    ...TokenUsage::precosModelo('claude', $modelo),
+                    'prompt_longo' => is_array($longo) ? [
+                        'acima_de_tokens' => (int) $longo['tokens_prompt'],
+                        'input' => $longo['input'],
+                        'output' => $longo['output'],
+                    ] : null,
+                    'projecao_mes_usd' => $consumoClaude->isEmpty() ? null : round($projecao, 4),
+                ];
+            })
+            ->values()
+            ->all();
     }
 }
