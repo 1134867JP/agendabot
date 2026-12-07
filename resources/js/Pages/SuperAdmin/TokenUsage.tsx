@@ -62,6 +62,17 @@ interface AiStatus {
     } | null;
 }
 
+interface ModeloClaude {
+    model:            string;
+    em_uso:           boolean;
+    input:            number;
+    output:           number;
+    cache_write:      number;
+    cache_read:       number;
+    prompt_longo:     { acima_de_tokens: number; input: number; output: number } | null;
+    projecao_mes_usd: number | null;
+}
+
 interface Props {
     ia:                AiStatus;
     mes:               MesStats;
@@ -71,6 +82,7 @@ interface Props {
     porTenant:         TenantRow[];
     porProvider:       ProviderRow[];
     porDia:            DiaRow[];
+    modelosClaude:     ModeloClaude[];
 }
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -138,7 +150,11 @@ function MiniBarChart({ data }: { data: DiaRow[] }) {
     );
 }
 
-export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economiaCacheUsd, porTenant, porProvider, porDia }: Props) {
+function precoMTok(valor: number) {
+    return `$${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(valor)}`;
+}
+
+export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economiaCacheUsd, porTenant, porProvider, porDia, modelosClaude }: Props) {
     const totalTokensMes = mes.input + mes.output + mes.cache_read;
 
     return (
@@ -274,6 +290,49 @@ export default function TokenUsage({ ia, mes, mesAnterior, cacheHitRate, economi
                     Custo por tipo de token varia por provider/modelo — ver o custo real na tabela abaixo.
                 </p>
             </div>
+
+            {/* Preços dos modelos Claude e projeção do consumo do mês */}
+            {modelosClaude.length > 0 && (
+                <div
+                    className="mb-6 overflow-hidden rounded-xl"
+                    style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
+                >
+                    <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-3)' }}>
+                            Modelos Claude — preço por milhão de tokens
+                        </p>
+                    </div>
+                    <div className="divide-y divide-(--border)">
+                        {modelosClaude.map(m => (
+                            <div key={m.model} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <p className="break-all font-mono text-sm" style={{ color: 'var(--text-1)' }}>{m.model}</p>
+                                        {m.em_uso && <span className="badge badge-green">em uso</span>}
+                                    </div>
+                                    <p className="mt-1 text-xs tabular-nums" style={{ color: 'var(--text-3)' }}>
+                                        Entrada {precoMTok(m.input)} · Saída {precoMTok(m.output)} · Cache grava {precoMTok(m.cache_write)} · Cache lê {precoMTok(m.cache_read)}
+                                    </p>
+                                    {m.prompt_longo && (
+                                        <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-3)' }}>
+                                            Prompt acima de {num(m.prompt_longo.acima_de_tokens)} tokens: entrada {precoMTok(m.prompt_longo.input)} · saída {precoMTok(m.prompt_longo.output)}
+                                        </p>
+                                    )}
+                                </div>
+                                {m.projecao_mes_usd !== null && (
+                                    <div className="shrink-0 sm:text-right">
+                                        <p className="text-[11px]" style={{ color: 'var(--text-3)' }}>Consumo Claude do mês neste modelo</p>
+                                        <p className="text-base font-semibold tabular-nums" style={{ color: 'var(--text-1)' }}>{usd(m.projecao_mes_usd)}</p>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                    <p className="px-5 pb-4 text-[11px]" style={{ color: 'var(--text-3)' }}>
+                        A projeção recalcula os tokens Claude deste mês com o preço de cada modelo e ajusta a contagem: o modelo novo conta cerca de 30% mais tokens para o mesmo texto. Não inclui o raciocínio extra que o modelo novo pode gerar.
+                    </p>
+                </div>
+            )}
 
             {/* Tabela por provider/modelo */}
             <div

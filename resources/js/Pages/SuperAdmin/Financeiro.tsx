@@ -198,7 +198,7 @@ export default function Financeiro({ mes, rows, totais }: Props) {
 
             {/* Nota cotação */}
             <p className="mt-3 text-right text-xs" style={{ color: 'var(--text-3)' }}>
-                * Custo IA convertido com cotação aproximada USD R$ 5,70. Preços Haiku 4.5: $1,00/MTok input · $5,00/MTok output · $1,25/MTok cache write · $0,10/MTok cache read.
+                * Custo IA convertido com cotação aproximada USD R$ 5,70. Cada chamada é cobrada pelo preço do modelo que respondeu (tabela em Tokens IA).
             </p>
         </AppLayout>
     );
