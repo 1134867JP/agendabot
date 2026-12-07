@@ -30,6 +30,12 @@ class EnviarLembretesJob implements ShouldQueue
     /** Quem marcou há menos tempo que isso acabou de receber a confirmação. */
     public const HORAS_MINIMAS_DESDE_A_MARCACAO = 2;
 
+    /**
+     * Fim de todo lembrete: a resposta é tratada por ConfirmacaoPresencaService.
+     * Entregue o lembrete, `lembrete_enviado` marca o pedido de confirmação.
+     */
+    public const PEDIDO_CONFIRMACAO = 'Responda SIM para confirmar ou NÃO para cancelar.';
+
     public function handle(OutboundMessageService $outboundMessages): void
     {
         // Pré-filtro amplo; a janela exata é calculada no fuso de cada tenant.
@@ -37,6 +43,8 @@ class EnviarLembretesJob implements ShouldQueue
             ->with(['recurso', 'profissional', 'tenant', 'cliente', 'servico', 'itensServico'])
             ->whereIn('status', ['agendado', 'confirmado'])
             ->where('lembrete_enviado', false)
+            // Já avisou que não vem (ex.: NÃO à confirmação antecipada, sem poder cancelar).
+            ->whereNull('recusado_pelo_cliente_em')
             ->where(fn ($q) => $q
                 ->whereBetween('data_hora', [now()->subDay(), now()->addDays(2)])
                 ->orWhere(fn ($q) => $q
@@ -130,13 +138,14 @@ class EnviarLembretesJob implements ShouldQueue
                    .(($servicos = $agendamento->descricaoServicos()) ? "✂️ *Serviço:* {$servicos}\n" : '')
                    ."📍 *Com:* {$recursoNome} — {$tenant}\n\n";
 
-        $corpo = match (true) {
-            (bool) $textoPersonalizado => trim($textoPersonalizado)."\n\n",
-            $quando === 'hoje' => "Se não puder vir, responda ❌ *CANCELAR* para liberar o horário.\n\n",
-            default => "Para *confirmar*, responda: ✅ *CONFIRMO*\nPara *cancelar*, responda: ❌ *CANCELAR*\n\n",
-        };
+        $personalizado = $textoPersonalizado ? trim($textoPersonalizado)."\n\n" : '';
 
-        return $cabecalho.$corpo.'_Até já!_';
+        // Quem já confirmou (ex.: pela confirmação antecipada) só é lembrado.
+        if ($agendamento->confirmed_by_client_at) {
+            return $cabecalho.$personalizado.'_Até já!_';
+        }
+
+        return $cabecalho.$personalizado.self::PEDIDO_CONFIRMACAO;
     }
 
     public function failed(\Throwable $e): void

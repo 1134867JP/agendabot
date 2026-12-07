@@ -414,11 +414,11 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                                 onChange={e => setData('lembrete_texto', e.target.value)}
                                 rows={3}
                                 className="input resize-none"
-                                placeholder={'Deixe vazio para usar o padrão:\n"Para confirmar, responda: ✅ CONFIRMO\nPara cancelar, responda: ❌ CANCELAR"'}
+                                placeholder={'Ex: Chegue 5 minutos antes. 😉'}
                                 maxLength={500}
                             />
                             <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
-                                {(data.lembrete_texto || '').length}/500 — O cabeçalho com nome, data e horário é sempre incluído.
+                                {(data.lembrete_texto || '').length}/500 — O cabeçalho com nome, data e horário é sempre incluído, e a mensagem termina com "Responda SIM para confirmar ou NÃO para cancelar."
                             </p>
                         </div>
                     )}

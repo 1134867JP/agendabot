@@ -20,6 +20,7 @@ class SendAppointmentConfirmationsJob implements ShouldQueue
         Agendamento::with('tenant')
             ->whereIn('status', ['agendado', 'confirmado'])
             ->whereNull('confirmation_sent_at')
+            ->whereNull('confirmed_by_client_at')
             ->whereBetween('data_hora', [now()->addHours(36), now()->addHours(48)])
             ->whereHas('tenant', fn ($query) => $query
                 ->where('whatsapp_conectado', true)
@@ -30,7 +31,7 @@ class SendAppointmentConfirmationsJob implements ShouldQueue
                 }
 
                 $data = $agendamento->data_hora->format('d/m \à\s H:i');
-                $message = "Olá, {$agendamento->cliente_nome}! Confirma seu agendamento em {$data}? Responda SIM para confirmar ou NÃO para cancelar.";
+                $message = "Olá, {$agendamento->cliente_nome}! Confirma seu agendamento em {$data}? ".EnviarLembretesJob::PEDIDO_CONFIRMACAO;
                 $outboundMessages->queue(
                     tenant: $agendamento->tenant,
                     telefone: $agendamento->cliente_telefone,

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,7 @@ class Agendamento extends Model
         'cliente_id', 'profissional_id', 'servico_id', 'duracao_minutos', 'opcao_extra', 'data_hora',
         'deposit_status', 'deposit_amount', 'deposit_payment_id', 'deposit_payment_url',
         'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show', 'cancelado_em',
+        'recusado_pelo_cliente_em', 'alerta_sem_confirmacao_em',
     ];
 
     protected $casts = [
@@ -31,6 +33,8 @@ class Agendamento extends Model
         'confirmed_by_client_at' => 'datetime',
         'no_show' => 'boolean',
         'cancelado_em' => 'datetime',
+        'recusado_pelo_cliente_em' => 'datetime',
+        'alerta_sem_confirmacao_em' => 'datetime',
     ];
 
     /**
@@ -51,6 +55,22 @@ class Agendamento extends Model
                 $agendamento->cancelado_em = null;
             }
         });
+    }
+
+    /**
+     * Pedido de confirmação enviado (lembrete ou confirmação antecipada) e
+     * ainda sem resposta do cliente. Não olha o horário: quem chama filtra os
+     * futuros no fuso do estabelecimento (ver EnviarLembretesJob::inicioNoFuso).
+     */
+    public function scopeAguardandoConfirmacao(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('status', ['agendado', 'confirmado'])
+            ->whereNull('confirmed_by_client_at')
+            ->whereNull('recusado_pelo_cliente_em')
+            ->where(fn (Builder $q) => $q
+                ->where('lembrete_enviado', true)
+                ->orWhereNotNull('confirmation_sent_at'));
     }
 
     public function tenant(): BelongsTo

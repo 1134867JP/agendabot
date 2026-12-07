@@ -68,6 +68,7 @@ interface AtendimentoHoje {
     valor_total: string | number | null;
     status: 'agendado' | 'confirmado' | 'concluido' | 'cancelado';
     no_show: boolean;
+    confirmacao: 'confirmou' | 'avisou_que_nao_vem' | 'nao_recebe_lembretes' | 'sem_confirmacao' | null;
 }
 
 interface Props extends PageProps {
@@ -128,6 +129,23 @@ function SituacaoBadge({ item }: { item: AtendimentoHoje }) {
     return null;
 }
 
+/** Resposta do cliente ao lembrete; some quando o atendimento já começou ou foi encerrado. */
+function ConfirmacaoBadge({ item }: { item: AtendimentoHoje }) {
+    if (item.ja_comecou || item.status === 'concluido' || item.no_show) return null;
+    switch (item.confirmacao) {
+        case 'confirmou':
+            return <span className="badge badge-green">Confirmou</span>;
+        case 'avisou_que_nao_vem':
+            return <span className="badge badge-red">Avisou que não vem</span>;
+        case 'sem_confirmacao':
+            return <span className="badge badge-amber" title="Recebeu o lembrete e não respondeu">Sem confirmação</span>;
+        case 'nao_recebe_lembretes':
+            return <span className="badge badge-gray" title="O cliente pediu para não receber lembretes automáticos">Não recebe lembretes</span>;
+        default:
+            return null;
+    }
+}
+
 function LinhaAtendimento({
     item,
     destaque,
@@ -165,6 +183,7 @@ function LinhaAtendimento({
                     <p className="truncate text-sm font-medium text-primary">{item.cliente_nome}</p>
                     {destaque && <span className="badge badge-brand">Próximo</span>}
                     <SituacaoBadge item={item} />
+                    <ConfirmacaoBadge item={item} />
                 </div>
                 {detalhe && <p className="truncate text-xs" style={{ color: 'var(--text-3)' }}>{detalhe}</p>}
             </div>
@@ -365,7 +384,7 @@ export default function TenantDashboard({
                 )}
 
                 {modoAgendamento && (
-                    <section className="card overflow-hidden">
+                    <section id="atendimentos-de-hoje" className="card scroll-mt-4 overflow-hidden">
                         <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" style={{ borderBottom: '1px solid var(--border)' }}>
                             <div>
                                 <h2 className="text-base font-semibold text-primary">Atendimentos de hoje</h2>

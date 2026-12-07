@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\AlertarSemConfirmacaoJob;
 use App\Jobs\BackupELimparHistoricoJob;
 use App\Jobs\ConcluirAgendamentosPassadosJob;
 use App\Jobs\EnviarLembretesJob;
@@ -35,6 +36,11 @@ Schedule::job(new SendAppointmentConfirmationsJob, 'notifications')
     ->name('notifications:appointment-confirmations')
     ->hourly()
     ->withoutOverlapping(60);
+// Avisa o dono no painel quando o cliente não respondeu SIM/NÃO até X horas antes.
+Schedule::job(new AlertarSemConfirmacaoJob, 'notifications')
+    ->name('notifications:unconfirmed-appointments')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
 
 // Verificar trials expirados diariamente (00:30)
 Schedule::job(new VerificarTrialExpiradoJob, 'financial')
