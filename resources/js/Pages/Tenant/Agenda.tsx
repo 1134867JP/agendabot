@@ -6,6 +6,7 @@ import AgendaViewTabs from '@/Components/AgendaViewTabs';
 import Modal from '@/Components/Modal';
 import StatusBadge from '@/Components/UI/StatusBadge';
 import { PageProps, Recurso, Tenant } from '@/types';
+import { rotuloOrigem } from '@/lib/origem';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -20,7 +21,7 @@ interface AgendamentoCalendario {
     /** Cliente não compareceu (o status fica "concluido"). */
     no_show?: boolean;
     valor_total: number | null;
-    origem: 'whatsapp' | 'manual';
+    origem: 'whatsapp' | 'bot' | 'manual' | 'pagina_publica';
     profissional_id: number | null;
     profissional_nome: string | null;
     servico_nome: string | null;
@@ -872,7 +873,7 @@ function DetalheModal({
                                 <div className="flex justify-between">
                                     <span style={{ color: 'var(--text-3)' }}>Origem</span>
                                     <span style={{ color: 'var(--text-2)' }}>
-                                        {detalhe.origem === 'whatsapp' ? 'WhatsApp' : 'Manual'}
+                                        {rotuloOrigem(detalhe.origem)}
                                     </span>
                                 </div>
                                 {detalhe.valor_total != null && (

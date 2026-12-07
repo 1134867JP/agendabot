@@ -19,7 +19,20 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class AgendamentoService
 {
+    /** Primeira chave do advisory lock por profissional (a segunda é o id dele). */
+    private const LOCK_AGENDA_PROFISSIONAL = 7301;
+
     public function __construct(private CatalogoServicos $catalogo) {}
+
+    /**
+     * Serializa as gravações na agenda de um profissional até o fim da transação:
+     * duas reservas simultâneas (bot, painel, página pública) no mesmo horário não
+     * passam juntas pela checagem de conflito.
+     */
+    private function travarAgendaDoProfissional(int $profissionalId): void
+    {
+        DB::select('SELECT pg_advisory_xact_lock(?, ?)', [self::LOCK_AGENDA_PROFISSIONAL, $profissionalId]);
+    }
 
     /**
      * Criação manual pelo painel (atendente). Suporta tanto `recurso_id` (tenants tipo
@@ -49,6 +62,7 @@ class AgendamentoService
                     ->where('tenant_id', $tenant->id)
                     ->where('ativo', true)
                     ->firstOrFail();
+                $this->travarAgendaDoProfissional($profissional->id);
 
                 if (! empty($dados['servico_id'])) {
                     Servico::where('id', $dados['servico_id'])
@@ -291,6 +305,7 @@ class AgendamentoService
                 ->where('tenant_id', $agendamento->tenant_id)
                 ->where('ativo', true)
                 ->firstOrFail();
+            $this->travarAgendaDoProfissional($profissionalId);
 
             // Mantém os serviços do agendamento, a menos que o cliente troque.
             $servicoIds = $this->catalogo->normalizarIds((array) ($dados['servico_ids'] ?? $dados['servico_id'] ?? []))
@@ -414,6 +429,7 @@ class AgendamentoService
                 ->where('tenant_id', $tenant->id)
                 ->where('ativo', true)
                 ->firstOrFail();
+            $this->travarAgendaDoProfissional($profissionalId);
 
             // Um ou mais serviços (combo). O catálogo garante que pertencem ao
             // tenant e aplica preço/duração do profissional escolhido.

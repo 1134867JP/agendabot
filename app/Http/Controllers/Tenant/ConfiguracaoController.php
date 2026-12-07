@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateBotRequest;
 use App\Http\Requests\Tenant\UpdateConfiguracaoRequest;
+use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,6 +45,10 @@ class ConfiguracaoController extends Controller
                 'lembrete_horas_antes' => $tenant->lembreteHorasAntes(),
                 'asaas_wallet_id' => $tenant->asaasWalletId(),
             ]),
+            'paginaPublica' => [
+                'url' => route('publico.show', ['slug' => $tenant->slug]),
+                'motivo_indisponivel' => $this->motivoPaginaPublicaIndisponivel($tenant),
+            ],
         ]);
     }
 
@@ -63,6 +68,19 @@ class ConfiguracaoController extends Controller
         $tenant->update($data);
 
         return back()->with('success', 'Configurações salvas.');
+    }
+
+    /** Por que a página pública ainda não aceita agendamentos, em palavras do dono; null quando aceita. */
+    private function motivoPaginaPublicaIndisponivel(Tenant $tenant): ?string
+    {
+        return match (true) {
+            ! $tenant->assinaturaPermiteAtendimento() => 'Sua assinatura está pendente. Regularize para os clientes voltarem a agendar pelo link.',
+            ($tenant->modo_bot ?? 'agendamento') !== 'agendamento' => 'O atendimento está no modo triagem. Mude para agendamento automático para liberar o link.',
+            ! $tenant->agendaUsaProfissionais() => 'O link de agendamento funciona com agenda por profissional.',
+            ! $tenant->profissionais()->where('ativo', true)->whereHas('horarios')->exists() => 'Cadastre ao menos um profissional com horário de atendimento.',
+            ! $tenant->servicos()->where('ativo', true)->exists() => 'Cadastre ao menos um serviço para os clientes escolherem.',
+            default => null,
+        };
     }
 
     /** Carteira Asaas que recebe o sinal PIX cobrado dos clientes. */

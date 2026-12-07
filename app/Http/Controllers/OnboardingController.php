@@ -30,7 +30,7 @@ class OnboardingController extends Controller
     {
         $validated = $request->validated();
 
-        $slugInterno = Str::slug($validated['nome_estabelecimento']).'-'.Str::random(6);
+        $slugInterno = Tenant::gerarSlug($validated['nome_estabelecimento']);
 
         [$user, $tenant] = DB::transaction(function () use ($validated, $slugInterno): array {
             $user = User::create([

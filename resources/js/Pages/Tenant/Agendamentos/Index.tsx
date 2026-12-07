@@ -7,6 +7,7 @@ import ServicosCombo, { ServicoComboOpcao } from "@/Components/ServicosCombo";
 import { PageProps, Agendamento, Recurso, PaginatedData, Tenant } from "@/types";
 import { useConfirm } from "@/hooks/useConfirm";
 import { formatarTelefone } from "@/lib/telefone";
+import { badgeOrigem, rotuloOrigem } from "@/lib/origem";
 
 interface Props extends PageProps {
     tenant: Tenant;
@@ -1177,7 +1178,7 @@ export default function AgendamentosIndex({
                                 <div className="mt-4 flex flex-wrap items-center gap-2 text-xs" style={{ color: "var(--text-3)" }}>
                                     <span>{a.fim ? duracaoMin(a.inicio, a.fim) : (a.duracao_minutos ?? "—")} min</span>
                                     <span aria-hidden="true">•</span>
-                                    <span>{a.origem === "bot" || a.origem === "whatsapp" ? "WhatsApp" : "Manual"}</span>
+                                    <span>{rotuloOrigem(a.origem)}</span>
                                     {(a.servicos_nome ?? a.servico?.nome) && <><span aria-hidden="true">•</span><span>{a.servicos_nome ?? a.servico?.nome}</span></>}
                                 </div>
 
@@ -1383,13 +1384,8 @@ export default function AgendamentosIndex({
                                                 : "—"}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span
-                                                className={`badge ${a.origem === "bot" || a.origem === "whatsapp" ? "badge-green" : "badge-gray"}`}
-                                            >
-                                                {a.origem === "bot" ||
-                                                a.origem === "whatsapp"
-                                                    ? "WhatsApp"
-                                                    : "Manual"}
+                                            <span className={`badge ${badgeOrigem(a.origem)}`}>
+                                                {rotuloOrigem(a.origem)}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">

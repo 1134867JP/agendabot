@@ -19,8 +19,11 @@ class Agendamento extends Model
         'cliente_id', 'profissional_id', 'servico_id', 'duracao_minutos', 'opcao_extra', 'data_hora',
         'deposit_status', 'deposit_amount', 'deposit_payment_id', 'deposit_payment_url',
         'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show', 'cancelado_em',
+        'token_publico_hash',
         'recusado_pelo_cliente_em', 'alerta_sem_confirmacao_em',
     ];
+
+    protected $hidden = ['token_publico_hash'];
 
     protected $casts = [
         'inicio' => 'datetime',

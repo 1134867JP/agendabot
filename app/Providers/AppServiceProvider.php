@@ -58,6 +58,16 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('evolution-webhook', fn (Request $request) => Limit::perMinute(240)
             ->by('evolution-webhook:'.$request->route('tenantSlug')));
 
+        // Página pública de agendamento (sem login): consulta à vontade, gravação contida.
+        RateLimiter::for('pagina-publica-leitura', fn (Request $request) => Limit::perMinute(90)
+            ->by('pagina-publica-leitura:'.$request->ip()));
+        RateLimiter::for('pagina-publica-escrita', fn (Request $request) => [
+            Limit::perMinute(5)->by('pagina-publica-escrita:'.$request->ip())
+                ->response(fn () => response()->json(['message' => 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.'], 429)),
+            Limit::perHour(20)->by('pagina-publica-escrita-hora:'.$request->ip())
+                ->response(fn () => response()->json(['message' => 'Muitas tentativas seguidas. Tente de novo mais tarde.'], 429)),
+        ]);
+
         $this->registrarObservabilidadeDaFila();
         $this->registrarAuditoriaDml();
     }

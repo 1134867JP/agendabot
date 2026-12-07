@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import ConfiguracoesLayout from '@/Layouts/ConfiguracoesLayout';
 import { PageProps, Tenant, TipoServico, HorarioAtendimentoDia, HorarioFuncionamentoDia } from '@/types';
 import TipoServicoSelector from '@/Components/TipoServicoSelector';
@@ -7,6 +8,53 @@ import { TONS_VOZ, TomVoz } from '@/constants/bot';
 
 interface Props extends PageProps {
     tenant: Tenant;
+    paginaPublica: { url: string; motivo_indisponivel: string | null };
+}
+
+// ─── Link público de agendamento ──────────────────────────────────────────────
+
+function LinkPublicoCard({ url, motivo }: { url: string; motivo: string | null }) {
+    const [copiado, setCopiado] = useState(false);
+
+    const copiar = async () => {
+        try {
+            await navigator.clipboard.writeText(url);
+        } catch {
+            const campo = document.getElementById('link-publico') as HTMLInputElement | null;
+            campo?.select();
+            document.execCommand('copy');
+        }
+        setCopiado(true);
+        window.setTimeout(() => setCopiado(false), 2500);
+    };
+
+    return (
+        <div className="card p-4 sm:p-7">
+            <div className="mb-3 flex items-center gap-3">
+                <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
+                <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                    Link de agendamento
+                </h2>
+            </div>
+            <p className="mb-3 text-sm" style={{ color: 'var(--text-2)' }}>
+                Seus clientes marcam sozinhos por este link, sem baixar nada. Coloque na bio do Instagram, no Google e no status do WhatsApp.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+                <input id="link-publico" readOnly value={url} className="input flex-1 font-mono text-xs" onFocus={e => e.currentTarget.select()} />
+                <div className="flex gap-2">
+                    <button type="button" onClick={copiar} className="btn-primary flex-1 sm:flex-none">
+                        {copiado ? 'Copiado!' : 'Copiar link'}
+                    </button>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="btn-secondary flex-1 sm:flex-none">Abrir</a>
+                </div>
+            </div>
+            {motivo && (
+                <p className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ color: 'var(--amber-text)', background: 'var(--amber-btn-bg)', border: '1px solid var(--amber-btn-bdr)' }}>
+                    {motivo}
+                </p>
+            )}
+        </div>
+    );
 }
 
 // ─── Bot & IA form ────────────────────────────────────────────────────────────
@@ -480,7 +528,7 @@ function PagamentosForm({ tenant }: { tenant: Tenant }) {
     );
 }
 
-export default function Configuracoes({ tenant }: Props) {
+export default function Configuracoes({ tenant, paginaPublica }: Props) {
     const { data, setData, put, processing, errors, wasSuccessful } = useForm({
         nome:                       tenant.nome,
         tipo_servico:               tenant.tipo_servico,
@@ -550,6 +598,8 @@ export default function Configuracoes({ tenant }: Props) {
                         Configurações salvas com sucesso.
                     </div>
                 )}
+
+                {paginaPublica && <LinkPublicoCard url={paginaPublica.url} motivo={paginaPublica.motivo_indisponivel} />}
 
                 <div className="card p-4 sm:p-7">
                     <div className="mb-6 flex items-center gap-3">
