@@ -8,6 +8,7 @@ import FormField from '@/Components/UI/FormField';
 import StatusBadge from '@/Components/UI/StatusBadge';
 import Toolbar from '@/Components/UI/Toolbar';
 import { PageProps, PaginatedData } from '@/types';
+import { formatarTelefone } from '@/lib/telefone';
 
 interface Cliente {
     id: number;
@@ -38,13 +39,6 @@ function Avatar({ nome }: { nome: string }) {
     return <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: bg, color: fg }}>{initials}</div>;
 }
 
-function fmtTelefone(tel: string) {
-    const digits = tel.replace(/\D/g, '');
-    const local = digits.startsWith('55') && digits.length >= 12 ? digits.slice(2) : digits;
-    if (local.length === 11) return '(' + local.slice(0, 2) + ') ' + local.slice(2, 7) + '-' + local.slice(7);
-    if (local.length === 10) return '(' + local.slice(0, 2) + ') ' + local.slice(2, 6) + '-' + local.slice(6);
-    return digits;
-}
 
 function maskTelefone(value: string) {
     const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -231,7 +225,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                                             <Avatar nome={cliente.nome} />
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate text-sm font-medium text-primary">{cliente.nome}</p>
-                                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{fmtTelefone(cliente.telefone)}</p>
+                                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2">
                                                 <StatusBadge tone={cliente.agendamentos_count > 0 ? 'brand' : 'neutral'}>
