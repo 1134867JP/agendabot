@@ -19,11 +19,9 @@ class SuperAdminAiStatusTest extends TestCase
 
         config([
             'ai.default_provider' => 'claude',
-            'ai.fallback_providers' => ['gemini'],
+            'ai.fallback_providers' => [],
             'ai.providers.claude.key' => 'test-key',
             'ai.providers.claude.model' => 'claude-haiku-test',
-            'ai.providers.gemini.key' => null,
-            'ai.providers.gemini.model' => 'gemini-test',
         ]);
     }
 
@@ -54,10 +52,47 @@ class SuperAdminAiStatusTest extends TestCase
                 ->where('ia.padrao.label', 'Claude')
                 ->where('ia.padrao.model', 'claude-haiku-test')
                 ->where('ia.padrao.configurado', true)
-                ->where('ia.fallbacks.0.label', 'Gemini')
-                ->where('ia.fallbacks.0.configurado', false)
+                ->where('ia.fallbacks', [])
                 ->where('ia.ultima_chamada.label', 'Claude')
                 ->where('ia.ultima_chamada.model', 'claude-haiku-real')
+            );
+    }
+
+    public function test_env_apontando_para_provider_removido_aparece_como_claude(): void
+    {
+        config(['ai.default_provider' => 'groq_qwen', 'ai.fallback_providers' => ['gemini', 'openrouter']]);
+
+        $this->actingAs(User::factory()->create(['is_super_admin' => true]))
+            ->get(route('superadmin.tokens'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('ia.padrao.provider', 'claude')
+                ->where('ia.fallbacks', [])
+            );
+    }
+
+    public function test_registros_historicos_de_provider_removido_continuam_nos_relatorios(): void
+    {
+        $tenant = Tenant::create(['nome' => 'Tenant IA', 'slug' => 'tenant-ia', 'tipo_servico' => 'barbeiro', 'ativo' => true]);
+        foreach (['gemini', 'groq_qwen', 'openrouter'] as $provider) {
+            TokenUsage::create([
+                'tenant_id' => $tenant->id,
+                'provider' => $provider,
+                'model' => 'modelo-antigo',
+                'input_tokens' => 100,
+                'output_tokens' => 50,
+                'cache_read_input_tokens' => 10,
+                'cost_usd' => 0.0123,
+                'created_at' => now(),
+            ]);
+        }
+
+        $this->actingAs(User::factory()->create(['is_super_admin' => true]))
+            ->get(route('superadmin.tokens'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('porProvider', 3)
+                ->where('ia.ultima_chamada.label', fn ($label) => str_contains($label, '(histórico)'))
             );
     }
 

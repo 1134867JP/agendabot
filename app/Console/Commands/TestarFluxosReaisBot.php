@@ -18,15 +18,15 @@ use RuntimeException;
 
 class TestarFluxosReaisBot extends Command
 {
-    protected $signature = 'bot:testar-fluxos-reais {--provider=gemini : Provider primário (gemini ou groq)}';
+    protected $signature = 'bot:testar-fluxos-reais {--provider=claude : Provider de IA (somente claude)}';
 
     protected $description = 'Executa cenários reais de IA em dados descartáveis, sem acionar o WhatsApp';
 
     public function handle(ConversationSimulatorService $simulador): int
     {
         $provider = (string) $this->option('provider');
-        if (! in_array($provider, ['gemini', 'groq'], true)) {
-            $this->error('Provider inválido. Use gemini ou groq.');
+        if (! in_array($provider, ['claude'], true)) {
+            $this->error('Provider inválido. Use claude.');
 
             return self::INVALID;
         }
@@ -132,7 +132,7 @@ class TestarFluxosReaisBot extends Command
             'ativo' => true,
             'bot_ativo' => true,
             'timezone' => 'America/Sao_Paulo',
-            'configuracoes' => ['ai' => ['provider' => $provider, 'fallback_providers' => ['groq']]],
+            'configuracoes' => ['ai' => ['provider' => $provider, 'fallback_providers' => []]],
         ]);
     }
 

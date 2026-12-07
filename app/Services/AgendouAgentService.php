@@ -285,7 +285,7 @@ class AgendouAgentService
             'output' => $totalUsage['output_tokens'],
         ]);
 
-        // Alguns modelos (visto no Groq gpt-oss) degeneram em espaços invisíveis no
+        // Alguns modelos (já visto em modelos abertos) degeneram em espaços invisíveis no
         // meio da frase. Esse texto não pode chegar ao cliente: se algo foi gravado
         // neste turno, respondemos com os dados reais; senão pedimos para repetir.
         if (WhatsappTexto::pareceDegenerado($resposta)) {
@@ -629,7 +629,7 @@ class AgendouAgentService
 
     /**
      * Com um agendamento pendente já em aberto, criar_agendamento fica fora do conjunto
-     * de ferramentas: um provider mais fraco (Gemini/Groq) pode ignorar a instrução de
+     * de ferramentas: um modelo mais fraco pode ignorar a instrução de
      * texto do bloco PENDENTE e tentar "reservar de novo", batendo contra a própria
      * reserva recém-criada (horario_indisponivel). Remover a ferramenta torna isso
      * estruturalmente impossível — só reagendar/confirmar/cancelar seguem disponíveis.

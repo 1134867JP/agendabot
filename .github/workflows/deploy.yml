@@ -194,7 +194,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
-          script: docker exec agendabot-app php artisan bot:testar-fluxos-reais --provider=gemini
+          script: docker exec agendabot-app php artisan bot:testar-fluxos-reais --provider=claude
 
   deploy:
     name: Deploy para VPS
@@ -252,7 +252,7 @@ jobs:
             if [[ "$COMMIT_MESSAGE" == *"[testar-fluxos-ia]"* ]]; then
               echo "--- validação isolada de conversa com IA ---"
               set +e
-              resultado="$(docker exec agendabot-app php artisan bot:testar-fluxos-reais --provider=gemini 2>&1)"
+              resultado="$(docker exec agendabot-app php artisan bot:testar-fluxos-reais --provider=claude 2>&1)"
               status=$?
               set -e
               echo "$resultado"

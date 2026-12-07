@@ -3,23 +3,31 @@
 namespace App\Support;
 
 use App\Models\TokenUsage;
+use App\Services\AI\ProvedoresPermitidos;
 
 class AiStatus
 {
     private const LABELS = [
         'claude' => 'Claude',
-        'gemini' => 'Gemini',
-        'groq' => 'Groq',
-        'groq_qwen' => 'Groq / Qwen',
-        'groq_gpt_oss' => 'Groq / GPT-OSS',
-        'cloudflare' => 'Cloudflare Workers AI',
-        'openrouter' => 'OpenRouter',
+    ];
+
+    /**
+     * Provedores removidos (LGPD). Só rotulam registros históricos de token_usages
+     * na tela do super admin; nunca são chamados.
+     */
+    private const LABELS_HISTORICOS = [
+        'gemini' => 'Gemini (histórico)',
+        'groq' => 'Groq (histórico)',
+        'groq_qwen' => 'Groq / Qwen (histórico)',
+        'groq_gpt_oss' => 'Groq / GPT-OSS (histórico)',
+        'cloudflare' => 'Cloudflare Workers AI (histórico)',
+        'openrouter' => 'OpenRouter (histórico)',
     ];
 
     public static function resumo(): array
     {
-        $providerPadrao = (string) config('ai.default_provider', 'claude');
-        $fallbacks = array_values(config('ai.fallback_providers', []));
+        $providerPadrao = ProvedoresPermitidos::principal(config('ai.default_provider', 'claude'));
+        $fallbacks = ProvedoresPermitidos::filtrar((array) config('ai.fallback_providers', []));
         $ultimaChamada = TokenUsage::query()
             ->latest()
             ->first(['provider', 'model', 'created_at']);
@@ -48,6 +56,6 @@ class AiStatus
 
     private static function label(string $provider): string
     {
-        return self::LABELS[$provider] ?? ucfirst($provider);
+        return self::LABELS[$provider] ?? self::LABELS_HISTORICOS[$provider] ?? ucfirst($provider);
     }
 }
