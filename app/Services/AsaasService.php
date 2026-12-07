@@ -6,6 +6,7 @@ use App\Exceptions\AsaasApiException;
 use App\Models\Agendamento;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\PlanoCatalogo;
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -51,13 +52,13 @@ class AsaasService
 
     public function criarAssinatura(string $customerId, string $plano, string $paymentMethod = 'CREDIT_CARD'): ?array
     {
-        $valor = config("plans.{$plano}.valor");
+        $valor = PlanoCatalogo::valorMensal($plano);
 
         $response = $this->http()->post('/subscriptions', [
             'customer' => $customerId,
             'billingType' => $paymentMethod,
             'value' => $valor,
-            'nextDueDate' => now()->addDays((int) env('TRIAL_DAYS', 14))->format('Y-m-d'),
+            'nextDueDate' => now()->addDays(PlanoCatalogo::diasTrial())->format('Y-m-d'),
             'cycle' => 'MONTHLY',
             'description' => 'Agendabot — Plano '.ucfirst($plano),
             'externalReference' => "plano_{$plano}",
@@ -85,8 +86,7 @@ class AsaasService
     {
         $customerId = $this->criarOuBuscarCliente($user, $tenant);
         $anual = $ciclo === 'anual';
-        $valorMensal = (float) config("plans.{$plano}.valor");
-        $valor = $anual ? round($valorMensal * 10, 2) : $valorMensal;
+        $valor = $anual ? PlanoCatalogo::valorAnual($plano) : PlanoCatalogo::valorMensal($plano);
         $cycle = $anual ? 'YEARLY' : 'MONTHLY';
         $externalReference = "assinatura_tenant_{$tenant->id}_{$plano}_{$ciclo}";
         $descricao = 'AgendaBot — Plano '.ucfirst($plano).($anual ? ' anual' : ' mensal');
@@ -158,10 +158,10 @@ class AsaasService
     }
 
     /**
-     * Cria uma cobrança avulsa (PIX) para a taxa variável mensal de agendamentos via bot.
-     * Retorna o ID da cobrança no Asaas, ou null em caso de falha.
+     * Cria uma cobrança avulsa (Pix) para a taxa mensal de agendamentos via bot.
+     * Retorna o ID da cobrança no Asaas, ou null se o Asaas recusar.
      */
-    public function criarCobrancaAvulsa(string $customerId, float $valor, string $descricao, Carbon $vencimento): ?string
+    public function criarCobrancaAvulsa(string $customerId, float $valor, string $descricao, Carbon $vencimento, string $externalReference): ?string
     {
         $response = $this->http()->post('/payments', [
             'customer' => $customerId,
@@ -169,7 +169,7 @@ class AsaasService
             'value' => round($valor, 2),
             'dueDate' => $vencimento->format('Y-m-d'),
             'description' => $descricao,
-            'externalReference' => 'taxa_bot_'.now()->format('Ym').'_'.$customerId,
+            'externalReference' => $externalReference,
         ]);
 
         if (! $response->successful()) {
@@ -177,6 +177,28 @@ class AsaasService
         }
 
         $id = $response->json('id');
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
+    /**
+     * Procura uma cobrança já criada com este externalReference, para que uma
+     * nova tentativa não gere cobrança em dobro. Lança exceção se o Asaas não
+     * responder, porque aí não dá para saber se a cobrança existe.
+     */
+    public function buscarCobrancaPorReferencia(string $customerId, string $externalReference): ?string
+    {
+        $response = $this->http()->get('/payments', [
+            'customer' => $customerId,
+            'externalReference' => $externalReference,
+            'limit' => 1,
+        ]);
+
+        if (! $response->successful()) {
+            throw new AsaasApiException('Não foi possível consultar cobranças no Asaas: '.$response->body());
+        }
+
+        $id = $response->json('data.0.id');
 
         return is_string($id) && $id !== '' ? $id : null;
     }

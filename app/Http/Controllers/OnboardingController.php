@@ -7,6 +7,7 @@ use App\Http\Requests\Onboarding\Step3Request;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\OnboardingPresetService;
+use App\Support\PlanoCatalogo;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,9 +51,9 @@ class OnboardingController extends Controller
                 'telefone_whatsapp' => $validated['telefone'],
                 'evolution_instance' => $slugInterno,
                 'webhook_token' => Str::random(64),
-                'plano' => 'starter',
+                ...PlanoCatalogo::atributosDoPlano(PlanoCatalogo::PADRAO),
                 'subscription_status' => 'trial',
-                'trial_ends_at' => now()->addDays((int) env('TRIAL_DAYS', 14)),
+                'trial_ends_at' => now()->addDays(PlanoCatalogo::diasTrial()),
                 'ativo' => true,
             ]);
 
@@ -72,14 +74,16 @@ class OnboardingController extends Controller
     public function step2(): Response
     {
         return Inertia::render('Onboarding/Step2', [
-            'planos' => config('plans'),
+            'planos' => PlanoCatalogo::publico(),
+            'trialDias' => PlanoCatalogo::diasTrial(),
+            'valorMinimoCobranca' => (float) config('services.asaas.valor_minimo_cobranca', 5.00),
         ]);
     }
 
     public function checkout(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'plano' => 'required|in:starter,pro,business',
+            'plano' => ['required', Rule::in(PlanoCatalogo::slugs())],
         ]);
 
         $tenant = $this->tenantAtualDoUsuario($request);
@@ -90,10 +94,7 @@ class OnboardingController extends Controller
 
         // O trial não exige cartão. O método de pagamento será escolhido apenas
         // quando o cliente decidir ativar ou renovar a assinatura.
-        $tenant->update([
-            'plano' => $validated['plano'],
-            'taxa_agendamento_bot' => 0,
-        ]);
+        $tenant->update(PlanoCatalogo::atributosDoPlano($validated['plano']));
 
         return redirect()->route('onboarding.step3');
     }

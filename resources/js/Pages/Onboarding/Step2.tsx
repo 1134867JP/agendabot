@@ -1,22 +1,16 @@
 import { Head, router } from '@inertiajs/react';
-import { PageProps } from '@/types';
+import { PageProps, PlanoPublico } from '@/types';
 import { useState } from 'react';
 import ForceDark from '@/Components/ForceDark';
-
-interface Plano {
-    nome: string;
-    valor: number;
-    recursos: number | null;
-    destaque: boolean;
-    features: string[];
-    nao_inclui: string[];
-}
+import { algumPlanoTemTaxa, formatarReais, formatarValor, textoLimiteBot, textoTaxaBot } from '@/lib/planos';
 
 interface Props extends PageProps {
-    planos: Record<string, Plano>;
+    planos: Record<string, PlanoPublico>;
+    trialDias: number;
+    valorMinimoCobranca: number;
 }
 
-export default function OnboardingStep2({ planos }: Props) {
+export default function OnboardingStep2({ planos, trialDias, valorMinimoCobranca }: Props) {
     const [loading, setLoading] = useState<string | null>(null);
 
     const escolherPlano = (slug: string) => {
@@ -34,6 +28,7 @@ export default function OnboardingStep2({ planos }: Props) {
     };
 
     const planoList = Object.entries(planos);
+    const temTaxa = algumPlanoTemTaxa(planos);
 
     return (
         <ForceDark>
@@ -60,7 +55,7 @@ export default function OnboardingStep2({ planos }: Props) {
                     <h1 className="text-2xl text-primary sm:text-3xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
                         Comece seu teste grátis
                     </h1>
-                    <p className="mt-1 text-sm" style={{ color: 'var(--text-3)' }}>Use todos os recursos essenciais por 14 dias, sem informar cartão.</p>
+                    <p className="mt-1 text-sm" style={{ color: 'var(--text-3)' }}>Use todos os recursos essenciais por {trialDias} dias, sem informar cartão.</p>
                 </div>
 
                 <div className="mb-7 flex w-full max-w-4xl flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" style={{ background: 'var(--accent-light)', border: '1px solid var(--accent)' }}>
@@ -107,9 +102,14 @@ export default function OnboardingStep2({ planos }: Props) {
                             </h2>
                             <div className="mt-2 mb-5">
                                 <span className="text-3xl font-bold text-primary">
-                                    R${plano.valor.toFixed(2).replace('.', ',')}
+                                    R${formatarValor(plano.valor)}
                                 </span>
                                 <span className="text-sm" style={{ color: 'var(--text-3)' }}>/mês</span>
+                            </div>
+
+                            <div className="-mt-2 mb-5 rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg-surface-2)', border: '1px solid var(--border)' }}>
+                                <span className="block font-semibold text-primary">{textoLimiteBot(plano)}</span>
+                                <span className="mt-0.5 block" style={{ color: 'var(--text-2)' }}>{textoTaxaBot(plano)}</span>
                             </div>
 
                             <ul className="mb-6 flex-1 space-y-2">
@@ -144,7 +144,7 @@ export default function OnboardingStep2({ planos }: Props) {
                     ))}
                 </div>
 
-                <p className="mt-6 text-center text-xs" style={{ color: 'var(--text-3)' }}>Nenhuma cobrança será criada nesta etapa.</p>
+                <p className="mt-6 text-center text-xs" style={{ color: 'var(--text-3)' }}>Nenhuma cobrança será criada nesta etapa.{temTaxa && ` A taxa por agendamento só vale depois do teste grátis, é somada no mês e cobrada via Pix no início do mês seguinte (meses abaixo de ${formatarReais(valorMinimoCobranca)} não são cobrados). Reservas pelo painel não pagam taxa.`}</p>
             </div>
         </div>
         </ForceDark>

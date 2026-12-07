@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Mail\AssinaturaPendenteMail;
 use App\Models\Agendamento;
+use App\Models\CobrancaBot;
 use App\Models\Tenant;
+use App\Support\PlanoCatalogo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +59,17 @@ class AsaasWebhookController extends Controller
             return response('ok');
         }
 
+        // Taxa mensal do bot: atualiza só a CobrancaBot, nunca a assinatura
+        // (pagar a taxa não renova o plano; atrasar a taxa não suspende a conta).
+        $cobrancaBot = $this->cobrancaBotDoPagamento($payment, $externalReference);
+        if ($cobrancaBot !== false) {
+            if ($cobrancaBot !== null) {
+                $this->atualizarCobrancaBot($cobrancaBot, (string) $event);
+            }
+
+            return response('ok');
+        }
+
         $customerId = data_get($payment, 'customer');
         $tenant = Tenant::where('asaas_customer_id', $customerId)->first();
 
@@ -73,7 +86,8 @@ class AsaasWebhookController extends Controller
 
         $plano = null;
         $ciclo = 'mensal';
-        if (preg_match('/^assinatura_tenant_'.preg_quote((string) $tenant->id, '/').'_(starter|pro|business)_(mensal|anual)$/', $externalReference, $matches)) {
+        $planos = implode('|', array_map(fn (string $slug) => preg_quote($slug, '/'), PlanoCatalogo::slugs()));
+        if (preg_match('/^assinatura_tenant_'.preg_quote((string) $tenant->id, '/').'_('.$planos.')_(mensal|anual)$/', $externalReference, $matches)) {
             $plano = $matches[1];
             $ciclo = $matches[2];
         }
@@ -110,14 +124,58 @@ class AsaasWebhookController extends Controller
         $dados = [
             'subscription_status' => 'active',
             'subscription_ends_at' => $ciclo === 'anual' ? now()->addYear() : now()->addMonth(),
-            'taxa_agendamento_bot' => 0,
         ];
 
-        if ($plano !== null) {
-            $dados['plano'] = $plano;
+        // Ao assinar (vindo do teste/cancelamento) ou trocar de plano, o
+        // estabelecimento passa a pagar a taxa vigente do plano. Renovações do
+        // mesmo plano mantêm a taxa contratada.
+        $assinando = ! in_array($tenant->subscription_status, ['active', 'past_due'], true);
+        if ($plano !== null && ($assinando || $plano !== $tenant->plano)) {
+            $dados = array_merge($dados, PlanoCatalogo::atributosDoPlano($plano));
         }
 
         $tenant->update($dados);
+    }
+
+    /**
+     * CobrancaBot a que o pagamento se refere; null se é uma cobrança da taxa
+     * que não reconhecemos (ignorada); false se não é cobrança da taxa.
+     */
+    private function cobrancaBotDoPagamento(array $payment, string $externalReference): CobrancaBot|false|null
+    {
+        $paymentId = (string) data_get($payment, 'id', '');
+
+        if (preg_match('/^'.CobrancaBot::PREFIXO_REFERENCIA.'(\d+)$/', $externalReference, $matches)) {
+            return CobrancaBot::whereKey((int) $matches[1])
+                ->where('asaas_charge_id', $paymentId)
+                ->whereHas('tenant', fn ($q) => $q->where('asaas_customer_id', (string) data_get($payment, 'customer', '')))
+                ->first();
+        }
+
+        // Cobranças da taxa criadas antes da referência cobranca_bot_{id}.
+        if (str_starts_with($externalReference, 'taxa_bot_')) {
+            return $paymentId !== ''
+                ? CobrancaBot::where('asaas_charge_id', $paymentId)->first()
+                : null;
+        }
+
+        return false;
+    }
+
+    private function atualizarCobrancaBot(CobrancaBot $cobranca, string $event): void
+    {
+        $status = match ($event) {
+            'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED' => 'pago',
+            'PAYMENT_OVERDUE' => 'vencido',
+            default => null,
+        };
+
+        // Um "vencido" atrasado não desfaz um pagamento já confirmado.
+        if ($status === null || ($status === 'vencido' && $cobranca->status === 'pago')) {
+            return;
+        }
+
+        $cobranca->update(['status' => $status]);
     }
 
     private function marcarVencido(Tenant $tenant): void

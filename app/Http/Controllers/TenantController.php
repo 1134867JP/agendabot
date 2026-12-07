@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\CreateEvolutionInstanceJob;
 use App\Models\Tenant;
 use App\Services\EvolutionApiService;
+use App\Support\PlanoCatalogo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,7 @@ class TenantController extends Controller
                 'evolution_instance' => $instance,
                 'webhook_token' => Str::random(32),
                 'subscription_status' => 'trial',
-                'trial_ends_at' => now()->addDays((int) config('services.trial_days', env('TRIAL_DAYS', 14))),
+                'trial_ends_at' => now()->addDays(PlanoCatalogo::diasTrial()),
                 'ativo' => true,
             ]);
             $t->users()->attach($request->user()->id, ['papel' => 'admin']);

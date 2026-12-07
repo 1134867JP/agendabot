@@ -13,6 +13,8 @@ interface Stats {
     whatsapp_conectado: boolean;
     bot_agendamentos_mes: number;
     bot_taxa: number;
+    bot_estimativa: number;
+    bot_estimativa_agendamentos: number;
     conversas_aguardando: number;
     conversas_nao_lidas: number;
     clientes_total: number;
@@ -40,8 +42,17 @@ interface UltimaCobranca {
     periodo: string;
     quantidade_agendamentos: number;
     valor_total: string;
-    status: 'pendente' | 'pago' | 'falhou';
+    status: 'pendente' | 'pago' | 'vencido' | 'falhou' | 'isento' | 'dispensado';
 }
+
+const STATUS_COBRANCA: Record<UltimaCobranca['status'], string> = {
+    pendente: 'aguardando pagamento',
+    pago: 'paga',
+    vencido: 'vencida',
+    falhou: 'em processamento',
+    isento: 'isenta',
+    dispensado: 'não cobrada (abaixo do valor mínimo)',
+};
 
 interface AtendimentoHoje {
     id: number;
@@ -400,9 +411,13 @@ export default function TenantDashboard({
 
                 {modoAgendamento && stats.bot_taxa > 0 && (
                     <section className="rounded-xl p-4 text-xs sm:p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-3)' }}>
-                        Estimativa de cobrança do bot neste mês: <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_agendamentos_mes * stats.bot_taxa)}</strong>
+                        {subscription?.status === 'trial' ? (
+                            <>Durante o teste grátis, os agendamentos feitos pelo bot não são cobrados. Depois, a taxa é de <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_taxa)}</strong> por agendamento.</>
+                        ) : (
+                            <>Taxa do bot neste mês: <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_estimativa)}</strong> ({stats.bot_estimativa_agendamentos} {stats.bot_estimativa_agendamentos === 1 ? 'agendamento' : 'agendamentos'} × {formatBrl(stats.bot_taxa)}), cobrada no início do próximo mês.</>
+                        )}
                         {ultima_cobranca_bot && (
-                            <> · Última cobrança ({ultima_cobranca_bot.periodo}): {formatBrl(Number(ultima_cobranca_bot.valor_total))} ({ultima_cobranca_bot.status === 'pago' ? 'paga' : ultima_cobranca_bot.status === 'falhou' ? 'falhou' : 'pendente'})</>
+                            <> · Última cobrança ({ultima_cobranca_bot.periodo}): {formatBrl(Number(ultima_cobranca_bot.valor_total))} ({STATUS_COBRANCA[ultima_cobranca_bot.status] ?? ultima_cobranca_bot.status})</>
                         )}
                     </section>
                 )}
