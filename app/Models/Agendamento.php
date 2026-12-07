@@ -14,7 +14,7 @@ class Agendamento extends Model
         // v2
         'cliente_id', 'profissional_id', 'servico_id', 'duracao_minutos', 'opcao_extra', 'data_hora',
         'deposit_status', 'deposit_amount', 'deposit_payment_id', 'deposit_payment_url',
-        'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show',
+        'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show', 'cancelado_em',
     ];
 
     protected $casts = [
@@ -27,7 +27,28 @@ class Agendamento extends Model
         'confirmation_sent_at' => 'datetime',
         'confirmed_by_client_at' => 'datetime',
         'no_show' => 'boolean',
+        'cancelado_em' => 'datetime',
     ];
+
+    /**
+     * Guarda quando o agendamento foi cancelado, qualquer que seja o caminho
+     * (painel, bot, edição manual do status). Ao voltar para um status ativo,
+     * o registro do cancelamento deixa de valer.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Agendamento $agendamento): void {
+            if (! $agendamento->isDirty('status')) {
+                return;
+            }
+
+            if ($agendamento->status === 'cancelado') {
+                $agendamento->cancelado_em ??= now();
+            } elseif ($agendamento->getOriginal('status') === 'cancelado') {
+                $agendamento->cancelado_em = null;
+            }
+        });
+    }
 
     public function tenant(): BelongsTo
     {
