@@ -19,6 +19,8 @@ declare global {
     }
 }
 
+const EVENTOS_FIM = ['FINISH', 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING'];
+
 const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
 
 async function postar(url: string, corpo?: Record<string, string>) {
@@ -50,8 +52,11 @@ export default function MetaCloudCard({ meta, admin }: { meta: MetaInfo; admin: 
             if (typeof e.origin !== 'string' || !e.origin.endsWith('facebook.com')) return;
             try {
                 const dados = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-                if (dados?.type === 'WA_EMBEDDED_SIGNUP' && dados.event === 'FINISH') {
-                    sessao.current = { waba_id: dados.data?.waba_id, phone_number_id: dados.data?.phone_number_id };
+                // FINISH: número novo. FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: coexistência
+                // (número que continua no app do celular). Nesse caso o phone_number_id pode
+                // não vir; o servidor descobre o número pela conta (waba_id).
+                if (dados?.type === 'WA_EMBEDDED_SIGNUP' && EVENTOS_FIM.includes(dados.event) && dados.data?.waba_id) {
+                    sessao.current = { waba_id: dados.data.waba_id, phone_number_id: dados.data.phone_number_id };
                 }
             } catch {
                 // mensagem de outro tipo
@@ -94,13 +99,17 @@ export default function MetaCloudCard({ meta, admin }: { meta: MetaInfo; admin: 
                     // Dá um instante para o evento com os ids chegar.
                     setTimeout(async () => {
                         const { waba_id, phone_number_id } = sessao.current;
-                        if (!waba_id || !phone_number_id) {
+                        if (!waba_id) {
                             setErro('Não recebemos os dados do seu número. Tente conectar de novo.');
                             setCarregando(false);
                             return;
                         }
                         try {
-                            const json = await postar(route('tenant.whatsapp.meta.conectar'), { code, waba_id, phone_number_id });
+                            const json = await postar(route('tenant.whatsapp.meta.conectar'), {
+                                code,
+                                waba_id,
+                                ...(phone_number_id ? { phone_number_id } : {}),
+                            });
                             if (json.ok) {
                                 setAtivo(true);
                                 setTelefone(json.display_phone ?? null);
@@ -117,7 +126,10 @@ export default function MetaCloudCard({ meta, admin }: { meta: MetaInfo; admin: 
                     config_id: meta.config_id,
                     response_type: 'code',
                     override_default_response_type: true,
-                    extras: { featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' },
+                    // Embedded Signup v4: a versão e os produtos vêm da configuração
+                    // (config_id) criada no Login do Facebook para Empresas. featureType
+                    // liga a tela de coexistência com o app WhatsApp Business.
+                    extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding' },
                 },
             );
         } catch {

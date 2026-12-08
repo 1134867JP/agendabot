@@ -355,6 +355,60 @@ class MetaCloudFluxoTest extends TestCase
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'subscribed_apps'));
     }
 
+    public function test_coexistencia_sem_phone_number_id_usa_o_unico_numero_da_conta(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOK-COEX']),
+            'graph.facebook.com/*/77777/subscribed_apps' => Http::response(['success' => true]),
+            'graph.facebook.com/*/77777/phone_numbers*' => Http::response(['data' => [
+                ['id' => '88888', 'display_phone_number' => '+55 51 99999-0000'],
+            ]]),
+        ]);
+        $tenant = $this->criarTenant('meta-coex', null, 'evolution');
+
+        $this->actingAs($this->usuario($tenant, 'admin'))->withSession(['tenant_id' => $tenant->id])
+            ->postJson(route('tenant.whatsapp.meta.conectar'), ['code' => 'C', 'waba_id' => '77777'])
+            ->assertOk()->assertJson(['ok' => true, 'display_phone' => '+55 51 99999-0000']);
+
+        $tenant->refresh();
+        $this->assertSame('meta_cloud', $tenant->whatsapp_provider);
+        $this->assertSame('88888', $tenant->meta_phone_number_id);
+    }
+
+    public function test_coexistencia_sem_phone_number_id_e_varios_numeros_e_recusada(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOK-COEX']),
+            'graph.facebook.com/*/77777/phone_numbers*' => Http::response(['data' => [['id' => '11111'], ['id' => '88888']]]),
+            'graph.facebook.com/*' => Http::response(['success' => true]),
+        ]);
+        $tenant = $this->criarTenant('meta-coex', null, 'evolution');
+
+        $this->actingAs($this->usuario($tenant, 'admin'))->withSession(['tenant_id' => $tenant->id])
+            ->postJson(route('tenant.whatsapp.meta.conectar'), ['code' => 'C', 'waba_id' => '77777'])
+            ->assertStatus(422)->assertJson(['ok' => false]);
+
+        $this->assertSame('evolution', $tenant->fresh()->whatsapp_provider);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'subscribed_apps'));
+    }
+
+    public function test_coexistencia_com_numero_ja_de_outro_tenant_e_recusada(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOK-COEX']),
+            'graph.facebook.com/*/77777/phone_numbers*' => Http::response(['data' => [['id' => '10010']]]),
+            'graph.facebook.com/*' => Http::response(['success' => true]),
+        ]);
+        $tenant = $this->criarTenant('meta-coex', null, 'evolution');
+
+        $this->actingAs($this->usuario($tenant, 'admin'))->withSession(['tenant_id' => $tenant->id])
+            ->postJson(route('tenant.whatsapp.meta.conectar'), ['code' => 'C', 'waba_id' => '77777'])
+            ->assertStatus(422)->assertJson(['ok' => false]);
+
+        $this->assertSame('evolution', $tenant->fresh()->whatsapp_provider);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'subscribed_apps'));
+    }
+
     public function test_embedded_signup_com_falha_na_troca_nao_muda_o_provedor(): void
     {
         Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => 'code expired']], 400)]);

@@ -74,7 +74,7 @@ return [
         'app_secret' => env('META_APP_SECRET'),
         // Configuração do Embedded Signup (Facebook Login for Business).
         'config_id' => env('META_CONFIG_ID'),
-        'graph_version' => env('META_GRAPH_VERSION', 'v21.0'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v24.0'),
         // Texto escolhido por você no painel da Meta para o handshake do webhook.
         'webhook_verify_token' => env('META_WEBHOOK_VERIFY_TOKEN'),
         // Template aprovado (categoria Utility, idioma pt_BR) com 2 botões de resposta rápida.

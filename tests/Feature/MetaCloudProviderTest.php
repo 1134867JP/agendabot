@@ -121,7 +121,7 @@ class MetaCloudProviderTest extends TestCase
 
     public function test_status_consulta_o_numero(): void
     {
-        Http::fake(['graph.facebook.com/v21.0/222*' => Http::sequence()
+        Http::fake(['graph.facebook.com/*/222*' => Http::sequence()
             ->push(['display_phone_number' => '+55 51 99999-9999', 'status' => 'CONNECTED'])
             ->push(['error' => ['message' => 'Invalid OAuth', 'code' => 190]], 401)]);
         $provider = app(MetaCloudProvider::class);

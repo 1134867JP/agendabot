@@ -19,7 +19,7 @@ class MetaCloudProvider implements WhatsAppProvider
 
     public static function urlBase(): string
     {
-        return 'https://graph.facebook.com/'.config('services.meta.graph_version', 'v21.0');
+        return 'https://graph.facebook.com/'.config('services.meta.graph_version', 'v24.0');
     }
 
     public function enviarTexto(Tenant $tenant, string $telefone, string $texto): EnvioResultado
