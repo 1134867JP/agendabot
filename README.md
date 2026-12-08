@@ -503,7 +503,7 @@ Recursos pensados para a rotina de barbearia:
 | Vários serviços no mesmo horário (corte + barba), com duração e valor somados | Bot e formulários de agendamento |
 | Intervalo de almoço por dia; o bot não oferece horários na pausa | Profissionais → **Horários** |
 | Lembrete relativo ao horário (padrão 2h antes; sem envios entre 21h e 8h) | Configurações → Bot |
-| Áudio do cliente transcrito (Whisper via Groq) | `AUDIO_TRANSCRICAO_ATIVA`, `GROQ_API_KEY` |
+| Áudio do cliente: o bot pede para escrever (sem transcrição externa, LGPD); o atendente ouve o áudio em Conversas | — |
 | Bot pausa quando a equipe responde pelo celular e volta após inatividade | `BOT_RETOMAR_APOS_HUMANO_MINUTOS` |
 | Sinal via PIX com 100% do valor na carteira Asaas da barbearia | Configurações → **Pagamentos** |
 

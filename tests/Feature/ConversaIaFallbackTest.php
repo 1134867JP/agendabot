@@ -7,42 +7,48 @@ use App\Models\Conversa;
 use App\Models\Tenant;
 use App\Services\ConversaSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
+/**
+ * LGPD: mesmo com configuração antiga (provider/fallback de plano gratuito salvos no
+ * tenant ou no .env), a conversa é respondida pelo Claude e nenhuma requisição sai
+ * para os hosts dos provedores removidos.
+ */
 class ConversaIaFallbackTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_conversa_responde_quando_gemini_rejeita_a_requisicao_e_o_fallback_esta_disponivel(): void
+    private const HOSTS_REMOVIDOS = [
+        'generativelanguage.googleapis.com',
+        'openrouter.ai',
+        'api.cloudflare.com',
+        'api.groq.com',
+    ];
+
+    public function test_tenant_com_provider_antigo_e_respondido_pelo_claude_sem_requisicao_aos_removidos(): void
     {
         config([
-            'ai.providers.gemini.key' => 'gemini-test',
-            'ai.providers.gemini.base_url' => 'https://gemini.test/v1beta',
-            'ai.providers.groq.key' => 'groq-test',
-            'ai.providers.groq.base_url' => 'https://groq.test/openai/v1',
+            'ai.default_provider' => 'gemini',
+            'ai.fallback_providers' => ['groq_qwen', 'openrouter', 'cloudflare'],
+            'ai.providers.claude.key' => 'claude-test',
+            'ai.providers.claude.base_url' => 'https://api.anthropic.com',
         ]);
 
+        Http::preventStrayRequests();
         Http::fake([
-            'gemini.test/*' => Http::response([
-                'error' => [
-                    'message' => 'Invalid JSON payload received.',
-                    'status' => 'INVALID_ARGUMENT',
-                ],
-            ], 400),
-            'groq.test/*' => Http::response([
-                'choices' => [[
-                    'finish_reason' => 'stop',
-                    'message' => ['content' => 'Olá! Como posso ajudar você?'],
-                ]],
-                'usage' => ['prompt_tokens' => 12, 'completion_tokens' => 8],
+            'api.anthropic.com/*' => Http::response([
+                'stop_reason' => 'end_turn',
+                'content' => [['type' => 'text', 'text' => 'Olá! Como posso ajudar você?']],
+                'usage' => ['input_tokens' => 12, 'output_tokens' => 8],
             ]),
             '*' => Http::response(['status' => 'success']),
         ]);
 
         $tenant = Tenant::create([
-            'nome' => 'Barbearia Fallback',
-            'slug' => 'barbearia-fallback',
+            'nome' => 'Barbearia Antiga',
+            'slug' => 'barbearia-antiga',
             'tipo_servico' => 'barbeiro',
             'ativo' => true,
             'bot_ativo' => true,
@@ -53,7 +59,7 @@ class ConversaIaFallbackTest extends TestCase
                 'ai' => [
                     'provider' => 'gemini',
                     'fallback_providers' => ['groq'],
-                    'models' => ['gemini' => 'gemini-2.5-flash'],
+                    'models' => ['gemini' => 'gemini-2.5-flash', 'groq' => 'openai/gpt-oss-120b'],
                 ],
             ],
         ]);
@@ -74,7 +80,21 @@ class ConversaIaFallbackTest extends TestCase
             'remetente' => 'bot',
             'conteudo' => 'Olá! Como posso ajudar você?',
         ]);
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'gemini-3.6-flash'));
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'groq.test/openai/v1/chat/completions'));
+        $this->assertDatabaseHas('token_usages', ['tenant_id' => $tenant->id, 'provider' => 'claude']);
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.anthropic.com/v1/messages');
+        Http::assertNotSent(fn (Request $request) => $this->paraHostRemovido($request));
+    }
+
+    private function paraHostRemovido(Request $request): bool
+    {
+        $host = (string) parse_url($request->url(), PHP_URL_HOST);
+
+        foreach (self::HOSTS_REMOVIDOS as $removido) {
+            if ($host === $removido || str_ends_with($host, '.'.$removido)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -12,7 +12,6 @@ use App\Models\Tenant;
 use App\Services\AgendouService;
 use App\Services\CobrancaBotService;
 use App\Services\OutboundMessageService;
-use App\Services\TranscricaoAudioService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,7 +49,6 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
     public function handle(
         AgendouService $agendou,
         OutboundMessageService $outboundMessages,
-        TranscricaoAudioService $transcricao,
     ): void {
         $startedAt = hrtime(true);
 
@@ -105,9 +103,21 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
             return;
         }
 
-        // 5a. Áudios do cliente viram texto antes de o bot ler a conversa.
-        $transcricao->transcreverPendentes($this->tenant, $conversa->id, $this->telefone);
-        $conteudo = $mensagem->fresh()?->conteudo ?? $conteudo;
+        // 5a. Áudio do cliente não é transcrito (LGPD: a voz do cliente não sai do
+        // sistema). O áudio fica na conversa para o atendente ouvir e o cliente recebe
+        // um pedido educado para escrever, sem chamar a IA.
+        if ($conteudo === '[áudio]') {
+            $outboundMessages->queueConversationMessage(
+                $this->tenant,
+                $conversa,
+                'bot',
+                'Oi! 😊 Ainda não consigo ouvir áudios por aqui. Pode me escrever sua mensagem, por favor?',
+                $this->telefone,
+                'audio_nao_suportado',
+            );
+
+            return;
+        }
 
         // 5b. Verificar limite de agendamentos via bot do plano (isentos não têm limite).
         // A mensagem do cliente já foi salva no webhook; aqui só respondemos o aviso.

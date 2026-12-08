@@ -1,54 +1,36 @@
-# Configuração das IAs do Agendou
+# Configuração da IA do Agendou
 
-O Laravel é o único orquestrador. Os providers apenas recebem o prompt, devolvem
-texto ou solicitações de ferramentas e nunca acessam diretamente banco, agenda ou
+O Agendou usa **somente o Claude (Anthropic)**, contratado em plano pago, que não
+usa os dados enviados para treinar modelos (LGPD). Não existe mais suporte a
+provedores de plano gratuito (Gemini, OpenRouter, Cloudflare Workers AI, Groq).
+
+O Laravel é o único orquestrador. O provider apenas recebe o prompt, devolve
+texto ou solicitações de ferramentas e nunca acessa diretamente banco, agenda ou
 Evolution API.
 
-## Ordem padrão de produção
-
-O fluxo padrão foi separado em rotas distintas para permitir dois modelos Groq
-usando a mesma API key:
-
-1. `groq_qwen` — Groq / `qwen/qwen3.8-27b`
-2. `groq_gpt_oss` — Groq / `openai/gpt-oss-20b`
-3. `cloudflare` — Cloudflare Workers AI
-4. `gemini` — Gemini
-5. `openrouter` — OpenRouter Free
+## Configuração
 
 ```env
-AI_PROVIDER=groq_qwen
-AI_FALLBACK_PROVIDERS=groq_gpt_oss,cloudflare,gemini,openrouter
+AI_PROVIDER=claude
+AI_FALLBACK_PROVIDERS=
 AI_TIMEOUT_SECONDS=30
+
+CLAUDE_API_KEY=sk-ant-...
+CLAUDE_MODEL=claude-haiku-4-5-20251001
+CLAUDE_BOT_EFFORT=low
 ```
 
-Configure as chaves dos providers que poderão ser usados:
+Valores diferentes de `claude` em `AI_PROVIDER`, `AI_FALLBACK_PROVIDERS` ou em
+`tenants.configuracoes.ai` (por exemplo `gemini`, `groq`, `openrouter`) são
+ignorados com um `Log::warning` (`AI_PROVIDER_REMOVIDO_IGNORADO`, uma vez por
+processo) e o Claude é usado. A lista fechada fica em
+`App\Services\AI\ProvedoresPermitidos`. A migration
+`limpar_providers_antigos_de_ia_dos_tenants` remove esses valores antigos de
+`configuracoes.ai` dos tenants.
 
-```env
-GROQ_API_KEY=gsk_...
-GROQ_QWEN_MODEL=qwen/qwen3.8-27b
-GROQ_GPT_OSS_MODEL=openai/gpt-oss-20b
-
-CLOUDFLARE_ACCOUNT_ID=...
-CLOUDFLARE_API_TOKEN=...
-CLOUDFLARE_MODEL=@cf/openai/gpt-oss-20b
-
-GEMINI_API_KEY=...
-GEMINI_MODEL=gemini-3.6-flash
-
-OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_MODEL=openrouter/free
-```
-
-O Cloudflare usa o endpoint OpenAI-compatible de Workers AI. Por padrão, o sistema
-monta a base URL com `CLOUDFLARE_ACCOUNT_ID`; `CLOUDFLARE_BASE_URL` pode sobrescrever
-a URL quando necessário.
-
-`groq` e `GROQ_MODEL` continuam disponíveis apenas para compatibilidade com tenants
-antigos que tenham essa configuração persistida.
-
-Providers sem chave são ignorados. Para Cloudflare, tanto o token quanto a base URL
-resolvida precisam estar configurados. Se o principal não estiver disponível, o
-orquestrador tenta o próximo fallback.
+Áudios de clientes não são transcritos (a voz do cliente não é enviada a nenhum
+serviço de IA): o bot responde com um pedido para escrever a mensagem, sem chamar a
+IA, e o atendente ouve o áudio na tela de Conversas.
 
 ## Limites globais
 
@@ -70,13 +52,8 @@ salvos em `tenants.configuracoes.ai`:
 ```json
 {
   "ai": {
-    "provider": "groq_qwen",
-    "fallback_providers": ["groq_gpt_oss", "cloudflare", "gemini", "openrouter"],
-    "models": {
-      "groq_qwen": "qwen/qwen3.8-27b",
-      "groq_gpt_oss": "openai/gpt-oss-20b",
-      "cloudflare": "@cf/openai/gpt-oss-20b"
-    },
+    "provider": "claude",
+    "models": { "claude": "claude-haiku-4-5-20251001" },
     "monthly_token_limit": 500000,
     "monthly_cost_limit_usd": 5
   }
@@ -85,22 +62,18 @@ salvos em `tenants.configuracoes.ai`:
 
 Configurações do tenant têm precedência sobre os defaults do `.env`.
 
-## Quando ocorre fallback
+## Quando ocorre nova tentativa
 
-O fallback é permitido para falhas de conexão e HTTP `400`, `404`, `408`, `409`,
-`425`, `429`, `500`, `502`, `503`, `504` e `529`. O `400` é aceito porque providers
-diferentes podem ter diferenças de schema/serialização de function calling; uma
-rejeição em um provider não significa que o payload seja inválido para os demais.
-Erros de autenticação e permissão continuam sem fallback quando o provider os marca
-como não recuperáveis.
+O orquestrador tenta o próximo provider da lista (hoje só existe o Claude) para
+falhas de conexão e HTTP `400`, `404`, `408`, `409`, `425`, `429`, `500`, `502`,
+`503`, `504` e `529`. Erros de autenticação e permissão não têm nova tentativa.
 
 ## Custos
 
 Cada chamada registra provider, modelo, tokens, custo estimado, latência e request
-ID em `token_usages`. Os preços dos modelos padrão ficam em `config/ai.php`, em
-dólares por milhão de tokens. Antes de produção e sempre que trocar de modelo,
-confira os preços vigentes; modelos desconhecidos ficam com custo zero para evitar
-estimativas incorretas.
+ID em `token_usages`. Os preços dos modelos ficam em `config/ai.php`, em dólares
+por milhão de tokens. Registros antigos de provedores removidos continuam nos
+relatórios do super admin, rotulados como "(histórico)".
 
 Depois de alterar o `.env`:
 

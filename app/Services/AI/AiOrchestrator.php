@@ -29,10 +29,12 @@ class AiOrchestrator
         $settings = $tenant->aiConfig();
         $this->assertWithinTenantLimits($tenant, $settings);
 
-        $providerNames = array_values(array_unique(array_filter([
+        // Só provedores permitidos (Claude) são chamados; nomes antigos/desconhecidos
+        // salvos no tenant ou no .env são descartados e o Claude assume.
+        $providerNames = ProvedoresPermitidos::filtrar([
             $settings['provider'],
             ...$settings['fallback_providers'],
-        ])));
+        ]) ?: [ProvedoresPermitidos::PADRAO];
         $lastException = null;
 
         foreach ($providerNames as $index => $providerName) {
@@ -49,12 +51,6 @@ class AiOrchestrator
             }
 
             $model = $settings['models'][$providerName] ?? config("ai.providers.{$providerName}.model");
-            // Contas novas do Gemini não aceitam mais o modelo antigo. Mantemos esta
-            // migração em runtime para também cobrir valores já salvos no .env ou nas
-            // configurações dos tenants durante a atualização do deploy.
-            if ($providerName === 'gemini' && $model === 'gemini-2.5-flash') {
-                $model = 'gemini-3.6-flash';
-            }
 
             try {
                 $response = $provider->chat(new AiRequest($payload, $model));

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AI\ProvedoresPermitidos;
 use App\Support\PlanoCatalogo;
 use App\Support\SlugsReservados;
 use Carbon\Carbon;
@@ -367,8 +368,9 @@ class Tenant extends Model
         $fallbackProviders = is_array($fallbackProviders) ? $fallbackProviders : [];
 
         return [
-            'provider' => $tenantConfig['provider'] ?? config('ai.default_provider'),
-            'fallback_providers' => array_values(array_filter($fallbackProviders)),
+            // Provedor desconhecido (ex.: removido por LGPD) é ignorado: cai no Claude.
+            'provider' => ProvedoresPermitidos::principal($tenantConfig['provider'] ?? config('ai.default_provider')),
+            'fallback_providers' => ProvedoresPermitidos::filtrar($fallbackProviders),
             'models' => is_array($tenantConfig['models'] ?? null) ? $tenantConfig['models'] : [],
             'monthly_token_limit' => array_key_exists('monthly_token_limit', $tenantConfig)
                 ? $tenantConfig['monthly_token_limit']

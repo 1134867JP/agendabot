@@ -87,9 +87,13 @@ interface Props {
 
 const PROVIDER_LABELS: Record<string, string> = {
     claude: 'Claude',
-    gemini: 'Gemini',
-    groq: 'Groq',
-    openrouter: 'OpenRouter',
+    // Provedores removidos (LGPD): só aparecem em registros históricos.
+    gemini: 'Gemini (histórico)',
+    groq: 'Groq (histórico)',
+    groq_qwen: 'Groq / Qwen (histórico)',
+    groq_gpt_oss: 'Groq / GPT-OSS (histórico)',
+    cloudflare: 'Cloudflare Workers AI (histórico)',
+    openrouter: 'OpenRouter (histórico)',
 };
 
 function usd(valor: number) {
