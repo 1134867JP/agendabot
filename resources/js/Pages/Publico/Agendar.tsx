@@ -201,9 +201,15 @@ export default function Agendar({ estabelecimento, servicos, profissionais, poli
                         onData={d => { setData(d); setHora(null); }}
                         onHora={setHora}
                     />
-                    <button type="button" className="btn-primary mt-2 h-14 w-full text-base" disabled={!data || !hora} onClick={() => { setErro(null); setPasso('dados'); }}>
-                        {hora ? `Continuar com ${hora}` : 'Escolha um horário'}
-                    </button>
+                    {/* Fica preso no rodapé: no celular a lista de horários é longa e o botão sumia lá embaixo. */}
+                    <div
+                        className="sticky bottom-0 z-10 -mx-4 mt-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                        style={{ background: 'linear-gradient(to top, var(--bg-app) 70%, transparent)' }}
+                    >
+                        <button type="button" className="btn-primary h-14 w-full text-base" disabled={!data || !hora} onClick={() => { setErro(null); setPasso('dados'); }}>
+                            {hora ? `Continuar com ${hora}` : 'Escolha um horário'}
+                        </button>
+                    </div>
                 </Secao>
             )}
 

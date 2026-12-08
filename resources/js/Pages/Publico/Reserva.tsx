@@ -180,11 +180,14 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                     <p className="mb-4 text-sm" style={{ color: 'var(--text-2)' }}>{[reserva.servico, reserva.profissional].filter(Boolean).join(' · ')}</p>
                     <SeletorHorario dias={dias} carregando={carregando} data={data} hora={hora}
                         onData={d => { setData(d); setHora(null); }} onHora={setHora} />
-                    <div className="mt-4 space-y-3">
-                        <button type="button" className="btn-primary h-14 w-full text-base" disabled={!data || !hora || enviando} onClick={remarcar}>
+                    <div
+                        className="sticky bottom-0 z-10 -mx-4 mt-4 flex gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                        style={{ background: 'linear-gradient(to top, var(--bg-app) 70%, transparent)' }}
+                    >
+                        <button type="button" className="btn-secondary h-14 shrink-0 px-5 text-base" disabled={enviando} onClick={() => { setModo('ver'); setErro(null); }}>Voltar</button>
+                        <button type="button" className="btn-primary h-14 min-w-0 flex-1 text-base" disabled={!data || !hora || enviando} onClick={remarcar}>
                             {enviando ? 'Remarcando…' : hora ? `Remarcar para ${hora}` : 'Escolha um horário'}
                         </button>
-                        <button type="button" className="btn-secondary h-14 w-full text-base" disabled={enviando} onClick={() => { setModo('ver'); setErro(null); }}>Voltar</button>
                     </div>
                 </section>
             )}
