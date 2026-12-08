@@ -16,7 +16,7 @@ class Tenant extends Model
 {
     protected $fillable = [
         'nome', 'slug', 'tipo_servico', 'tipo_servico_personalizado',
-        'telefone_whatsapp', 'evolution_instance', 'whatsapp_conectado',
+        'telefone_whatsapp', 'evolution_instance', 'whatsapp_conectado', 'whatsapp_provider',
         'configuracoes', 'ativo',
         'subscription_status', 'trial_ends_at', 'subscription_ends_at',
         'asaas_customer_id', 'asaas_subscription_id', 'plano', 'taxa_agendamento_bot', 'isento_cobranca',
