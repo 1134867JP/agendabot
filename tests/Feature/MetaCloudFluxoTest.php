@@ -108,6 +108,24 @@ class MetaCloudFluxoTest extends TestCase
         $this->assertSame(1, Mensagem::where('conteudo', 'Quero agendar um corte')->count());
     }
 
+    public function test_resposta_do_dono_pelo_celular_pausa_o_bot_sem_acionar_a_ia(): void
+    {
+        Queue::fake();
+        $corpo = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => 'w', 'changes' => [['field' => 'smb_message_echoes', 'value' => [
+            'messaging_product' => 'whatsapp',
+            'metadata' => ['display_phone_number' => '5551900000000', 'phone_number_id' => '10010'],
+            'message_echoes' => [['from' => '5551900000000', 'to' => self::FONE, 'id' => 'wamid.ECO1', 'type' => 'text', 'text' => ['body' => 'Oi Mariana, aqui é o João']]],
+        ]]]]]]);
+
+        $this->postarMeta($corpo, $this->assinar($corpo))->assertOk();
+
+        $mensagem = Mensagem::where('conteudo', 'Oi Mariana, aqui é o João')->first();
+        $this->assertNotNull($mensagem);
+        $conversa = Conversa::where('tenant_id', $this->tenant->id)->where('telefone_cliente', self::FONE)->first();
+        $this->assertSame('em_atendimento_humano', $conversa->status_v2);
+        Queue::assertNotPushed(ProcessarMensagemWhatsapp::class);
+    }
+
     public function test_tenant_e_achado_pelo_phone_number_id_e_isolado(): void
     {
         Queue::fake();
@@ -335,6 +353,44 @@ class MetaCloudFluxoTest extends TestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'oauth/access_token')
             && $r['client_id'] === '999' && $r['client_secret'] === self::SEGREDO && $r['code'] === 'CODE1');
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/77777/subscribed_apps') && $r->hasHeader('Authorization', 'Bearer TOK-NOVO'));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/77777/message_templates')
+            && $r['name'] === 'lembrete_confirmacao' && $r['category'] === 'UTILITY'
+            && $r->hasHeader('Authorization', 'Bearer TOK-NOVO'));
+    }
+
+    public function test_falha_ao_criar_o_modelo_nao_desfaz_a_conexao(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOK-NOVO']),
+            'graph.facebook.com/*/77777/subscribed_apps' => Http::response(['success' => true]),
+            'graph.facebook.com/*/77777/phone_numbers*' => Http::response(['data' => [['id' => '88888']]]),
+            'graph.facebook.com/*/77777/message_templates' => Http::response(['error' => ['message' => 'boom']], 500),
+        ]);
+        $tenant = $this->criarTenant('meta-novo', null, 'evolution');
+
+        $this->actingAs($this->usuario($tenant, 'admin'))->withSession(['tenant_id' => $tenant->id])
+            ->postJson(route('tenant.whatsapp.meta.conectar'), ['code' => 'C', 'waba_id' => '77777', 'phone_number_id' => '88888'])
+            ->assertOk()->assertJson(['ok' => true]);
+
+        $this->assertSame('meta_cloud', $tenant->fresh()->whatsapp_provider);
+    }
+
+    public function test_comando_cria_o_modelo_e_aceita_modelo_ja_existente(): void
+    {
+        Http::fake(['graph.facebook.com/*/w10010/message_templates' => Http::response(
+            ['error' => ['message' => 'Invalid parameter', 'error_subcode' => 2388024]], 400,
+        )]);
+
+        $this->artisan('meta:template-lembrete')->assertSuccessful();
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/w10010/message_templates')
+            && $r->hasHeader('Authorization', 'Bearer tok-meta-a'));
+    }
+
+    public function test_comando_falha_quando_a_meta_recusa(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => 'Permissão negada']], 403)]);
+
+        $this->artisan('meta:template-lembrete')->assertFailed();
     }
 
     public function test_embedded_signup_recusa_numero_que_nao_e_da_conta_autorizada(): void

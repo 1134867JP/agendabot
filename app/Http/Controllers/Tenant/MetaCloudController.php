@@ -22,7 +22,7 @@ class MetaCloudController extends Controller
             && filled(config('services.meta.config_id'));
     }
 
-    public function conectar(Request $request): JsonResponse
+    public function conectar(Request $request, MetaCloudProvider $provider): JsonResponse
     {
         if (! self::configurado()) {
             return response()->json(['ok' => false, 'erro' => 'A conexão com a API oficial da Meta ainda não está disponível. Ela é liberada após a aprovação da Meta.'], 422);
@@ -97,6 +97,13 @@ class MetaCloudController extends Controller
             'whatsapp_provider' => WhatsAppManager::META_CLOUD,
             'whatsapp_conectado' => true,
         ])->save();
+
+        // O lembrete automático depende do modelo aprovado na conta do estabelecimento.
+        // Falha aqui não desfaz a conexão: dá para repetir com meta:template-lembrete.
+        $template = $provider->garantirTemplateLembrete($tenant);
+        if (! $template->sucesso) {
+            Log::warning('META_TEMPLATE_LEMBRETE_FALHOU', ['tenant_id' => $tenant->id, 'detalhe' => $template->erro]);
+        }
 
         return response()->json(['ok' => true, 'display_phone' => $tenant->meta_display_phone]);
     }

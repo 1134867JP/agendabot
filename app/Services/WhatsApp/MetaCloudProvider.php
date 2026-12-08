@@ -57,6 +57,69 @@ class MetaCloudProvider implements WhatsAppProvider
         ]);
     }
 
+    /**
+     * Modelo do pedido de confirmação (lembrete). Mensagem automática fora da
+     * janela de 24h só sai como modelo aprovado, e o modelo vive na conta do
+     * WhatsApp Business de cada estabelecimento: é criado ao conectar.
+     * Parâmetros: {{1}} nome do cliente, {{2}} quando, {{3}} estabelecimento.
+     * A ordem dos botões é a mesma do envio (0 = Confirmar, 1 = Cancelar).
+     */
+    public static function definicaoTemplateLembrete(): array
+    {
+        return [
+            'name' => (string) config('services.meta.template_lembrete', 'lembrete_confirmacao'),
+            'language' => (string) config('services.meta.template_idioma', 'pt_BR'),
+            'category' => 'UTILITY',
+            'components' => [
+                [
+                    'type' => 'BODY',
+                    'text' => 'Olá, {{1}}! Passando para lembrar do seu horário {{2}} em {{3}}. Toque em um dos botões abaixo para confirmar ou cancelar.',
+                    'example' => ['body_text' => [['Maria', 'amanhã às 14:00', 'Barbearia do João']]],
+                ],
+                [
+                    'type' => 'BUTTONS',
+                    'buttons' => [
+                        ['type' => 'QUICK_REPLY', 'text' => 'Confirmar'],
+                        ['type' => 'QUICK_REPLY', 'text' => 'Cancelar'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Cria o modelo do lembrete na conta do estabelecimento e manda para
+     * aprovação da Meta. Já existir conta como sucesso.
+     */
+    public function garantirTemplateLembrete(Tenant $tenant): EnvioResultado
+    {
+        if (! $tenant->temCredenciaisMeta() || blank($tenant->meta_waba_id)) {
+            return EnvioResultado::falha('O WhatsApp oficial da Meta não está conectado neste estabelecimento.');
+        }
+
+        try {
+            $resposta = $this->http($tenant)->post(
+                self::urlBase().'/'.$tenant->meta_waba_id.'/message_templates',
+                self::definicaoTemplateLembrete(),
+            );
+        } catch (Throwable $e) {
+            return EnvioResultado::falha('Não foi possível falar com a Meta: '.$e->getMessage());
+        }
+
+        if ($resposta->successful()) {
+            return EnvioResultado::ok($resposta->json('id'));
+        }
+
+        // 2388024: já existe modelo com esse nome e idioma.
+        $subcodigo = (int) $resposta->json('error.error_subcode');
+        $mensagem = mb_strtolower((string) $resposta->json('error.error_user_msg').' '.(string) $resposta->json('error.message'));
+        if ($subcodigo === 2388024 || str_contains($mensagem, 'already exists') || str_contains($mensagem, 'já existe')) {
+            return EnvioResultado::ok(null);
+        }
+
+        return EnvioResultado::falha($this->mensagemDeErro($resposta));
+    }
+
     public function enviarTemplate(Tenant $tenant, string $telefone, string $template, array $parametrosCorpo, array $botoes, string $textoAlternativo): EnvioResultado
     {
         $componentes = [];
@@ -158,6 +221,28 @@ class MetaCloudProvider implements WhatsAppProvider
         }
 
         $saida = [];
+
+        // Coexistência: o que o dono responde pelo app WhatsApp Business do celular
+        // chega como eco (campo smb_message_echoes). Vira fromMe, como na Evolution,
+        // e o bot pausa naquela conversa. O cliente é o destinatário ("to").
+        foreach ((array) data_get($valor, 'message_echoes', []) as $eco) {
+            $telefone = preg_replace('/\D+/', '', (string) data_get($eco, 'to', '')) ?? '';
+            [$texto, $tipo] = $this->conteudo((array) $eco);
+            if ($telefone === '' || $texto === null || $texto === '') {
+                continue;
+            }
+
+            $saida[] = new MensagemRecebida(
+                telefone: $telefone,
+                texto: $texto,
+                idExterno: data_get($eco, 'id'),
+                fromMe: true,
+                tipo: $tipo,
+                pushName: null,
+                payloadBotao: null,
+            );
+        }
+
         foreach ((array) data_get($valor, 'messages', []) as $msg) {
             $telefone = preg_replace('/\D+/', '', (string) data_get($msg, 'from', '')) ?? '';
             if ($telefone === '') {
