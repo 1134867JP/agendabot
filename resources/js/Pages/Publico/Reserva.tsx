@@ -27,6 +27,13 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
 
     const cancelado = reserva.status === 'cancelado';
     const params = { slug: estabelecimento.slug, token };
+    const linkGoogleAgenda = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+        action: 'TEMPLATE',
+        text: `${reserva.servico ?? 'Agendamento'} · ${estabelecimento.nome}`,
+        dates: `${reserva.inicio_utc}/${reserva.fim_utc}`,
+        details: `Para remarcar ou cancelar: ${window.location.origin}${window.location.pathname}`,
+        location: [estabelecimento.endereco, estabelecimento.cidade].filter(Boolean).join(', '),
+    }).toString();
 
     const carregarDias = async () => {
         setCarregando(true);
@@ -119,6 +126,20 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                     <Item rotulo="Nome" valor={reserva.cliente_nome} />
                 </dl>
             </section>
+
+            {modo === 'ver' && !cancelado && (
+                <div className="mt-4">
+                    <p className="mb-2 text-sm" style={{ color: 'var(--text-2)' }}>Salvar na sua agenda</p>
+                    <div className="grid grid-cols-2 gap-3">
+                    <a className="btn-secondary h-12 w-full text-sm" href={linkGoogleAgenda} target="_blank" rel="noopener noreferrer">
+                        Google Agenda
+                    </a>
+                    <a className="btn-secondary h-12 w-full text-sm" href={route('publico.reserva.calendario', params)}>
+                        Agenda do celular
+                    </a>
+                    </div>
+                </div>
+            )}
 
             {modo === 'ver' && !cancelado && (reserva.pode_remarcar || reserva.pode_cancelar) && (
                 <div className="mt-5 space-y-3">

@@ -37,6 +37,8 @@ export interface ReservaPublica {
     data: string;
     data_rotulo: string;
     hora: string;
+    inicio_utc: string;
+    fim_utc: string;
     duracao_minutos: number;
     valor_total: number | null;
     status: string;

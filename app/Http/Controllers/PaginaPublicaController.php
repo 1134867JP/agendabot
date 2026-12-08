@@ -122,6 +122,20 @@ class PaginaPublicaController extends Controller
         return $resposta;
     }
 
+    public function calendario(string $slug, string $token): Response
+    {
+        $tenant = $this->tenantAtivo($slug);
+        $agendamento = $this->publico->buscarPorToken($tenant, $token) ?? abort(404);
+        $link = route('publico.reserva', ['slug' => $tenant->slug, 'token' => $token]);
+
+        return response($this->publico->ics($agendamento, $link), 200, [
+            'Content-Type' => 'text/calendar; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="agendamento.ics"',
+            'Cache-Control' => 'no-store, private',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
+    }
+
     public function diasRemarcar(string $slug, string $token): JsonResponse
     {
         $tenant = $this->tenantAgendavel($slug);
