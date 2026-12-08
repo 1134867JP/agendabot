@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckSubscription;
 use App\Http\Middleware\ConfirmPassword;
+use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureHasTenant;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTenantAdmin;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'monitor.token' => ValidateMonitorToken::class,
             'body.limit' => LimitRequestBody::class,
             'password.confirm' => ConfirmPassword::class,
+            'verified' => EnsureEmailIsVerified::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

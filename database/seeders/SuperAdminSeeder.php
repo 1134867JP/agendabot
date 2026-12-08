@@ -30,6 +30,8 @@ class SuperAdminSeeder extends Seeder
             'password' => Hash::make($password),
         ]);
         $user->is_super_admin = true;
+        // O e-mail vem da configuração do servidor, não de um cadastro: já nasce verificado.
+        $user->email_verified_at ??= now();
         $user->save();
 
         $this->command?->info("Super admin configurado: {$email}");
