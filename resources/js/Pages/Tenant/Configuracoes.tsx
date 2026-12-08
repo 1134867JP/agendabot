@@ -9,6 +9,8 @@ import { TONS_VOZ, TomVoz } from '@/constants/bot';
 interface Props extends PageProps {
     tenant: Tenant;
     paginaPublica: { url: string; motivo_indisponivel: string | null };
+    /** Qual aba do hub esta página mostra: dados do negócio ou o assistente do WhatsApp. */
+    secao?: 'negocio' | 'assistente';
 }
 
 // ─── Link público de agendamento ──────────────────────────────────────────────
@@ -206,7 +208,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                 <div className="flex items-center gap-3">
                     <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--jade)' }} />
                     <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
-                        Bot &amp; IA
+                        Atendimento automático
                     </h2>
                 </div>
                 {/* Bot ativo toggle */}
@@ -484,51 +486,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-function PagamentosForm({ tenant }: { tenant: Tenant }) {
-    const { data, setData, put, processing, errors, wasSuccessful } = useForm({
-        asaas_wallet_id: tenant.asaas_wallet_id ?? '',
-    });
-
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        put(route('tenant.configuracoes.pagamentos'), { preserveScroll: true });
-    };
-
-    return (
-        <form onSubmit={submit} className="card p-4 sm:p-7">
-            <div className="mb-4 flex items-center gap-3">
-                <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--jade)' }} />
-                <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
-                    Pagamentos
-                </h2>
-            </div>
-            <p className="mb-4 text-sm" style={{ color: 'var(--text-3)' }}>
-                Para cobrar sinal via PIX, informe o ID da sua carteira Asaas. O valor pago pelo cliente cai direto na sua conta.
-            </p>
-            <label className="label mb-1" htmlFor="pagamentos-wallet">ID da carteira Asaas (walletId)</label>
-            <input
-                id="pagamentos-wallet"
-                value={data.asaas_wallet_id}
-                onChange={e => setData('asaas_wallet_id', e.target.value.trim())}
-                className="input font-mono text-sm"
-                placeholder="00000000-0000-0000-0000-000000000000"
-                autoComplete="off"
-            />
-            <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
-                No Asaas: Minha conta → Integrações → Carteira (walletId). Deixe vazio para desativar o sinal.
-            </p>
-            {errors.asaas_wallet_id && <p className="mt-1 text-xs text-red-400">{errors.asaas_wallet_id}</p>}
-            {wasSuccessful && <p className="mt-2 text-xs text-emerald-400">Dados de pagamento salvos.</p>}
-            <div className="pt-4">
-                <button type="submit" disabled={processing} className="btn-primary">
-                    {processing ? 'Salvando…' : 'Salvar pagamentos'}
-                </button>
-            </div>
-        </form>
-    );
-}
-
-export default function Configuracoes({ tenant, paginaPublica }: Props) {
+function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica: Props['paginaPublica'] }) {
     const { data, setData, put, processing, errors, wasSuccessful } = useForm({
         nome:                       tenant.nome,
         tipo_servico:               tenant.tipo_servico,
@@ -588,9 +546,6 @@ export default function Configuracoes({ tenant, paginaPublica }: Props) {
     };
 
     return (
-        <ConfiguracoesLayout title="Configurações" subtitle="Nome do estabelecimento, tipo de serviço e personalização do bot">
-            <Head title="Configurações" />
-
             <div className="mx-auto max-w-2xl space-y-6">
                 {wasSuccessful && (
                     <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-emerald-400" style={{ background: 'rgba(110,231,183,0.08)', border: '1px solid rgba(110,231,183,0.2)' }}>
@@ -768,11 +723,28 @@ export default function Configuracoes({ tenant, paginaPublica }: Props) {
                     </form>
                 </div>
 
-                {/* Bot & IA section */}
-                <BotConfigForm tenant={tenant} />
-
-                <PagamentosForm tenant={tenant} />
             </div>
+    );
+}
+
+export default function Configuracoes({ tenant, paginaPublica, secao = 'negocio' }: Props) {
+    const assistente = secao === 'assistente';
+
+    return (
+        <ConfiguracoesLayout
+            title={assistente ? 'Assistente do WhatsApp' : 'Meu negócio'}
+            subtitle={assistente
+                ? 'Como o bot se apresenta, o que ele sabe sobre o negócio e quando passa para a equipe'
+                : 'Link de agendamento, dados do estabelecimento e horário de funcionamento'}
+        >
+            <Head title={assistente ? 'Assistente do WhatsApp' : 'Meu negócio'} />
+            {assistente ? (
+                <div className="mx-auto max-w-2xl">
+                    <BotConfigForm tenant={tenant} />
+                </div>
+            ) : (
+                <NegocioSecao tenant={tenant} paginaPublica={paginaPublica} />
+            )}
         </ConfiguracoesLayout>
     );
 }

@@ -4,6 +4,9 @@ export interface EstabelecimentoPublico {
     cidade: string | null;
     endereco: string | null;
     rotulo_profissional: string;
+    hoje?: { status: 'aberto' | 'abre' | 'fechado'; texto: string };
+    /** Só dígitos, com 55; null quando o número não está conectado. */
+    whatsapp?: string | null;
 }
 
 export interface ServicoPublico {

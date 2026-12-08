@@ -15,6 +15,17 @@ class ConfiguracaoController extends Controller
 {
     public function index(): Response
     {
+        return $this->pagina('negocio');
+    }
+
+    /** Mesmo formulário de antes, agora numa aba própria: a página do negócio ficava longa demais. */
+    public function assistente(): Response
+    {
+        return $this->pagina('assistente');
+    }
+
+    private function pagina(string $secao): Response
+    {
         $tenant = app('tenant');
         $cfg = $tenant->configuracoes ?? [];
 
@@ -49,6 +60,7 @@ class ConfiguracaoController extends Controller
                 'url' => route('publico.show', ['slug' => $tenant->slug]),
                 'motivo_indisponivel' => $this->motivoPaginaPublicaIndisponivel($tenant),
             ],
+            'secao' => $secao,
         ]);
     }
 

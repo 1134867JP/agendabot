@@ -180,6 +180,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Configurações
         Route::get('configuracoes', [Tenant\ConfiguracaoController::class, 'index'])->middleware('tenant.admin')->name('configuracoes.index');
+        Route::get('configuracoes/assistente', [Tenant\ConfiguracaoController::class, 'assistente'])->middleware('tenant.admin')->name('configuracoes.assistente');
         Route::put('configuracoes', [Tenant\ConfiguracaoController::class, 'update'])->middleware('tenant.admin')->name('configuracoes.update');
 
         // Triagem (handoff automático bot→humano)

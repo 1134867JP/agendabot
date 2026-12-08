@@ -259,7 +259,7 @@ export default function TenantDashboard({
         : [];
 
     const setupItems = [
-        { done: setup_completo.bot_config, label: 'Configure o atendimento', description: modoAgendamento ? 'Personalize como o bot conversa e agenda.' : 'Personalize como o bot coleta dados e transfere.', href: route('tenant.configuracoes.index') },
+        { done: setup_completo.bot_config, label: 'Configure o atendimento', description: modoAgendamento ? 'Personalize como o bot conversa e agenda.' : 'Personalize como o bot coleta dados e transfere.', href: route('tenant.configuracoes.assistente') },
         ...catalogoItems,
         { done: setup_completo.whatsapp, label: 'Conecte o WhatsApp', description: 'Ative o canal usado pelos seus clientes.', href: route('tenant.whatsapp') },
     ];

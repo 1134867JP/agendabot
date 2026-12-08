@@ -24,6 +24,7 @@ interface AgendamentoCliente {
     duracao_minutos: number;
     status: string;
     origem: string;
+    no_show?: boolean | null;
     profissional?: { nome: string } | null;
     servico?: { nome: string } | null;
     servicos_nome?: string | null;
@@ -36,10 +37,19 @@ interface ConversaCliente {
     updated_at: string;
 }
 
+interface ResumoCliente {
+    realizados: number;
+    faltas: number;
+    gasto: number;
+    ultima_visita: string | null;
+    proximo: { id: number; inicio: string | null; servico: string | null; profissional: string | null } | null;
+}
+
 interface Props extends PageProps {
     cliente: Cliente;
     agendamentos: AgendamentoCliente[];
     conversas: ConversaCliente[];
+    resumo: ResumoCliente;
 }
 
 const AVATAR_COLORS = [
@@ -92,13 +102,24 @@ const CONVERSA_STATUS_BADGE: Record<string, string> = {
     encerrada:                'badge-gray',
 };
 
+/** "qua, 9 dez · 17:30"; o ano só aparece quando não é o atual. */
 function fmtDt(iso: string | null) {
     if (!iso) return '—';
-    return new Date(iso).toLocaleString('pt-BR', {
-        day: '2-digit', month: '2-digit', year: '2-digit',
-        hour: '2-digit', minute: '2-digit',
-    });
+    const d = new Date(iso);
+    const outroAno = d.getFullYear() !== new Date().getFullYear();
+    const dia = d.toLocaleDateString('pt-BR', {
+        weekday: 'short', day: 'numeric', month: 'short', ...(outroAno ? { year: 'numeric' } : {}), timeZone: 'America/Sao_Paulo',
+    }).replace(/\./g, '');
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+    return `${dia} · ${hora}`;
 }
+
+function fmtDiaCurto(iso: string | null) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' }).replace(/\./g, '');
+}
+
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function fmtRelativo(iso: string | null) {
     if (!iso) return '—';
@@ -179,9 +200,9 @@ function DeleteModal({ nome, onConfirm, onCancel }: { nome: string; onConfirm: (
                         <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
                     </svg>
                 </div>
-                <h3 id="excluir-cliente-title" className="text-base font-semibold text-primary">Excluir cliente?</h3>
+                <h3 id="excluir-cliente-title" className="text-base font-semibold text-primary">Excluir dados do cliente?</h3>
                 <p className="mt-1.5 text-sm" style={{ color: 'var(--text-3)' }}>
-                    <strong className="text-primary">{nome}</strong> e todas as suas conversas serão excluídos permanentemente. Esta ação não pode ser desfeita.
+                    Nome, telefone e conversas de <strong className="text-primary">{nome}</strong> serão apagados. Os agendamentos continuam nos relatórios, sem identificar a pessoa. Não dá para desfazer.
                 </p>
                 <div className="mt-5 flex gap-2.5">
                     <button
@@ -206,7 +227,7 @@ function DeleteModal({ nome, onConfirm, onCancel }: { nome: string; onConfirm: (
     );
 }
 
-export default function ClienteShow({ cliente, agendamentos, conversas }: Props) {
+export default function ClienteShow({ cliente, agendamentos, conversas, resumo }: Props) {
     const [showDelete, setShowDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const { currentTenant, auth, tenantPapel } = usePage<PageProps<{ currentTenant?: Tenant | null; tenantPapel?: string | null }>>().props;
@@ -223,7 +244,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
     };
 
     const totalAgendamentos = agendamentos.length;
-    const realizados = agendamentos.filter(a => ['agendado', 'confirmado', 'concluido'].includes(a.status)).length;
+    const novoAgendamento = () => router.visit(route('tenant.agendamentos.index', { novo: 1, cliente: cliente.telefone }));
 
     const handleDelete = () => {
         setDeleting(true);
@@ -236,63 +257,79 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
         <AppLayout title={cliente.nome} subtitle={`Cliente desde ${new Date(cliente.created_at).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`}>
             <Head title={cliente.nome} />
 
-            {/* Back + Delete row */}
-            <div className="mb-5 flex items-center justify-between">
-                <button
-                    onClick={() => router.visit(route('tenant.clientes.index'))}
-                    className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors hover:bg-(--bg-surface-2) hover:text-primary"
-                    style={{ color: 'var(--text-3)' }}
-                >
-                    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="15 18 9 12 15 6"/>
-                    </svg>
-                    Voltar
-                </button>
+            <button
+                onClick={() => router.visit(route('tenant.clientes.index'))}
+                className="-ml-2 mb-3 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors hover:bg-(--bg-surface-2) hover:text-primary"
+                style={{ color: 'var(--text-3)' }}
+            >
+                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Clientes
+            </button>
 
-                <button
-                    onClick={() => setShowDelete(true)}
-                    className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-red-400 transition-colors hover:bg-red-400/10"
-                >
-                    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
-                    </svg>
-                    Excluir
-                </button>
-            </div>
-
-            {/* Header card */}
-            <div className="card mb-5 p-5">
-                <div className="flex items-center gap-4">
-                    <Avatar nome={cliente.nome} size={52} />
-                    <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-lg font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
-                            {cliente.nome}
-                        </h2>
-                        <p className="mt-0.5 text-sm" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
+            <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                {/* Contato + ações */}
+                <div className="card p-4 sm:p-5">
+                    <div className="flex items-center gap-4">
+                        <Avatar nome={cliente.nome} size={52} />
+                        <div className="min-w-0 flex-1">
+                            <a href={`tel:+${cliente.telefone}`} className="text-base font-semibold text-primary hover:underline">
+                                {formatarTelefone(cliente.telefone)}
+                            </a>
+                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                {resumo.ultima_visita ? `Última visita em ${fmtDiaCurto(resumo.ultima_visita)}` : 'Ainda não veio'}
+                            </p>
+                        </div>
                     </div>
-                </div>
 
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {modoAgendamento && (
-                        <button type="button" onClick={() => router.visit(route('tenant.agendamentos.index', { novo: 1, cliente: cliente.telefone }))} className="btn-primary min-h-11">
-                            Novo agendamento
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                        {modoAgendamento && (
+                            <button type="button" onClick={novoAgendamento} className="btn-primary min-h-11 justify-center">
+                                Agendar
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => router.visit(route('tenant.conversas.index', { nova: 1, telefone: cliente.telefone }))}
+                            className={`btn-secondary min-h-11 justify-center ${modoAgendamento ? '' : 'col-span-2'}`}
+                        >
+                            Mensagem
                         </button>
-                    )}
-                    <button type="button" onClick={() => router.visit(route('tenant.conversas.index', { nova: 1, telefone: cliente.telefone }))} className="btn-secondary min-h-11">
-                        Iniciar conversa
-                    </button>
+                    </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-surface-2)' }}>
-                        <p className="text-2xl font-bold text-primary">{totalAgendamentos}</p>
-                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>agendamentos</p>
+                {/* Números e próximo horário */}
+                {modoAgendamento && (
+                    <div className="card flex flex-col gap-3 p-4 sm:p-5">
+                        {resumo.proximo ? (
+                            <div className="rounded-xl px-3.5 py-3" style={{ background: 'var(--accent-light)', border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)' }}>
+                                <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>Próximo horário</p>
+                                <p className="mt-1 text-sm font-semibold text-primary">{fmtDt(resumo.proximo.inicio)}</p>
+                                <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-2)' }}>
+                                    {[resumo.proximo.servico, resumo.proximo.profissional && `com ${resumo.proximo.profissional}`].filter(Boolean).join(' ')}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-3" style={{ background: 'var(--bg-surface-2)' }}>
+                                <p className="text-sm" style={{ color: 'var(--text-2)' }}>Nenhum horário marcado</p>
+                                <button type="button" onClick={novoAgendamento} className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>Agendar</button>
+                            </div>
+                        )}
+                        <dl className="grid grid-cols-3 gap-2 text-center">
+                            {[
+                                { rotulo: resumo.realizados === 1 ? 'atendimento' : 'atendimentos', valor: String(resumo.realizados) },
+                                { rotulo: resumo.faltas === 1 ? 'falta' : 'faltas', valor: String(resumo.faltas), alerta: resumo.faltas > 0 },
+                                { rotulo: 'já gastou', valor: brl(resumo.gasto) },
+                            ].map(item => (
+                                <div key={item.rotulo} className="min-w-0 rounded-xl px-1 py-2.5" style={{ background: 'var(--bg-surface-2)' }}>
+                                    <dd className="truncate text-base font-bold tabular-nums sm:text-lg" style={{ color: item.alerta ? 'var(--amber-text)' : 'var(--text-1)' }}>{item.valor}</dd>
+                                    <dt className="mt-0.5 text-[11px]" style={{ color: 'var(--text-3)' }}>{item.rotulo}</dt>
+                                </div>
+                            ))}
+                        </dl>
                     </div>
-                    <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-surface-2)' }}>
-                        <p className="text-2xl font-bold text-primary">{realizados}</p>
-                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>realizados</p>
-                    </div>
-                </div>
+                )}
             </div>
 
             <MensagensAutomaticas cliente={cliente} podeAlterar={podeAlterarMensagens} />
@@ -350,12 +387,17 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                                     </p>
                                     <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
                                         {fmtDt(a.data_hora ?? a.inicio)}
-                                        {a.duracao_minutos ? ` · ${a.duracao_minutos}min` : ''}
+                                        {a.duracao_minutos ? ` · ${a.duracao_minutos} min` : ''}
+                                        {a.profissional?.nome && (a.servicos_nome || a.servico?.nome) ? ` · ${a.profissional.nome}` : ''}
                                     </p>
                                 </div>
-                                <span className={`badge shrink-0 ${STATUS_BADGE[a.status] ?? 'badge-gray'}`}>
-                                    {STATUS_LABEL[a.status] ?? a.status}
-                                </span>
+                                {a.no_show ? (
+                                    <span className="badge badge-red shrink-0">Faltou</span>
+                                ) : (
+                                    <span className={`badge shrink-0 ${STATUS_BADGE[a.status] ?? 'badge-gray'}`}>
+                                        {STATUS_LABEL[a.status] ?? a.status}
+                                    </span>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -404,6 +446,22 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                         ))}
                     </div>
                 )}
+            </div>
+
+            {/* Fica no fim de propósito: é raro e não tem volta. */}
+            <div className="mt-8 flex flex-col gap-3 rounded-xl px-4 py-4 sm:flex-row sm:items-center sm:justify-between" style={{ border: '1px solid var(--border)' }}>
+                <div>
+                    <p className="text-sm font-medium text-primary">Excluir dados do cliente</p>
+                    <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>Para pedidos de exclusão (LGPD). O histórico de agendamentos fica anônimo.</p>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => setShowDelete(true)}
+                    className="min-h-11 shrink-0 rounded-lg px-4 text-sm font-medium transition-colors hover:bg-red-400/10"
+                    style={{ color: 'var(--danger-text)', border: '1px solid color-mix(in srgb, var(--danger-text) 40%, transparent)' }}
+                >
+                    Excluir dados
+                </button>
             </div>
 
             {showDelete && (

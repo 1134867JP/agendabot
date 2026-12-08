@@ -3,7 +3,7 @@ import { useState } from "react";
 import ConfiguracoesLayout from "@/Layouts/ConfiguracoesLayout";
 import EmptyState from "@/Components/UI/EmptyState";
 import StatusBadge from "@/Components/UI/StatusBadge";
-import Toolbar from "@/Components/UI/Toolbar";
+import CarteiraAsaasForm from "@/Components/CarteiraAsaasForm";
 import { PageProps } from "@/types";
 
 type TipoOpcao = "convenio" | "pagamento" | "outro";
@@ -17,6 +17,7 @@ interface OpcaoExtra {
 
 interface Props extends PageProps {
     opcoes: OpcaoExtra[];
+    asaasWalletId?: string | null;
 }
 
 const TIPO_LABEL: Record<TipoOpcao, string> = {
@@ -149,7 +150,7 @@ function OpcaoForm({
     );
 }
 
-export default function OpcaoExtraIndex({ opcoes }: Props) {
+export default function OpcaoExtraIndex({ opcoes, asaasWalletId = null }: Props) {
     const [criando, setCriando] = useState(false);
     const [editando, setEditando] = useState<number | null>(null);
 
@@ -259,6 +260,10 @@ export default function OpcaoExtraIndex({ opcoes }: Props) {
                         </div>
                     ),
                 )}
+            </div>
+
+            <div className="mt-8">
+                <CarteiraAsaasForm walletId={asaasWalletId} />
             </div>
         </ConfiguracoesLayout>
     );

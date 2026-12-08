@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Services\PreferenciaMensagensService;
 use App\Support\TenantAccess;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,7 +144,39 @@ class ClienteController extends Controller
                 ->orderByDesc('ultima_mensagem_em')
                 ->limit(20)
                 ->get(),
+            'resumo' => $this->resumo($cliente),
         ]);
+    }
+
+    /**
+     * Números do cliente sobre todo o histórico (a lista da tela mostra só os 30
+     * últimos). "Realizado" é o horário que já passou, não foi cancelado e não
+     * virou falta: muita equipe não marca "Atendido", então não dá para
+     * depender só do status concluído.
+     */
+    private function resumo(Cliente $cliente): array
+    {
+        $tenant = app('tenant');
+        $inicio = DB::raw('COALESCE(data_hora, inicio)');
+        $base = fn () => TenantAccess::scopeAgendamentos($cliente->agendamentos(), $tenant)
+            ->where('status', '!=', 'cancelado');
+
+        $realizados = $base()->where($inicio, '<', now())->where(fn ($q) => $q->whereNull('no_show')->orWhere('no_show', false));
+        $proximo = $base()->where($inicio, '>=', now())->orderBy($inicio)
+            ->with('profissional:id,nome', 'servico:id,nome', 'itensServico')->first()?->append('servicos_nome');
+
+        return [
+            'realizados' => (clone $realizados)->count(),
+            'faltas' => $base()->where('no_show', true)->count(),
+            'gasto' => (float) (clone $realizados)->sum('valor_total'),
+            'ultima_visita' => ($ultima = (clone $realizados)->max($inicio)) ? Carbon::parse($ultima)->toIso8601String() : null,
+            'proximo' => $proximo ? [
+                'id' => $proximo->id,
+                'inicio' => ($proximo->data_hora ?? $proximo->inicio)?->toIso8601String(),
+                'servico' => $proximo->servicos_nome ?? $proximo->servico?->nome,
+                'profissional' => $proximo->profissional?->nome,
+            ] : null,
+        ];
     }
 
     public function update(Request $request, Cliente $cliente): RedirectResponse

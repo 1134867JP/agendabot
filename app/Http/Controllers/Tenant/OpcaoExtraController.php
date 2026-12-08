@@ -15,6 +15,7 @@ class OpcaoExtraController extends Controller
     {
         return Inertia::render('Tenant/OpcaoExtra/Index', [
             'opcoes' => app('tenant')->opcoes_extras()->orderBy('tipo')->orderBy('nome')->get(),
+            'asaasWalletId' => app('tenant')->asaasWalletId(),
         ]);
     }
 

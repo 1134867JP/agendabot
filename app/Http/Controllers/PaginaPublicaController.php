@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\HorarioIndisponivelException;
+use App\Models\HorarioFuncionamento;
+use App\Models\HorarioProfissional;
 use App\Models\Tenant;
 use App\Services\AgendamentoPublicoService;
 use App\Support\SlugsReservados;
 use App\Support\TelefoneBr;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -201,7 +204,72 @@ class PaginaPublicaController extends Controller
             'cidade' => $tenant->cidade,
             'endereco' => $tenant->endereco,
             'rotulo_profissional' => $agenda['profissional'],
+            'hoje' => $this->situacaoHoje($tenant),
+            'whatsapp' => $this->whatsappPublico($tenant),
         ];
+    }
+
+    /**
+     * "Aberto agora · até 19:00", "Abre hoje às 14:00" ou "Fechado hoje", no
+     * fuso do estabelecimento. Usa o horário de funcionamento do negócio; sem
+     * ele, o expediente da equipe (ou dos espaços) de hoje.
+     */
+    private function situacaoHoje(Tenant $tenant): array
+    {
+        $agora = Carbon::now($tenant->resolvedTimezone());
+        $hhmm = static fn (?string $h): ?string => $h ? substr($h, 0, 5) : null;
+
+        $semana = ($tenant->configuracoes ?? [])['horarios_funcionamento_semana'] ?? null;
+        if (is_array($semana) && isset($semana[$agora->dayOfWeek])) {
+            $dia = $semana[$agora->dayOfWeek];
+            $periodos = ! empty($dia['ativo']) ? array_map(fn ($p) => [$hhmm($p['abertura'] ?? null), $hhmm($p['fechamento'] ?? null)], $dia['periodos'] ?? []) : [];
+        } elseif ($tenant->agendaConfig()['modo'] === 'recurso') {
+            $periodos = HorarioFuncionamento::query()
+                ->whereIn('recurso_id', $tenant->recursos()->where('ativo', true)->select('id'))
+                ->where('dia_semana', $agora->dayOfWeek)->get()
+                ->map(fn ($h) => [$hhmm($h->abertura), $hhmm($h->fechamento)])->all();
+        } else {
+            $periodos = HorarioProfissional::query()
+                ->whereIn('profissional_id', $tenant->profissionais()->where('ativo', true)->select('id'))
+                ->where('dia_semana', $agora->dayOfWeek)->get()
+                ->map(fn ($h) => [$hhmm($h->hora_inicio), $hhmm($h->hora_fim)])->all();
+        }
+
+        $periodos = array_values(array_filter($periodos, fn ($p) => $p[0] && $p[1]));
+        if ($periodos === []) {
+            return ['status' => 'fechado', 'texto' => 'Fechado hoje'];
+        }
+
+        // Fechar à meia-noite vem como 00:00.
+        $periodos = array_map(fn ($p) => [$p[0], $p[1] <= $p[0] ? '24:00' : $p[1]], $periodos);
+        $abre = min(array_column($periodos, 0));
+        $fecha = max(array_column($periodos, 1));
+        $hora = $agora->format('H:i');
+        $mostrar = static fn (string $h): string => $h === '24:00' ? '00:00' : $h;
+
+        foreach ($periodos as [$ini, $fim]) {
+            if ($hora >= $ini && $hora < $fim) {
+                return ['status' => 'aberto', 'texto' => 'Aberto agora · até '.$mostrar($fim)];
+            }
+        }
+        foreach (collect($periodos)->sortBy(0) as [$ini]) {
+            if ($hora < $ini) {
+                return ['status' => 'abre', 'texto' => ($hora < $abre ? 'Abre hoje às ' : 'Volta às ').$ini];
+            }
+        }
+
+        return ['status' => 'fechado', 'texto' => 'Fechado agora · abriu hoje das '.$abre.' às '.$mostrar($fecha)];
+    }
+
+    /** Número do WhatsApp do estabelecimento para o cliente tirar dúvidas, só com o número conectado. */
+    private function whatsappPublico(Tenant $tenant): ?string
+    {
+        if (! $tenant->whatsapp_conectado || ! $tenant->telefone_whatsapp) {
+            return null;
+        }
+        $numero = TelefoneBr::normalizar($tenant->telefone_whatsapp);
+
+        return TelefoneBr::valido($numero) ? $numero : null;
     }
 
     private function servicoDoTenant(Tenant $tenant): Exists

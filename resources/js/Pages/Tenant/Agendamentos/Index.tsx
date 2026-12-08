@@ -256,7 +256,7 @@ function SinalPix({ agendamento, disponivel }: { agendamento: Agendamento; dispo
             ) : !disponivel ? (
                 <p className="mt-1 text-xs" style={{ color: "var(--text-3)" }}>
                     Para cobrar sinal, cadastre sua carteira Asaas em{" "}
-                    <Link href={route("tenant.configuracoes.index")} className="underline">Configurações → Pagamentos</Link>.
+                    <Link href={route("tenant.opcoes-extras.index")} className="underline">Configurações → Pagamentos</Link>.
                 </p>
             ) : (
                 <form

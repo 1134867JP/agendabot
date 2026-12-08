@@ -21,6 +21,7 @@ const ICONS = {
     regras:          'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
     triagem:         'M22 12h-4l-3 9L9 3l-3 9H2',
     whatsapp:        'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',
+    assistente:      'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z',
     equipe:          'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
 };
 
@@ -28,6 +29,9 @@ export function buildConfigTabs(tipo: TipoServico, isAdmin: boolean, agenda?: { 
     const tabs: ConfigTab[] = [
         { label: 'Meu negócio', routeName: 'tenant.configuracoes.index', path: '/painel/configuracoes', icon: ICONS.estabelecimento },
     ];
+    if (isAdmin) {
+        tabs.push({ label: 'Assistente', routeName: 'tenant.configuracoes.assistente', path: '/painel/configuracoes/assistente', icon: ICONS.assistente });
+    }
 
     const exibeRecursos = agenda ? ['recurso', 'combinada'].includes(agenda.modo ?? '') : usaRecursos(tipo);
     const exibeProfissionais = agenda ? ['profissional', 'combinada'].includes(agenda.modo ?? '') : usaProfissionais(tipo);

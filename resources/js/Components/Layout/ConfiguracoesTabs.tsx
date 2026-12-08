@@ -23,7 +23,13 @@ export default function ConfiguracoesTabs() {
         if (!faixa || !ativa) return;
         faixa.scrollLeft = ativa.offsetLeft - (faixa.clientWidth - ativa.offsetWidth) / 2;
     }, [url]);
-    const isActive = (path: string) => url === path || url.startsWith(path + '/');
+    // Vale o caminho mais específico: /painel/configuracoes/assistente acende
+    // "Assistente", não "Meu negócio".
+    const caminho = url.split(/[?#]/)[0];
+    const ativa = tabs
+        .filter(tab => caminho === tab.path || caminho.startsWith(tab.path + '/'))
+        .sort((a, b) => b.path.length - a.path.length)[0]?.path;
+    const isActive = (path: string) => path === ativa;
 
     const mobileLabel = (routeName: string, label: string) => ({
         'tenant.configuracoes.index': 'Negócio',
@@ -32,6 +38,7 @@ export default function ConfiguracoesTabs() {
         'tenant.regras-agendamento.index': 'Regras',
         'tenant.triagem.index': 'Humano',
         'tenant.equipe.index': 'Acessos',
+        'tenant.configuracoes.assistente': 'Assistente',
     }[routeName] ?? label);
 
     return (

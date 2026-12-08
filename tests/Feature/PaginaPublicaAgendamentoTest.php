@@ -80,6 +80,51 @@ class PaginaPublicaAgendamentoTest extends TestCase
         $resposta->assertDontSee('5554999990000');
     }
 
+    public function test_cabecalho_diz_se_esta_aberto_hoje_pelo_expediente_da_equipe(): void
+    {
+        // Segunda, 08:00: a equipe começa às 09:00.
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.hoje.status', 'abre')
+            ->where('estabelecimento.hoje.texto', 'Abre hoje às 09:00'));
+
+        $this->travelTo(Carbon::parse('2026-12-07 12:00:00', 'America/Sao_Paulo'));
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.hoje.status', 'aberto')
+            ->where('estabelecimento.hoje.texto', 'Aberto agora · até 18:00'));
+
+        // Domingo ninguém atende.
+        $this->travelTo(Carbon::parse('2026-12-06 12:00:00', 'America/Sao_Paulo'));
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.hoje.texto', 'Fechado hoje'));
+    }
+
+    public function test_horario_do_negocio_com_almoco_vale_mais_que_o_da_equipe(): void
+    {
+        $semana = array_fill(0, 7, ['ativo' => false, 'periodos' => []]);
+        $semana[1] = ['ativo' => true, 'periodos' => [['abertura' => '08:00', 'fechamento' => '12:00'], ['abertura' => '13:30', 'fechamento' => '20:00']]];
+        $this->tenant->update(['configuracoes' => ['horarios_funcionamento_semana' => $semana]]);
+
+        $this->travelTo(Carbon::parse('2026-12-07 12:30:00', 'America/Sao_Paulo'));
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.hoje.texto', 'Volta às 13:30'));
+
+        $this->travelTo(Carbon::parse('2026-12-07 21:00:00', 'America/Sao_Paulo'));
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.hoje.status', 'fechado')
+            ->where('estabelecimento.hoje.texto', 'Fechado agora · abriu hoje das 08:00 às 20:00'));
+    }
+
+    public function test_botao_de_whatsapp_so_com_numero_conectado(): void
+    {
+        $this->tenant->update(['telefone_whatsapp' => '(54) 99876-5432']);
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.whatsapp', '5554998765432'));
+
+        $this->tenant->update(['whatsapp_conectado' => false]);
+        $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('estabelecimento.whatsapp', null));
+    }
+
     public function test_disponibilidade_usa_o_mesmo_calculo_do_bot_e_nao_expoe_clientes(): void
     {
         $this->agendamentoExistente($this->pedro, '10:00', 'Cliente Secreto');
