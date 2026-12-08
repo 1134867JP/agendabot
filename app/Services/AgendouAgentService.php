@@ -23,6 +23,21 @@ class AgendouAgentService
     /** Resposta quando o classificador de segurança do modelo recusa a mensagem. */
     public const RESPOSTA_RECUSA = 'Desculpe, não consigo ajudar com esse assunto por aqui. Posso ajudar com outra coisa? 😊';
 
+    /** Resposta quando o modelo insiste em afirmar uma ação que nenhuma ferramenta fez. */
+    public const RESPOSTA_ACAO_NAO_VERIFICADA = 'Não consegui confirmar isso no sistema por aqui. Vou encaminhar você para alguém da equipe. 🙋';
+
+    /** "Cancelei", "foi cancelado": só vale depois de cancelar_agendamento neste turno. */
+    private const AFIRMA_CANCELAMENTO = '/\b(cancelei|cancelamos|(foi|est[aá]|ficou)\s+cancelad[oa]|cancelamento\s+(feito|realizado|confirmado|conclu[ií]do|efetuado))\b/iu';
+
+    /** "Remarquei", "foi reagendado": só vale depois de reagendar_agendamento neste turno. */
+    private const AFIRMA_REMARCACAO = '/\b(remarquei|reagendei|remarcamos|reagendamos|(foi|est[aá]|ficou)\s+(remarcad[oa]|reagendad[oa])|alterei\s+(o\s+|seu\s+)?(hor[aá]rio|agendamento)|hor[aá]rio\s+foi\s+alterado)\b/iu';
+
+    /** "Confirmei sua presença": só vale depois de confirmar_agendamento (ou de criar) neste turno. */
+    private const AFIRMA_PRESENCA_CONFIRMADA = '/\b(confirmei\s+(a\s+|sua\s+)?presen[cç]a|presen[cç]a\s+(est[aá]\s+)?confirmada|confirmei\s+(o\s+|seu\s+)(agendamento|hor[aá]rio))\b/iu';
+
+    /** "Não está disponível", "está ocupado": só vale depois de consultar a agenda neste turno. */
+    private const AFIRMA_INDISPONIVEL = '/\b(n[aã]o\s+(est[aá]|aparece|fica|ficou|consta)\s+(mais\s+)?(dispon[ií]vel|livre)|indispon[ií]ve(l|is)|est[aá]\s+ocupad[oa]|n[aã]o\s+tenho\s+(esse|este|essa|esta|o)\s+hor[aá]rio|n[aã]o\s+(tem|h[aá]|tenho)\s+(mais\s+)?(vagas?|hor[aá]rios?))\b/iu';
+
     /** Resposta quando a geração para no max_tokens (texto cortado é descartado). */
     public const RESPOSTA_CORTADA = 'Desculpe, me enrolei aqui. Pode mandar sua mensagem de novo, de um jeito mais curto? 🙏';
 
@@ -34,6 +49,9 @@ class AgendouAgentService
     private array $currentCliente;
 
     private bool $transferir = false;
+
+    /** Ferramentas chamadas neste turno, para conferir o que o texto do modelo afirma. */
+    private array $ferramentasChamadas = [];
 
     /** Confirmação textual só é permitida após a reserva gravada neste turno. */
     private bool $agendamentoCriadoNesteTurno = false;
@@ -98,6 +116,7 @@ class AgendouAgentService
         $this->acaoConcluida = null;
         $this->transferenciaRecusada = false;
         $this->transferenciaDispensada = false;
+        $this->ferramentasChamadas = [];
         // O histórico chega com mensagens seguidas do cliente unidas por quebra de linha.
         $this->mensagensDoCliente = collect($mensagens)
             ->filter(fn ($m) => ($m['role'] ?? null) === 'user' && is_string($m['content'] ?? null))
@@ -158,6 +177,7 @@ class AgendouAgentService
             'cache_read_input_tokens' => 0,
         ];
         $resposta = '';
+        $correcaoPedida = false;
 
         for ($i = 0; $i < 6; $i++) {
             try {
@@ -227,7 +247,40 @@ class AgendouAgentService
             }
 
             if ($stopReason !== 'tool_use') {
-                break;
+                // Prompt não é garantia: o modelo já disse "cancelei" e "17:30 não está
+                // disponível" sem chamar ferramenta nenhuma, e o cliente acreditou.
+                // Uma afirmação dessas sem a ferramenta volta para o modelo uma vez;
+                // se ele insistir, a conversa vai para a equipe em vez de mentir.
+                $faltou = $triagem ? null : $this->ferramentaQueFaltou($resposta);
+                if ($faltou === null) {
+                    break;
+                }
+
+                Log::channel('jobs')->warning('BOT_UNVERIFIED_CLAIM', [
+                    'tenant_id' => $tenant->id,
+                    'cliente_id' => $clienteInfo['id'] ?? null,
+                    'ferramenta' => $faltou,
+                    'nova_tentativa' => ! $correcaoPedida,
+                    'resposta' => $resposta,
+                ]);
+
+                if ($correcaoPedida) {
+                    return [
+                        'resposta' => collect([$this->respostaDaAcaoConcluida($tenant), self::RESPOSTA_ACAO_NAO_VERIFICADA])
+                            ->filter()
+                            ->join("\n\n"),
+                        'transferir' => true,
+                        'usage' => $totalUsage,
+                        'agendamento_id' => $this->agendamentoCriadoId,
+                    ];
+                }
+
+                $correcaoPedida = true;
+                $messages[] = ['role' => 'assistant', 'content' => $content];
+                $messages[] = ['role' => 'user', 'content' => $this->avisoAcaoNaoFeita($faltou)];
+                $resposta = '';
+
+                continue;
             }
 
             $assistantMessage = ['role' => 'assistant', 'content' => $content];
@@ -336,6 +389,8 @@ class AgendouAgentService
 
     private function executeTool(string $name, array $input, ?Agendamento $agendamentoPendente): array
     {
+        $this->ferramentasChamadas[] = $name;
+
         Log::channel('jobs')->info('TOOL_CALL', [
             'tenant' => $this->currentTenant->id,
             'tool' => $name,
@@ -370,19 +425,44 @@ class AgendouAgentService
         $dias = min(max((int) ($input['dias'] ?? 4), 3), 7);
         $servicoIds = array_values(array_filter(array_map('intval', (array) ($input['servico_ids'] ?? $input['servico_id'] ?? []))));
         $profissionalId = ! empty($input['profissional_id']) ? (int) $input['profissional_id'] : null;
+        $hojeData = Carbon::today($tenant->resolvedTimezone());
+        $hoje = $hojeData->format('Y-m-d');
+
+        // Sem a data, a busca cobria só os próximos 7 dias e o modelo inventava
+        // horários para "sexta que vem" quando ela caía fora dessa janela.
+        $pularDias = 0;
+        if (! empty($input['data'])) {
+            try {
+                $dataPedida = Carbon::createFromFormat('!Y-m-d', (string) $input['data'], $tenant->resolvedTimezone());
+            } catch (\Throwable) {
+                $dataPedida = false;
+            }
+            if (! $dataPedida || $dataPedida->format('Y-m-d') !== $input['data']) {
+                return ['disponivel' => false, 'erro' => 'data_invalida', 'mensagem' => 'Use a data no formato YYYY-MM-DD.'];
+            }
+            $pularDias = (int) $hojeData->diffInDays($dataPedida, false);
+            if ($pularDias < 0) {
+                return ['hoje' => $hoje, 'disponivel' => false, 'mensagem' => 'Essa data já passou.'];
+            }
+            $maximo = (int) $tenant->regrasAgendamentoConfig()['antecedencia_maxima_dias'];
+            if ($pularDias >= $maximo) {
+                return ['hoje' => $hoje, 'disponivel' => false, 'mensagem' => "Só é possível agendar com até {$maximo} dias de antecedência."];
+            }
+            $dias = 1;
+        }
 
         try {
-            $slots = $this->agendamentoService->buscarHorariosDisponiveis($tenant, $dias, $servicoIds, $profissionalId);
+            $slots = $this->agendamentoService->buscarHorariosDisponiveis($tenant, $dias, $servicoIds, $profissionalId, $pularDias);
         } catch (\InvalidArgumentException $e) {
             return ['disponivel' => false, 'erro' => 'servico_invalido', 'mensagem' => 'Algum servico_id não existe. Use os IDs da lista SERVIÇOS.'];
         }
 
-        $hoje = Carbon::now($tenant->resolvedTimezone())->format('Y-m-d');
-
         if (empty(array_filter($slots))) {
+            $periodo = empty($input['data']) ? 'nos próximos dias' : 'nesse dia';
+
             return $this->comAgendamentosDoCliente(['hoje' => $hoje, 'disponivel' => false, 'mensagem' => $servicoIds
-                ? 'Nenhum profissional que faz esse(s) serviço(s) tem horário livre nos próximos dias.'
-                : 'Nenhum horário disponível nos próximos dias.']);
+                ? "Nenhum profissional que faz esse(s) serviço(s) tem horário livre {$periodo}."
+                : "Nenhum horário disponível {$periodo}."]);
         }
 
         $nomes = $tenant->profissionais()->whereIn('id', array_keys($slots))->pluck('nome', 'id');
@@ -646,6 +726,7 @@ class AgendouAgentService
                     'type' => 'object',
                     'properties' => [
                         'dias' => ['type' => 'integer', 'description' => 'Número de dias para buscar (padrão 4, máximo 7)'],
+                        'data' => ['type' => 'string', 'description' => 'Data específica pedida pelo cliente (YYYY-MM-DD), por exemplo "sexta que vem". Busca só esse dia, mesmo além dos próximos 7 dias. Sem ela, só aparecem horários dos próximos dias.'],
                         'servico_ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'IDs dos serviços pedidos (ex.: corte e barba = dois IDs)'],
                         'profissional_id' => ['type' => 'integer', 'description' => 'Só quando o cliente pedir um profissional específico'],
                     ],
@@ -837,6 +918,47 @@ class AgendouAgentService
             'cancelado' => "Pronto, seu horário de {$dataHora} foi cancelado.",
             default => null,
         };
+    }
+
+    /**
+     * Ferramenta que deveria ter rodado neste turno para o texto ser verdade, ou null
+     * se o texto não afirma nada que dependa do sistema (ou se a ação foi gravada).
+     */
+    private function ferramentaQueFaltou(string $resposta): ?string
+    {
+        $feito = $this->acaoConcluida['tipo'] ?? null;
+
+        if ($feito !== 'cancelado' && preg_match(self::AFIRMA_CANCELAMENTO, $resposta) === 1) {
+            return 'cancelar_agendamento';
+        }
+        if ($feito !== 'reagendado' && preg_match(self::AFIRMA_REMARCACAO, $resposta) === 1) {
+            return 'reagendar_agendamento';
+        }
+        if (! in_array($feito, ['confirmado', 'criado'], true) && preg_match(self::AFIRMA_PRESENCA_CONFIRMADA, $resposta) === 1) {
+            return 'confirmar_agendamento';
+        }
+        $consultouAgenda = array_intersect($this->ferramentasChamadas, ['buscar_slots', 'criar_agendamento', 'reagendar_agendamento']) !== [];
+        if (! $consultouAgenda && preg_match(self::AFIRMA_INDISPONIVEL, $resposta) === 1) {
+            return 'buscar_slots';
+        }
+
+        return null;
+    }
+
+    /** Pedido de correção enviado ao modelo; nunca chega ao cliente. */
+    private function avisoAcaoNaoFeita(string $ferramenta): string
+    {
+        $oQue = match ($ferramenta) {
+            'cancelar_agendamento' => 'que o agendamento foi cancelado',
+            'reagendar_agendamento' => 'que o horário foi alterado',
+            'confirmar_agendamento' => 'que a presença foi confirmada',
+            default => 'que um horário não está disponível',
+        };
+
+        return "[AVISO DO SISTEMA, não é mensagem do cliente] Sua última resposta disse {$oQue}, mas nenhuma ferramenta fez isso neste turno, então nada mudou no sistema. "
+            ."Se o cliente pediu isso, chame {$ferramenta} agora e responda com base no resultado"
+            .($ferramenta === 'buscar_slots' ? ' (use o campo data se ele pediu um dia específico)' : '')
+            .'. Se ele não pediu, reescreva a resposta sem afirmar isso. Não mencione este aviso.';
     }
 
     private function respostaIndicaTransferencia(string $resposta): bool

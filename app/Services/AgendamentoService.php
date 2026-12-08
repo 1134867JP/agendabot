@@ -376,10 +376,16 @@ class AgendamentoService
      *
      * @return array<int, array<string, list<string>>>
      */
-    public function buscarHorariosDisponiveis(Tenant $tenant, int $dias = 7, array $servicoIds = [], ?int $profissionalId = null): array
+    /**
+     * @param  int  $pularDias  Começa a busca N dias depois de hoje (ex.: o cliente pediu
+     *                          uma data além da janela padrão). A antecedência máxima vale
+     *                          sobre o dia final, não sobre o tamanho da janela.
+     */
+    public function buscarHorariosDisponiveis(Tenant $tenant, int $dias = 7, array $servicoIds = [], ?int $profissionalId = null, int $pularDias = 0): array
     {
         $regras = $tenant->regrasAgendamentoConfig();
-        $dias = min($dias, $regras['antecedencia_maxima_dias']);
+        $pularDias = max(0, $pularDias);
+        $dias = min($pularDias + $dias, $regras['antecedencia_maxima_dias']);
         $buffer = (int) $regras['buffer_entre_agendamentos_minutos'];
         $servicoIds = $this->catalogo->normalizarIds($servicoIds);
 
@@ -402,7 +408,7 @@ class AgendamentoService
 
             $resultado[$profissional->id] = [];
 
-            for ($i = 0; $i < $dias; $i++) {
+            for ($i = $pularDias; $i < $dias; $i++) {
                 $data = Carbon::today($tz)->addDays($i);
                 $slots = $profissional->slotsDisponiveis($data, $duracao, $buffer);
                 $disponiveis = collect($slots)
