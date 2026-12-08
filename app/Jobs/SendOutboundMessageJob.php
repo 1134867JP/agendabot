@@ -7,9 +7,14 @@ use App\Models\Agendamento;
 use App\Models\Mensagem;
 use App\Models\OperationalEvent;
 use App\Models\OutboundMessage;
+use App\Services\ConfirmacaoPresencaService;
 use App\Services\EvolutionApiService;
 use App\Services\OutboundMessageService;
+use App\Services\WhatsApp\BotaoResposta;
+use App\Services\WhatsApp\EnvioResultado;
 use App\Services\WhatsApp\WhatsAppManager;
+use App\Services\WhatsApp\WhatsAppProvider;
+use App\Support\Telefone;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -100,7 +105,18 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
 
         try {
             $provider = $whatsapp->paraTenant($outbound->tenant);
-            $resultado = $provider->enviarTexto($outbound->tenant, $outbound->telefone, $outbound->conteudo);
+
+            if ($provider->nome() === WhatsAppManager::META_CLOUD) {
+                // Fora da janela de 24h a Meta só aceita template: erro claro e sem novas tentativas.
+                $motivo = $this->motivoDeNaoEnviarNaMeta($outbound);
+                if ($motivo) {
+                    $this->falharDeVez($outbound, $motivo);
+
+                    return;
+                }
+            }
+
+            $resultado = $this->enviar($provider, $outbound);
 
             if (! $resultado->sucesso) {
                 throw new RuntimeException($resultado->erro ?? 'O provedor de WhatsApp não confirmou o envio da mensagem.');
@@ -165,6 +181,81 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
 
             throw $e;
         }
+    }
+
+    /** Pedido de confirmação na Meta sai como template com botões; o resto, como texto livre. */
+    private function enviar(WhatsAppProvider $provider, OutboundMessage $outbound): EnvioResultado
+    {
+        $agendamento = $outbound->agendamento_id && in_array($outbound->purpose, ConfirmacaoPresencaService::PROPOSITOS_PEDIDO, true)
+            ? Agendamento::with(['tenant', 'cliente'])->where('tenant_id', $outbound->tenant_id)->find($outbound->agendamento_id)
+            : null;
+
+        if ($provider->nome() !== WhatsAppManager::META_CLOUD || ! $agendamento || $agendamento->confirmed_by_client_at) {
+            return $provider->enviarTexto($outbound->tenant, $outbound->telefone, $outbound->conteudo);
+        }
+
+        return $provider->enviarTemplate(
+            $outbound->tenant,
+            $outbound->telefone,
+            (string) config('services.meta.template_lembrete', 'lembrete_confirmacao'),
+            [
+                $agendamento->cliente_nome ?? $agendamento->cliente?->nome ?? 'Cliente',
+                ConfirmacaoPresencaService::quando($agendamento),
+                $outbound->tenant->nome,
+            ],
+            [
+                new BotaoResposta("confirm:{$agendamento->id}", 'Confirmar'),
+                new BotaoResposta("cancel:{$agendamento->id}", 'Cancelar'),
+            ],
+            $outbound->conteudo,
+        );
+    }
+
+    /**
+     * Mensagem automática (texto livre) para quem não escreveu nas últimas 24h
+     * não pode sair pela Cloud API. O pedido de confirmação é exceção: vai como template.
+     */
+    private function motivoDeNaoEnviarNaMeta(OutboundMessage $outbound): ?string
+    {
+        if (! OutboundMessage::ehAutomatica($outbound->purpose)) {
+            return null;
+        }
+        // Pedido de confirmação ainda sem resposta vai como template; quem já confirmou recebe texto livre.
+        if ($outbound->agendamento_id
+            && in_array($outbound->purpose, ConfirmacaoPresencaService::PROPOSITOS_PEDIDO, true)
+            && ! Agendamento::whereKey($outbound->agendamento_id)->whereNotNull('confirmed_by_client_at')->exists()) {
+            return null;
+        }
+
+        $dentroDaJanela = Mensagem::query()
+            ->where('remetente', 'cliente')
+            ->where('enviada_em', '>=', now()->subHours(24))
+            ->whereHas('conversa', fn ($q) => $q
+                ->where('tenant_id', $outbound->tenant_id)
+                ->whereIn('telefone_cliente', Telefone::variantes($outbound->telefone)))
+            ->exists();
+
+        return $dentroDaJanela ? null : 'Meta: o cliente não escreveu nas últimas 24 horas e esta mensagem automática ainda não tem template aprovado, então não pode ser enviada.';
+    }
+
+    private function falharDeVez(OutboundMessage $outbound, string $motivo): void
+    {
+        OutboundMessage::whereKey($outbound->id)->update([
+            'status' => OutboundMessage::STATUS_FAILED,
+            'locked_at' => null,
+            'failed_at' => now(),
+            'last_error' => mb_substr($motivo, 0, 2000),
+        ]);
+
+        OperationalEvent::record($outbound->tenant_id, 'integration_failure', [
+            'provider' => WhatsAppManager::META_CLOUD,
+            'metadata' => [
+                'message' => $motivo,
+                'operation' => 'send_message',
+                'purpose' => $outbound->purpose,
+                'outbound_message_id' => $outbound->id,
+            ],
+        ]);
     }
 
     public function failed(Throwable $e): void

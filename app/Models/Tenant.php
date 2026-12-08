@@ -30,6 +30,7 @@ class Tenant extends Model
 
     protected $hidden = [
         'webhook_token',
+        'meta_access_token',
         'asaas_customer_id',
         'asaas_subscription_id',
     ];
@@ -45,7 +46,14 @@ class Tenant extends Model
         'trial_ends_at' => 'datetime',
         'subscription_ends_at' => 'datetime',
         'webhook_token_rotated_at' => 'datetime',
+        'meta_access_token' => 'encrypted',
     ];
+
+    /** Credenciais da Cloud API completas (token, phone_number_id)? */
+    public function temCredenciaisMeta(): bool
+    {
+        return filled($this->meta_phone_number_id) && filled($this->meta_access_token);
+    }
 
     /** Dias da semana no índice 0=Dom .. 6=Sáb usado por horario_atendimento. */
     public const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

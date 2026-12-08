@@ -3,14 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\BackupELimparHistoricoJob;
-use App\Jobs\ProcessarMensagemWhatsapp;
 use App\Jobs\SincronizarConversasWhatsappJob;
 use App\Models\Tenant;
-use App\Services\ConfirmacaoPresencaService;
 use App\Services\ConversaSyncService;
-use App\Services\ListaEsperaService;
-use App\Services\PreferenciaMensagensService;
 use App\Services\WhatsApp\EvolutionProvider;
+use App\Services\WhatsApp\ProcessadorMensagemRecebida;
 use App\Services\WhatsAppSyncState;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,10 +20,8 @@ class WebhookController extends Controller
         string $tenantSlug,
         ConversaSyncService $sync,
         WhatsAppSyncState $syncState,
-        PreferenciaMensagensService $preferencias,
-        ConfirmacaoPresencaService $confirmacoes,
-        ListaEsperaService $listaEspera,
         EvolutionProvider $provider,
+        ProcessadorMensagemRecebida $processador,
     ): Response {
         $tenant = Tenant::where('slug', $tenantSlug)
             ->where('ativo', true)
@@ -97,65 +92,7 @@ class WebhookController extends Controller
             return response('ok');
         }
 
-        $telefone = $recebida->telefone;
-        $conteudoClaude = $recebida->texto;
-        $evolutionMessageId = $recebida->idExterno;
-        $pushName = $recebida->pushName;
-        $tipoInterno = $recebida->tipo;
-
-        // fromMe é o eco do que o sistema enviou ou alguém da equipe respondendo
-        // pelo WhatsApp do celular. No segundo caso o bot pausa nessa conversa.
-        if ($recebida->fromMe) {
-            $sync->registrarMensagemDoCelular($tenant, $telefone, $conteudoClaude, $evolutionMessageId, $tipoInterno);
-
-            return response('ok');
-        }
-
-        Log::info('WEBHOOK_MESSAGE_ACCEPTED', ['tenant_id' => $tenant->id, 'message_id' => $evolutionMessageId, 'tipo' => $tipoInterno, 'conteudo_length' => mb_strlen($conteudoClaude)]);
-
-        // Persistir a mensagem imediatamente (Cliente/Conversa/Mensagem com dedup por
-        // evolution_message_id). Assim o job consegue detectar, na hora de processar,
-        // se chegou mensagem mais nova do mesmo cliente (debounce).
-        $mensagem = $sync->registrarMensagemRecebida($tenant, $telefone, $conteudoClaude, $evolutionMessageId, $pushName, $tipoInterno);
-
-        if (! $mensagem) {
-            // Duplicata (mesmo evolution_message_id) — nada a processar
-            return response('ok');
-        }
-
-        // SAIR/VOLTAR das mensagens automáticas é tratado aqui, antes do bot e
-        // mesmo com bot desligado ou conversa com a equipe: a resposta é fixa e
-        // a mensagem não vai para a IA.
-        if ($preferencias->tratarComandoDoCliente($tenant, $mensagem)) {
-            return response('ok');
-        }
-
-        // SIM/NÃO a uma oferta da lista de espera (horário que vagou). Vem antes do
-        // lembrete: a oferta é a mensagem mais recente que o cliente respondeu.
-        if ($listaEspera->tratarRespostaDoCliente($tenant, $mensagem)) {
-            return response('ok');
-        }
-
-        // SIM/NÃO ao pedido de confirmação (lembrete): também tratado aqui, com
-        // resposta fixa, porque o lembrete sai mesmo com o bot desligado. Mensagem
-        // ambígua ou sem horário aguardando confirmação segue para o bot.
-        if ($confirmacoes->tratarRespostaDoCliente($tenant, $mensagem)) {
-            return response('ok');
-        }
-
-        // Bot desativado impede apenas a resposta automática. A mensagem precisa
-        // continuar salva para aparecer no painel e poder ser assumida pela equipe.
-        if (! $tenant->bot_ativo) {
-            return response('ok');
-        }
-
-        $dispatch = ProcessarMensagemWhatsapp::dispatch($tenant, $telefone, $mensagem->id)
-            ->onQueue('messages');
-
-        $debounce = (int) config('bot.debounce_seconds', 5);
-        if ($debounce > 0) {
-            $dispatch->delay(now()->addSeconds($debounce));
-        }
+        $processador->processar($tenant, $recebida);
 
         return response('ok');
     }

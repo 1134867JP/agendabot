@@ -23,6 +23,23 @@ interface WhatsAppProvider
      */
     public function enviarBotoes(Tenant $tenant, string $telefone, string $texto, array $botoes): EnvioResultado;
 
+    /**
+     * Mensagem de template aprovado (única que a Meta aceita fora da janela de 24h).
+     * `$textoAlternativo` é o corpo já renderizado: provedores sem templates (Evolution)
+     * enviam esse texto no lugar.
+     *
+     * @param  list<string>  $parametrosCorpo  valores de {{1}}, {{2}}… do corpo
+     * @param  list<BotaoResposta>  $botoes  botões de resposta rápida (id = payload)
+     */
+    public function enviarTemplate(
+        Tenant $tenant,
+        string $telefone,
+        string $template,
+        array $parametrosCorpo,
+        array $botoes,
+        string $textoAlternativo,
+    ): EnvioResultado;
+
     public function status(Tenant $tenant): StatusConexao;
 
     /** Normaliza o payload do webhook; null quando o evento deve ser ignorado. */

@@ -26,12 +26,12 @@ class WhatsAppManagerTest extends TestCase
         $this->assertInstanceOf(EvolutionProvider::class, app(WhatsAppManager::class)->paraTenant($tenant));
     }
 
-    public function test_meta_cloud_ainda_indisponivel(): void
+    public function test_meta_cloud_sem_credenciais_falha_com_mensagem_clara(): void
     {
         $tenant = $this->tenant('b', ['whatsapp_provider' => 'meta_cloud']);
 
         $this->expectException(ProvedorWhatsAppIndisponivelException::class);
-        $this->expectExceptionMessage('ainda não está disponível');
+        $this->expectExceptionMessage('conexão não foi concluída');
         app(WhatsAppManager::class)->paraTenant($tenant);
     }
 

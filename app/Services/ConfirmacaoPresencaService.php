@@ -89,6 +89,48 @@ class ConfirmacaoPresencaService
     }
 
     /**
+     * Botão do lembrete (Cloud API): payload `confirm:<id>` ou `cancel:<id>`.
+     * Determinístico, sem IA. Só age se o agendamento é deste tenant, do telefone
+     * de quem respondeu e ainda aguarda confirmação (futuro, não cancelado);
+     * caso contrário responde com gentileza e não altera nada. Retorna false
+     * apenas quando o payload não é nosso (segue o fluxo normal).
+     */
+    public function tratarBotao(Tenant $tenant, Mensagem $mensagem, string $payload): bool
+    {
+        if (! preg_match('/^(confirm|cancel):(\d+)$/', $payload, $m)) {
+            return false;
+        }
+
+        $conversa = Conversa::where('tenant_id', $tenant->id)->find($mensagem->conversa_id);
+        if (! $conversa) {
+            return false;
+        }
+
+        // aguardandoConfirmacao já restringe a tenant, telefone/cliente da conversa, status e futuro.
+        $pendentes = $this->aguardandoConfirmacao($tenant, $conversa);
+        $agendamento = $pendentes->firstWhere('id', (int) $m[2]);
+        $resposta = null;
+
+        if ($agendamento) {
+            // Sem mencionar os outros horários: o cliente escolheu este pelo botão.
+            $resposta = $m[1] === 'confirm'
+                ? $this->confirmar($agendamento, collect())
+                : $this->recusar($agendamento, collect(), $conversa);
+        }
+
+        $this->outboundMessages->queueConversationMessage(
+            $tenant,
+            $conversa,
+            'bot',
+            $resposta ?? 'Não encontrei esse horário aguardando confirmação (ele pode já ter sido respondido, cancelado ou ter passado). Se precisar de ajuda, é só me dizer.',
+            $conversa->telefone_cliente,
+            'appointment_confirmation_reply',
+        );
+
+        return true;
+    }
+
+    /**
      * Horários futuros do cliente desta conversa que aguardam o SIM/NÃO, do
      * mais próximo para o mais distante.
      *

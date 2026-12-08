@@ -58,6 +58,12 @@ class EvolutionProvider implements WhatsAppProvider
         return $this->enviarTexto($tenant, $telefone, $corpo);
     }
 
+    /** A Evolution não usa templates: envia o texto alternativo como está. */
+    public function enviarTemplate(Tenant $tenant, string $telefone, string $template, array $parametrosCorpo, array $botoes, string $textoAlternativo): EnvioResultado
+    {
+        return $this->enviarTexto($tenant, $telefone, $textoAlternativo);
+    }
+
     public function status(Tenant $tenant): StatusConexao
     {
         $bruto = $this->evolution->statusInstancia((string) $tenant->evolution_instance);
