@@ -89,3 +89,40 @@
     }
     body::before { display: none; }
 }
+
+/* Conversa no estilo de app de mensagens: as cores ficam aqui para o tema
+   claro e o escuro terem cada um a sua paleta, sem mexer no componente. */
+:root,
+.dark {
+    --chat-bg: #10181b;
+    --chat-panel: #1d272a;
+    --chat-input: #2a363a;
+    --chat-in: #232e32;
+    --chat-out: #0e5547;
+    --chat-text: #e9edef;
+    --chat-meta: rgba(233, 237, 239, 0.62);
+    --chat-chip: #1f2a2e;
+    --chat-chip-text: #a9b6bb;
+    --chat-label-bot: #a5b4fc;
+    --chat-label-humano: #fcd58a;
+    --chat-system-bg: rgba(227, 169, 75, 0.16);
+    --chat-system-text: #f1c77a;
+    --chat-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.25);
+}
+
+.light {
+    --chat-bg: #ece6dd;
+    --chat-panel: #f0f2f5;
+    --chat-input: #ffffff;
+    --chat-in: #ffffff;
+    --chat-out: #d6f8cf;
+    --chat-text: #111b21;
+    --chat-meta: #667781;
+    --chat-chip: #ffffff;
+    --chat-chip-text: #54656f;
+    --chat-label-bot: #5b5bd6;
+    --chat-label-humano: #a16207;
+    --chat-system-bg: #fdf3d6;
+    --chat-system-text: #7a5a12;
+    --chat-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
