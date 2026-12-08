@@ -7,6 +7,7 @@ use App\Jobs\EnviarLembretesJob;
 use App\Models\Agendamento;
 use App\Models\CobrancaBot;
 use App\Models\Conversa;
+use App\Models\Tenant;
 use App\Services\CobrancaBotService;
 use App\Services\ConfirmacaoPresencaService;
 use App\Services\MetricasRetornoService;
@@ -170,6 +171,8 @@ class DashboardController extends Controller
                 ? $this->agendaDeHoje($agendamentos, $tenant, $confirmacoes, $semConfirmacao->pluck('id')->all())
                 : [],
             'setup_completo' => $setupCompleto,
+            // Link pronto para o dono divulgar: só aparece quando a página aceita agendamentos.
+            'divulgacao' => $this->divulgacao($tenant),
             // Faltas, confirmações e horários reaproveitados do mês (escopo da equipe).
             'metricas_retorno' => $modoAgendamento ? $metricasRetorno->calcular($tenant) : null,
             'pode_ver_desempenho' => TenantAccess::papel($tenant) === 'admin',
@@ -244,5 +247,15 @@ class DashboardController extends Controller
             in_array($agendamento->id, $semConfirmacaoIds, true) => 'sem_confirmacao',
             default => null,
         };
+    }
+
+    /** @return array{url: string}|null */
+    private function divulgacao(Tenant $tenant): ?array
+    {
+        $pronta = $tenant->paginaPublicaDisponivel()
+            && $tenant->profissionais()->where('ativo', true)->whereHas('horarios')->exists()
+            && $tenant->servicos()->where('ativo', true)->exists();
+
+        return $pronta ? ['url' => route('publico.show', ['slug' => $tenant->slug])] : null;
     }
 }

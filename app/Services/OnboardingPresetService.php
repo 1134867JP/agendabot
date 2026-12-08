@@ -194,7 +194,8 @@ class OnboardingPresetService
             $nome = trim((string) ($extra['nome'] ?? ''));
             $chave = mb_strtolower($nome);
 
-            if ($nome === '' || in_array($chave, $vistos, true)) {
+            // O formulário só envia os marcados; sugestões cruas trazem a marcação.
+            if (($extra['marcado'] ?? true) === false || $nome === '' || in_array($chave, $vistos, true)) {
                 continue;
             }
 

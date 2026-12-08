@@ -4,6 +4,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { PageProps, Tenant } from '@/types';
 import { usaProfissionais } from '@/lib/tenantNav';
 import { linkWhatsApp } from '@/lib/telefone';
+import DivulgarAgendamento from '@/Components/DivulgarAgendamento';
 import { useConfirm } from '@/hooks/useConfirm';
 import { MetricasRetorno, RetornoDoMesResumo } from '@/Components/MetricasRetorno';
 import NumeroAnimado from '@/Components/UI/NumeroAnimado';
@@ -81,6 +82,7 @@ interface Props extends PageProps {
     ultima_cobranca_bot: UltimaCobranca | null;
     metricas_retorno: MetricasRetorno | null;
     pode_ver_desempenho: boolean;
+    divulgacao: { url: string } | null;
 }
 
 const Icon = ({ path, size = 16 }: { path: string; size?: number }) => (
@@ -234,6 +236,7 @@ export default function TenantDashboard({
     ultima_cobranca_bot,
     metricas_retorno,
     pode_ver_desempenho,
+    divulgacao,
     subscription,
 }: Props) {
     const { confirm, modal: confirmModal } = useConfirm();
@@ -309,7 +312,7 @@ export default function TenantDashboard({
             title="Hoje"
             subtitle={dataDeHoje()}
             headerActions={
-                <Link href={route('tenant.bot.simulador')} className="btn-secondary hidden min-h-10 text-xs sm:inline-flex">
+                <Link href={route('tenant.bot.simulador')} className="btn-secondary inline-flex min-h-10 text-xs">
                     Testar o bot
                 </Link>
             }
@@ -348,6 +351,10 @@ export default function TenantDashboard({
                             ))}
                         </div>
                     </section>
+                )}
+
+                {divulgacao && modoAgendamento && !mostrarChecklistCompleto && (
+                    <DivulgarAgendamento url={divulgacao.url} nomeNegocio={tenant.nome} />
                 )}
 
                 {pendencias.length > 0 && (
