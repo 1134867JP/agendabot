@@ -463,8 +463,12 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                 headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
             });
             if (!res.ok) return;
+            // Na atualização automática, só desce se a pessoa já estava no fim
+            // da conversa; se ela subiu para ler algo antigo, fica onde está.
+            const el = chatRef.current;
+            const estavaNoFim = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 120;
             setMensagens(await res.json());
-            if (!silent) scrollBottom();
+            if (!silent || estavaNoFim) scrollBottom();
         } catch { /* ignore */ } finally {
             if (!silent) setCarregando(false);
         }
