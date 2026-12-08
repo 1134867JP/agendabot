@@ -430,6 +430,17 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
     const [carregando,     setCarregando]     = useState(false);
     const [assumindo,      setAssumindo]      = useState(false);
     const [showChat,       setShowChat]       = useState(false);
+    // No celular, a lista rola como as outras telas (a página inteira). Só a
+    // conversa aberta, e as duas colunas no computador, usam a tela fixa com
+    // rolagem interna, para o campo de mensagem ficar sempre embaixo.
+    const [duasColunas, setDuasColunas] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
+    useEffect(() => {
+        const mq = window.matchMedia('(min-width: 768px)');
+        const atualizar = () => setDuasColunas(mq.matches);
+        mq.addEventListener('change', atualizar);
+        return () => mq.removeEventListener('change', atualizar);
+    }, []);
+    const telaFixa = duasColunas || showChat;
     const [showModalNova,  setShowModalNova]  = useState(false);
     const [showRenomear,   setShowRenomear]   = useState(false);
     const [sincronizando,  setSincronizando]  = useState(false);
@@ -709,11 +720,11 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
         : 0;
 
     return (
-        <AppLayout title="" fullHeight>
+        <AppLayout title="" fullHeight={telaFixa}>
             <Head title="Conversas WhatsApp" />
 
             <div
-                className="flex flex-1 min-h-0 overflow-hidden rounded-xl mx-3 mb-3 md:mx-4 md:mb-4"
+                className={telaFixa ? 'flex flex-1 min-h-0 overflow-hidden rounded-xl mx-3 mb-3 md:mx-4 md:mb-4' : 'flex overflow-hidden rounded-xl'}
                 style={{ border: '1px solid var(--border)', background: 'var(--bg-surface)' }}
             >
                 {/* ── Painel esquerdo — lista de conversas ────────────────── */}
@@ -898,9 +909,9 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                     </div>
 
                     {/* Lista */}
-                    <div className="scrollbar-stable flex-1 overflow-y-auto overscroll-contain">
+                    <div className={telaFixa ? 'scrollbar-stable flex-1 overflow-y-auto overscroll-contain' : 'flex-1'}>
                         {conversas.data.length === 0 ? (
-                            <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+                            <div className="flex h-full min-h-[40vh] flex-col items-center justify-center gap-2 px-6 text-center">
                                 <svg width={32} height={32} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-3)' }}>
                                     <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                                 </svg>
