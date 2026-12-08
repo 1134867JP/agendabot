@@ -59,14 +59,21 @@ class MetaCloudController extends Controller
                 return $this->falha('Não conseguimos validar a autorização da Meta. Tente conectar de novo.', $troca->json('error.message'));
             }
 
+            // O waba_id e o phone_number_id vêm do navegador: só aceita se o token
+            // recém-emitido enxerga esse número dentro dessa conta do WhatsApp Business.
+            $numeros = Http::withToken($token)->acceptJson()->timeout(20)
+                ->get("{$base}/{$dados['waba_id']}/phone_numbers", ['fields' => 'id,display_phone_number']);
+            $numero = collect($numeros->successful() ? (array) $numeros->json('data', []) : [])
+                ->first(fn ($n) => (string) data_get($n, 'id') === $dados['phone_number_id']);
+            if (! $numero) {
+                return $this->falha('Não encontramos esse número na sua conta do WhatsApp Business. Tente conectar de novo.', $numeros->json('error.message'));
+            }
+
             $inscricao = Http::withToken($token)->acceptJson()->timeout(20)
                 ->post("{$base}/{$dados['waba_id']}/subscribed_apps");
             if (! $inscricao->successful()) {
                 return $this->falha('Não conseguimos ativar o recebimento de mensagens na sua conta do WhatsApp Business.', $inscricao->json('error.message'));
             }
-
-            $numero = Http::withToken($token)->acceptJson()->timeout(20)
-                ->get("{$base}/{$dados['phone_number_id']}", ['fields' => 'display_phone_number']);
         } catch (Throwable $e) {
             return $this->falha('Não foi possível falar com a Meta agora. Tente novamente em instantes.', $e->getMessage());
         }
@@ -76,7 +83,7 @@ class MetaCloudController extends Controller
             'meta_waba_id' => $dados['waba_id'],
             'meta_phone_number_id' => $dados['phone_number_id'],
             'meta_access_token' => $token,
-            'meta_display_phone' => $numero->successful() ? $numero->json('display_phone_number') : null,
+            'meta_display_phone' => data_get($numero, 'display_phone_number'),
             'whatsapp_provider' => WhatsAppManager::META_CLOUD,
             'whatsapp_conectado' => true,
         ])->save();

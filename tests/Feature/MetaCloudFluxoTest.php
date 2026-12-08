@@ -315,7 +315,10 @@ class MetaCloudFluxoTest extends TestCase
         Http::fake([
             'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOK-NOVO']),
             'graph.facebook.com/*/77777/subscribed_apps' => Http::response(['success' => true]),
-            'graph.facebook.com/*/88888*' => Http::response(['display_phone_number' => '+55 51 99999-0000']),
+            'graph.facebook.com/*/77777/phone_numbers*' => Http::response(['data' => [
+                ['id' => '11111', 'display_phone_number' => '+55 51 98888-0000'],
+                ['id' => '88888', 'display_phone_number' => '+55 51 99999-0000'],
+            ]]),
         ]);
         $tenant = $this->criarTenant('meta-novo', null, 'evolution');
         $admin = $this->usuario($tenant, 'admin');
@@ -332,6 +335,24 @@ class MetaCloudFluxoTest extends TestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'oauth/access_token')
             && $r['client_id'] === '999' && $r['client_secret'] === self::SEGREDO && $r['code'] === 'CODE1');
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/77777/subscribed_apps') && $r->hasHeader('Authorization', 'Bearer TOK-NOVO'));
+    }
+
+    public function test_embedded_signup_recusa_numero_que_nao_e_da_conta_autorizada(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::response(['access_token' => 'TOK-NOVO']),
+            'graph.facebook.com/*/77777/phone_numbers*' => Http::response(['data' => [['id' => '11111']]]),
+            'graph.facebook.com/*' => Http::response(['success' => true]),
+        ]);
+        $tenant = $this->criarTenant('meta-novo', null, 'evolution');
+
+        $this->actingAs($this->usuario($tenant, 'admin'))->withSession(['tenant_id' => $tenant->id])
+            ->postJson(route('tenant.whatsapp.meta.conectar'), ['code' => 'C', 'waba_id' => '77777', 'phone_number_id' => '88888'])
+            ->assertStatus(422)->assertJson(['ok' => false]);
+
+        $this->assertSame('evolution', $tenant->fresh()->whatsapp_provider);
+        $this->assertNull($tenant->fresh()->meta_phone_number_id);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'subscribed_apps'));
     }
 
     public function test_embedded_signup_com_falha_na_troca_nao_muda_o_provedor(): void
