@@ -44,7 +44,7 @@ export default function ToastNovaMensagem({ visivel, onFechar }: Props) {
                     style={{ color: 'var(--accent)' }}
                     onClick={onFechar}
                 >
-                    Ver conversas →
+                    Ver conversas
                 </Link>
             </div>
 

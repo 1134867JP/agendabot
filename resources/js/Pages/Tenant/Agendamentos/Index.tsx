@@ -66,7 +66,7 @@ function duracaoMin(a: string, b: string) {
 }
 
 const RECURSO_CORES = [
-    "#2dd4bf",
+    "#5cc98f",
     "#818cf8",
     "#f59e0b",
     "#f472b6",
@@ -350,7 +350,7 @@ function EditarReservaModal({
                     <h3
                         id="modal-editar-reserva"
                         style={{
-                            fontFamily: "Instrument Serif, Georgia, serif",
+                            fontFamily: "var(--font-titulo)", fontStretch: "112%",
                         }}
                         className="text-xl font-semibold text-primary"
                     >
@@ -676,7 +676,7 @@ function NovaReservaModal({
                     <h3
                         id="modal-nova-reserva"
                         style={{
-                            fontFamily: "Instrument Serif, Georgia, serif",
+                            fontFamily: "var(--font-titulo)", fontStretch: "112%",
                         }}
                         className="text-xl font-semibold text-primary"
                     >
@@ -1163,7 +1163,7 @@ export default function AgendamentosIndex({
 
                                 <div className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3">
                                     <div className="flex h-11 w-12 flex-col items-center justify-center rounded-xl" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--border)" }}>
-                                        <span className="text-[10px] font-semibold uppercase" style={{ color: "var(--text-3)" }}>{fmtDataCurta(inicio).split(" ")[1]}</span>
+                                        <span className="text-xs font-semibold" style={{ color: "var(--text-3)" }}>{fmtDataCurta(inicio).split(" ")[1]}</span>
                                         <span className="text-base font-semibold leading-none text-primary">{fmtDataCurta(inicio).split(" ")[0]}</span>
                                     </div>
                                     <div className="min-w-0">
@@ -1228,7 +1228,7 @@ export default function AgendamentosIndex({
                                 ].map((h) => (
                                     <th
                                         key={h}
-                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${h === "Ações" ? "text-right" : "text-left"}`}
+                                        className={`px-4 py-3 text-xs font-semibold ${h === "Ações" ? "text-right" : "text-left"}`}
                                         style={{ color: "var(--text-3)" }}
                                     >
                                         {h}

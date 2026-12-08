@@ -433,7 +433,7 @@ function WeekGrid({
                             style={{ borderLeft: '1px solid var(--border)' }}
                         >
                             <p
-                                className="text-[10px] font-semibold uppercase tracking-wide"
+                                className="text-xs font-semibold"
                                 style={{ color: isHoje ? 'var(--jade)' : 'var(--text-3)' }}
                             >
                                 {d.toLocaleDateString('pt-BR', { weekday: 'short' })}
@@ -769,7 +769,7 @@ function DetalheModal({
                 <div className="p-6">
                     <div className="mb-4 flex items-start justify-between">
                         <div>
-                            <h3 className="text-xl font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                            <h3 className="text-xl font-semibold text-primary font-titulo">
                                 {editando ? 'Editar agendamento' : detalhe.title}
                             </h3>
                             {!editando && (
@@ -1378,7 +1378,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         type="button"
                         onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
                         className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-(--accent-contrast) shadow-lg transition-transform active:scale-95 print:hidden"
-                        style={{ background: 'var(--accent)', boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent)' }}
+                        style={{ background: 'var(--accent)', boxShadow: '0 6px 16px -6px rgba(0, 0, 0, 0.45)' }}
                     >
                         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
                             <path d="M12 5v14M5 12h14" />
@@ -1628,7 +1628,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         <div className="mb-4 flex items-start justify-between">
                             <div>
                                 <p className="label mb-1">Horário bloqueado</p>
-                                <h3 className="text-xl font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                                <h3 className="text-xl font-semibold text-primary font-titulo">
                                     {detalheBloqueio.title}
                                 </h3>
                             </div>
@@ -1658,7 +1658,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                             <div className="mb-4 flex items-start justify-between">
                                 <div>
                                     <p className="label mb-1">Indisponibilidade</p>
-                                    <h3 className="text-xl font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>Bloquear horário</h3>
+                                    <h3 className="text-xl font-semibold text-primary font-titulo">Bloquear horário</h3>
                                 </div>
                                 <button type="button" onClick={() => setModalBloqueio(null)} aria-label="Fechar bloqueio de horário" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-3)' }}>
                                     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12" /></svg>
@@ -1712,8 +1712,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         <div className="p-6">
                             <div className="mb-1 flex items-start justify-between">
                                 <h3
-                                    className="text-xl font-semibold text-primary"
-                                    style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}
+                                    className="text-xl font-semibold text-primary font-titulo"
                                 >
                                     {usaRecursos ? 'Nova reserva' : 'Novo agendamento'}
                                 </h3>

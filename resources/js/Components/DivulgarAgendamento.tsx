@@ -36,24 +36,22 @@ export default function DivulgarAgendamento({ url, nomeNegocio }: Props) {
     };
 
     return (
-        <section className="card p-4 sm:p-5" aria-labelledby="divulgar-titulo">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                    <p id="divulgar-titulo" className="text-sm font-semibold text-primary">Divulgue seu link de agendamento</p>
-                    <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                        Coloque na bio do Instagram, no Google e no Status. Quem clicar marca sozinho, e o lembrete sai pelo WhatsApp.
-                    </p>
-                    <p className="mt-2 truncate font-mono text-xs" style={{ color: 'var(--text-2)' }}>{url}</p>
-                </div>
-            </div>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <button type="button" onClick={compartilhar} className="btn-primary min-h-11 justify-center" style={{ background: '#25D366' }}>
+        <section aria-labelledby="divulgar-titulo">
+            <h2 id="divulgar-titulo" className="font-titulo text-lg text-primary">Seu link de agendamento</h2>
+            <p className="mt-0.5 text-[13px] leading-relaxed" style={{ color: 'var(--text-3)' }}>
+                Coloque na bio do Instagram, no Google e no Status. Quem abre o link marca sozinho, e o lembrete sai pelo WhatsApp.
+            </p>
+            <p className="mt-3 truncate rounded-lg px-3 py-2.5 text-[13px]" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-1)' }}>
+                {url.replace(/^https?:\/\//, '')}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <button type="button" onClick={compartilhar} className="btn-primary min-h-11 px-5">
                     Enviar pelo WhatsApp
                 </button>
-                <button type="button" onClick={() => copiar(url, 'link')} className="btn-secondary min-h-11 justify-center">
+                <button type="button" onClick={() => copiar(url, 'link')} className="text-sm font-medium underline-offset-4 hover:underline" style={{ color: 'var(--accent)' }}>
                     {copiado === 'link' ? 'Link copiado' : 'Copiar link'}
                 </button>
-                <button type="button" onClick={() => copiar(mensagem, 'mensagem')} className="btn-secondary min-h-11 justify-center">
+                <button type="button" onClick={() => copiar(mensagem, 'mensagem')} className="text-sm font-medium underline-offset-4 hover:underline" style={{ color: 'var(--accent)' }}>
                     {copiado === 'mensagem' ? 'Mensagem copiada' : 'Copiar mensagem pronta'}
                 </button>
             </div>

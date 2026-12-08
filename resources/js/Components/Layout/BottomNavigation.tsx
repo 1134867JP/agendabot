@@ -125,7 +125,7 @@ export default function BottomNavigation({ conversasNaoLidas = 0 }: { conversasN
                                                     <span
                                                         aria-hidden
                                                         className="absolute -right-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold leading-none text-white"
-                                                        style={{ background: '#00a884', boxShadow: '0 0 0 2px var(--bg-surface)' }}
+                                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)', boxShadow: '0 0 0 2px var(--bg-surface)' }}
                                                     >
                                                         {badge > 99 ? '99+' : badge}
                                                     </span>

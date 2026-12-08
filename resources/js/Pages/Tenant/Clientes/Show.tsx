@@ -264,7 +264,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
                 <div className="flex items-center gap-4">
                     <Avatar nome={cliente.nome} size={52} />
                     <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-lg font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h2 className="truncate text-lg font-semibold text-primary font-titulo">
                             {cliente.nome}
                         </h2>
                         <p className="mt-0.5 text-sm" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
@@ -323,7 +323,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
             {/* Agendamentos */}
             {modoAgendamento && <div className="card mb-4 overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>
+                    <h3 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Agendamentos
                     </h3>
                     <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}>
@@ -364,7 +364,7 @@ export default function ClienteShow({ cliente, agendamentos, conversas }: Props)
             {/* Conversas */}
             <div className="card overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>
+                    <h3 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Conversas
                     </h3>
                     <span className="rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}>

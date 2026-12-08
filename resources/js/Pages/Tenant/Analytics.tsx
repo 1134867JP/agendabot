@@ -60,7 +60,7 @@ function StatCard({
 
     return (
         <div className="card p-5">
-            <p className="text-xs font-medium uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
+            <p className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>{label}</p>
             <p className="mt-2 text-3xl font-bold text-primary">{value}</p>
             {sub && <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>{sub}</p>}
             {hasChange && (

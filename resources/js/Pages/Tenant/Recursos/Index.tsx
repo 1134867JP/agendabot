@@ -66,7 +66,7 @@ function HorariosEditor({ recurso, onClose }: { recurso: Recurso; onClose: () =>
         <div className="px-4 pb-5 pt-4 sm:px-6" style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>
+                    <h4 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Horários de funcionamento
                     </h4>
                     <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>

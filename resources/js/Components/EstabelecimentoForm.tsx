@@ -11,7 +11,7 @@ interface Props {
  * Dashboard (usuário com 0 tenants) e na rota dedicada de novo estabelecimento.
  * Sempre posta para `tenants.store`.
  */
-export default function EstabelecimentoForm({ submitLabel = 'Criar estabelecimento →' }: Props) {
+export default function EstabelecimentoForm({ submitLabel = 'Criar estabelecimento' }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         nome:                       '',
         tipo_servico:               'barbeiro' as TipoServico,
