@@ -10,6 +10,7 @@ use App\Services\ConfirmacaoPresencaService;
 use App\Services\ConversaSyncService;
 use App\Services\ListaEsperaService;
 use App\Services\PreferenciaMensagensService;
+use App\Services\WhatsApp\EvolutionProvider;
 use App\Services\WhatsAppSyncState;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,6 +26,7 @@ class WebhookController extends Controller
         PreferenciaMensagensService $preferencias,
         ConfirmacaoPresencaService $confirmacoes,
         ListaEsperaService $listaEspera,
+        EvolutionProvider $provider,
     ): Response {
         $tenant = Tenant::where('slug', $tenantSlug)
             ->where('ativo', true)
@@ -89,72 +91,27 @@ class WebhookController extends Controller
             return response('ok');
         }
 
-        // Evolution API v2: MESSAGES_UPSERT pode vir como objeto ou array em data
-        $msgData = data_get($data, 'data');
-        if (is_array($msgData) && isset($msgData[0])) {
-            $msgData = $msgData[0]; // v2 às vezes envolve em array
-        }
-
-        // Em mensagens de grupo, a Evolution também informa participantAlt com o
-        // telefone de quem escreveu. O participante nunca deve ser tratado como
-        // uma conversa privada: descarte o evento pelo JID do chat primeiro.
-        $remoteJid = (string) data_get($msgData, 'key.remoteJid', '');
-        if (str_contains($remoteJid, '@g.us')) {
-            Log::info('WEBHOOK_GROUP_MESSAGE_IGNORED', ['tenant_id' => $tenant->id]);
-
+        // Este endpoint é o webhook da Evolution: o parsing é do EvolutionProvider.
+        $recebida = $provider->normalizarWebhook($data);
+        if (! $recebida) {
             return response('ok');
         }
 
-        // WhatsApp pode entregar identificadores @lid. Usa o número alternativo real
-        // quando disponível e ignora grupos, newsletters e identificadores sem telefone.
-        $telefone = $sync->resolverTelefoneMensagem($msgData);
-        if (! $telefone) {
-            return response('ok');
-        }
-
-        $messageType = data_get($msgData, 'messageType');
-
-        // Mapear tipo Evolution → tipo interno
-        $tipoMidia = match ($messageType) {
-            'imageMessage' => 'imagem',
-            'audioMessage' => 'audio',
-            'videoMessage' => 'video',
-            'documentMessage' => 'documento',
-            'stickerMessage' => 'sticker',
-            default => null,
-        };
-
-        // Conteúdo: texto real para textos, texto sintético para o Claude reagir a mídias
-        $conteudoClaude = match (true) {
-            $messageType === 'conversation' => data_get($msgData, 'message.conversation'),
-            $messageType === 'extendedTextMessage' => data_get($msgData, 'message.extendedTextMessage.text'),
-            $tipoMidia === 'imagem' => data_get($msgData, 'message.imageMessage.caption') ?: '[imagem]',
-            $tipoMidia === 'audio' => '[áudio]',
-            $tipoMidia === 'video' => data_get($msgData, 'message.videoMessage.caption') ?: '[vídeo]',
-            $tipoMidia === 'documento' => data_get($msgData, 'message.documentMessage.fileName') ?: '[documento]',
-            $tipoMidia === 'sticker' => '[figurinha]',
-            default => null,
-        };
-
-        if (! $conteudoClaude) {
-            Log::info('WEBHOOK_SKIP', ['tipo' => $messageType]);
-
-            return response('ok');
-        }
-
-        $evolutionMessageId = data_get($msgData, 'key.id');
-        $pushName = data_get($msgData, 'pushName') ?: null;
-        $tipoInterno = $tipoMidia ?? 'texto';
+        $telefone = $recebida->telefone;
+        $conteudoClaude = $recebida->texto;
+        $evolutionMessageId = $recebida->idExterno;
+        $pushName = $recebida->pushName;
+        $tipoInterno = $recebida->tipo;
 
         // fromMe é o eco do que o sistema enviou ou alguém da equipe respondendo
         // pelo WhatsApp do celular. No segundo caso o bot pausa nessa conversa.
-        if (data_get($msgData, 'key.fromMe')) {
+        if ($recebida->fromMe) {
             $sync->registrarMensagemDoCelular($tenant, $telefone, $conteudoClaude, $evolutionMessageId, $tipoInterno);
 
             return response('ok');
         }
 
-        Log::info('WEBHOOK_MESSAGE_ACCEPTED', ['tenant_id' => $tenant->id, 'message_id' => $evolutionMessageId, 'tipo' => $messageType, 'conteudo_length' => mb_strlen($conteudoClaude)]);
+        Log::info('WEBHOOK_MESSAGE_ACCEPTED', ['tenant_id' => $tenant->id, 'message_id' => $evolutionMessageId, 'tipo' => $tipoInterno, 'conteudo_length' => mb_strlen($conteudoClaude)]);
 
         // Persistir a mensagem imediatamente (Cliente/Conversa/Mensagem com dedup por
         // evolution_message_id). Assim o job consegue detectar, na hora de processar,

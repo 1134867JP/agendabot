@@ -9,6 +9,7 @@ use App\Models\OperationalEvent;
 use App\Models\OutboundMessage;
 use App\Services\EvolutionApiService;
 use App\Services\OutboundMessageService;
+use App\Services\WhatsApp\WhatsAppManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,9 +39,14 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
         return (string) $this->outboundMessageId;
     }
 
-    public function handle(EvolutionApiService $evolution, ?OutboundMessageService $outboundMessages = null): void
+    /**
+     * O parâmetro $evolution é mantido por compatibilidade de assinatura; o envio
+     * passa pelo provedor do tenant (o EvolutionProvider usa a mesma instância do container).
+     */
+    public function handle(EvolutionApiService $evolution, ?OutboundMessageService $outboundMessages = null, ?WhatsAppManager $whatsapp = null): void
     {
         $outboundMessages ??= app(OutboundMessageService::class);
+        $whatsapp ??= app(WhatsAppManager::class);
 
         $outbound = DB::transaction(function () use ($outboundMessages): ?OutboundMessage {
             $message = OutboundMessage::query()
@@ -90,18 +96,17 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        try {
-            $sent = $evolution->enviarMensagem(
-                $outbound->tenant->evolution_instance,
-                $outbound->telefone,
-                $outbound->conteudo,
-            );
+        $provider = null;
 
-            if (! $sent) {
-                throw new RuntimeException('A Evolution API não confirmou o envio da mensagem.');
+        try {
+            $provider = $whatsapp->paraTenant($outbound->tenant);
+            $resultado = $provider->enviarTexto($outbound->tenant, $outbound->telefone, $outbound->conteudo);
+
+            if (! $resultado->sucesso) {
+                throw new RuntimeException($resultado->erro ?? 'O provedor de WhatsApp não confirmou o envio da mensagem.');
             }
 
-            $providerMessageId = is_string($sent) ? $sent : null;
+            $providerMessageId = $resultado->idExterno;
 
             DB::transaction(function () use ($outbound, $providerMessageId): void {
                 $message = OutboundMessage::query()->lockForUpdate()->find($outbound->id);
@@ -134,7 +139,7 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
             });
 
             OperationalEvent::record($outbound->tenant_id, 'outbound_message_sent', [
-                'provider' => 'evolution',
+                'provider' => $provider->nome(),
                 'metadata' => [
                     'purpose' => $outbound->purpose,
                     'outbound_message_id' => $outbound->id,
@@ -149,7 +154,7 @@ class SendOutboundMessageJob implements ShouldBeUnique, ShouldQueue
             ]);
 
             OperationalEvent::record($outbound->tenant_id, 'integration_failure', [
-                'provider' => 'evolution',
+                'provider' => $provider?->nome() ?? ($outbound->tenant->whatsapp_provider ?: 'evolution'),
                 'metadata' => [
                     'message' => $e->getMessage(),
                     'operation' => 'send_message',

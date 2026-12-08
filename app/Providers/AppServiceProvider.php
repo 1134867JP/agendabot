@@ -10,6 +10,7 @@ use App\Services\AI\AiOrchestrator;
 use App\Services\AI\Providers\ClaudeProvider;
 use App\Services\ClaudeAgentService;
 use App\Services\EvolutionApiService;
+use App\Services\WhatsApp\WhatsAppManager;
 use App\Support\RuntimeHealth;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ClaudeAgentService::class);
         $this->app->singleton(AgendouService::class);
         $this->app->singleton(EvolutionApiService::class);
+        $this->app->singleton(WhatsAppManager::class);
         $this->app->singleton(AgendamentoService::class);
     }
 
