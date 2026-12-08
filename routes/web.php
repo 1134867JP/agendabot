@@ -16,12 +16,17 @@ use App\Http\Controllers\Tenant\OpcaoExtraController;
 use App\Http\Controllers\Tenant\ProfissionalController;
 use App\Http\Controllers\Tenant\ServicoController;
 use App\Http\Controllers\TenantController;
+use App\Support\SegmentosLanding;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // Site público
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/precos', [LandingController::class, 'precos'])->name('precos');
+Route::get('/para/{segmento}', [LandingController::class, 'segmento'])
+    ->whereIn('segmento', SegmentosLanding::slugs())
+    ->name('landing.segmento');
+Route::get('/sitemap.xml', [LandingController::class, 'sitemap'])->name('sitemap');
 Route::get('/termos', fn () => Inertia::render('Legal', [
     'kind' => 'terms',
     'legal' => config('legal'),
@@ -163,6 +168,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // WhatsApp
         Route::get('whatsapp', [Tenant\WhatsAppController::class, 'index'])->name('whatsapp');
         Route::get('whatsapp/qrcode', [Tenant\WhatsAppController::class, 'qrcode'])->middleware('tenant.admin')->name('whatsapp.qrcode');
+        Route::post('whatsapp/codigo', [Tenant\WhatsAppController::class, 'codigo'])->middleware(['tenant.admin', 'throttle:6,1'])->name('whatsapp.codigo');
         Route::get('whatsapp/status', [Tenant\WhatsAppController::class, 'status'])->name('whatsapp.status');
         Route::get('whatsapp/backups/{arquivo}', [Tenant\WhatsAppController::class, 'baixarBackup'])
             ->where('arquivo', 'whatsapp-[0-9]{8}-[0-9]{6}\\.json(?:\\.enc)?')

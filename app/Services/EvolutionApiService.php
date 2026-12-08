@@ -121,6 +121,40 @@ class EvolutionApiService
         return null;
     }
 
+    /**
+     * Código de 8 caracteres para conectar sem QR: no celular, em Aparelhos
+     * conectados > Conectar com número de telefone. Resolve o caso mais comum
+     * do dono que abre o painel no mesmo celular do WhatsApp e não tem como
+     * escanear a própria tela.
+     */
+    public function obterCodigoPareamento(string $instance, string $numero): ?string
+    {
+        for ($tentativa = 0; $tentativa < 3; $tentativa++) {
+            $response = $this->http()
+                ->get("{$this->baseUrl}/instance/connect/{$instance}", ['number' => $numero]);
+
+            if (! $response->successful()) {
+                throw EvolutionApiException::requisicaoFalhou('gerar código de conexão', $response->status());
+            }
+
+            $codigo = data_get($response->json(), 'pairingCode')
+                ?? data_get($response->json(), 'qrcode.pairingCode');
+            $codigo = is_string($codigo) ? strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $codigo)) : '';
+
+            if ($codigo !== '') {
+                return strlen($codigo) === 8
+                    ? substr($codigo, 0, 4).'-'.substr($codigo, 4)
+                    : $codigo;
+            }
+
+            if ($tentativa < 2) {
+                usleep(350_000);
+            }
+        }
+
+        return null;
+    }
+
     public function statusInstancia(string $instance): string
     {
         return $this->listarStatusInstancias()[$instance] ?? 'desconhecido';

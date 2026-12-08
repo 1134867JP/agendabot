@@ -24,6 +24,10 @@ class Step3Request extends FormRequest
             'hora_abertura' => ['required', 'date_format:H:i'],
             'hora_fechamento' => ['required', 'date_format:H:i'],
             'perfil_regras' => ['required', Rule::in(['flexivel', 'equilibrado', 'protegido'])],
+            'servicos_extras' => ['nullable', 'array', 'max:8'],
+            'servicos_extras.*.nome' => ['required', 'string', 'min:2', 'max:100'],
+            'servicos_extras.*.duracao_minutos' => ['required', 'integer', Rule::in([15, 30, 45, 50, 60, 90, 120])],
+            'servicos_extras.*.valor' => ['required', 'numeric', 'min:0', 'max:99999.99'],
         ];
     }
 

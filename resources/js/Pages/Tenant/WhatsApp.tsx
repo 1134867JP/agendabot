@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import ConfiguracoesLayout from '@/Layouts/ConfiguracoesLayout';
 import MetaCloudCard, { MetaInfo } from '@/Components/MetaCloudCard';
 import { PageProps, Tenant } from '@/types';
+import { formatarTelefone } from '@/lib/telefone';
 
 interface BackupInfo {
     arquivo: string;
@@ -28,6 +29,14 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
     const [erro, setErro] = useState('');
     const [sucesso, setSucesso] = useState('');
     const [ultimoBackup, setUltimoBackup] = useState<BackupInfo | null>(ultimo_backup);
+    // Conexão sem QR (código de 8 letras digitado no próprio celular).
+    const [pedirNumero, setPedirNumero] = useState(false);
+    const [numero, setNumero] = useState(formatarTelefone(tenant.telefone_whatsapp ?? ''));
+    const [codigo, setCodigo] = useState<string | null>(null);
+    const [erroCodigo, setErroCodigo] = useState('');
+    const [gerandoCodigo, setGerandoCodigo] = useState(false);
+    const [codigoCopiado, setCodigoCopiado] = useState(false);
+    const noCelular = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px), (pointer: coarse)').matches;
     const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const expiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -48,6 +57,8 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
             if (json.status === 'open') {
                 setConectado(true);
                 setQrcode(null);
+                setCodigo(null);
+                setPedirNumero(false);
             } else {
                 setConectado(false);
             }
@@ -59,11 +70,11 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
     // Polling com backoff: rápido (3s) enquanto o QR está aberto aguardando a
     // leitura; lento (30s) no restante do tempo, apenas para detectar desconexão.
     useEffect(() => {
-        const intervalo = qrcode ? 3000 : 30000;
+        const intervalo = qrcode || codigo ? 3000 : 30000;
         pollingRef.current = setInterval(verificarStatus, intervalo);
         return () => stopPolling();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [qrcode]);
+    }, [qrcode, codigo]);
 
     // Marca o QR como expirado após o TTL para oferecer regeneração.
     useEffect(() => {
@@ -142,6 +153,58 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
         }
     };
 
+    const gerarCodigo = async () => {
+        setErroCodigo('');
+        setCodigoCopiado(false);
+        setGerandoCodigo(true);
+        try {
+            const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
+            const res = await fetch(route('tenant.whatsapp.codigo'), {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf ?? '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ telefone: numero }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (json.connected) {
+                setConectado(true);
+                setPedirNumero(false);
+                setCodigo(null);
+            } else if (json.codigo) {
+                setCodigo(json.codigo);
+            } else if (res.status === 429) {
+                setErroCodigo('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
+            } else {
+                setErroCodigo(json.erro ?? 'Não foi possível gerar o código. Tente novamente em alguns instantes.');
+            }
+        } catch {
+            setErroCodigo('Erro de conexão. Verifique sua internet e tente novamente.');
+        } finally {
+            setGerandoCodigo(false);
+        }
+    };
+
+    const copiarCodigo = async () => {
+        if (!codigo) return;
+        try {
+            await navigator.clipboard.writeText(codigo.replace('-', ''));
+            setCodigoCopiado(true);
+        } catch {
+            setCodigoCopiado(false);
+        }
+    };
+
+    const fecharCodigo = () => {
+        setPedirNumero(false);
+        setCodigo(null);
+        setErroCodigo('');
+    };
+
     if (meta.ativo) {
         return (
             <ConfiguracoesLayout title="WhatsApp" subtitle="Conexão oficial com a Meta">
@@ -213,7 +276,26 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                     )}
 
                     {/* Action */}
-                    {!conectado && (
+                    {!conectado && noCelular && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setPedirNumero(true)}
+                                className="btn-primary w-full justify-center py-3 text-base"
+                                style={{ background: '#25D366', borderRadius: '0.75rem' }}
+                            >
+                                Conectar com código no celular
+                            </button>
+                            <p className="mt-2 text-xs" style={{ color: 'var(--text-3)' }}>
+                                Está neste celular? Use o código: não precisa escanear nada.
+                            </p>
+                            <button type="button" onClick={conectar} disabled={loading} className="mt-3 min-h-11 text-sm font-medium" style={{ color: 'var(--text-2)' }}>
+                                {loading ? 'Gerando QR Code…' : 'Prefiro escanear um QR Code'}
+                            </button>
+                        </>
+                    )}
+
+                    {!conectado && !noCelular && (
                         <button
                             onClick={conectar}
                             disabled={loading}
@@ -231,6 +313,12 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                             ) : (
                                 'Conectar WhatsApp'
                             )}
+                        </button>
+                    )}
+
+                    {!conectado && !noCelular && (
+                        <button type="button" onClick={() => setPedirNumero(true)} className="mt-3 min-h-11 text-sm font-medium" style={{ color: 'var(--text-2)' }}>
+                            Sem câmera à mão? Conectar com código
                         </button>
                     )}
 
@@ -287,7 +375,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                     </h3>
                     <ol className="space-y-3">
                         {[
-                            { n: '1', text: 'Clique em "Conectar WhatsApp" e escaneie o QR Code com o seu celular.' },
+                            { n: '1', text: 'Conecte o WhatsApp do estabelecimento pelo QR Code ou pelo código de 8 letras, direto no celular.' },
                             { n: '2', text: 'Seus clientes mandam mensagem no seu WhatsApp normalmente, como se fosse falar com você.' },
                             { n: '3', text: 'O assistente inteligente responde automaticamente, pergunta o serviço, a data e o horário.' },
                             { n: '4', text: 'O agendamento aparece aqui no painel em tempo real.' },
@@ -413,6 +501,68 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                         >
                             {qrExpirado ? 'Fechar' : 'Agora não'}
                         </button>
+                    </div>
+                </div>
+            )}
+            {/* Conexão por código */}
+            {pedirNumero && (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-2 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="whatsapp-codigo-title">
+                    <div className="max-h-[calc(100dvh-1rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
+                        <div className="mb-4 flex items-center justify-between">
+                            <span className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>WhatsApp</span>
+                            <button type="button" onClick={fecharCodigo} className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-3)' }} aria-label="Fechar">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                        </div>
+                        <h3 id="whatsapp-codigo-title" className="text-2xl font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                            {codigo ? 'Digite este código no WhatsApp' : 'Conectar com código'}
+                        </h3>
+
+                        {!codigo && (
+                            <form
+                                onSubmit={e => { e.preventDefault(); gerarCodigo(); }}
+                                className="mt-4 space-y-3"
+                            >
+                                <label className="block">
+                                    <span className="label mb-1">Número do WhatsApp que vai atender os clientes</span>
+                                    <input
+                                        className="input"
+                                        type="tel"
+                                        inputMode="tel"
+                                        autoComplete="tel"
+                                        placeholder="(54) 99999-9999"
+                                        value={numero}
+                                        onChange={e => setNumero(e.target.value)}
+                                    />
+                                </label>
+                                {erroCodigo && <p className="text-sm text-red-400" role="alert">{erroCodigo}</p>}
+                                <button type="submit" disabled={gerandoCodigo || numero.replace(/\D/g, '').length < 10} className="btn-primary w-full justify-center py-3" style={{ background: '#25D366', borderRadius: '0.75rem' }}>
+                                    {gerandoCodigo ? 'Gerando código…' : 'Gerar código'}
+                                </button>
+                            </form>
+                        )}
+
+                        {codigo && (
+                            <div className="mt-4 text-center">
+                                <button type="button" onClick={copiarCodigo} className="w-full rounded-2xl px-4 py-5 font-mono text-3xl font-bold tracking-[0.2em] text-primary" style={{ background: 'var(--bg-surface-2)', border: '1px solid var(--border)' }} aria-label={`Código ${codigo}. Toque para copiar`}>
+                                    {codigo}
+                                </button>
+                                <p className="mt-2 text-xs" style={{ color: 'var(--text-3)' }}>{codigoCopiado ? 'Código copiado.' : 'Toque no código para copiar.'}</p>
+                                <ol className="mt-4 space-y-2 text-left text-sm" style={{ color: 'var(--text-2)' }}>
+                                    <li>1. Abra o WhatsApp e vá em <strong className="text-primary">Aparelhos conectados</strong>.</li>
+                                    <li>2. Toque em <strong className="text-primary">Conectar um aparelho</strong>.</li>
+                                    <li>3. Escolha <strong className="text-primary">Conectar com número de telefone</strong> e digite o código.</li>
+                                </ol>
+                                <div className="mt-4 flex items-center justify-center gap-2 text-sm font-medium" role="status" aria-live="polite" style={{ color: 'var(--text-2)' }}>
+                                    <span className="h-2 w-2 animate-pulse rounded-full" style={{ background: '#25D366' }} aria-hidden="true" />
+                                    Aguardando a conexão
+                                </div>
+                                {erroCodigo && <p className="mt-2 text-sm text-red-400" role="alert">{erroCodigo}</p>}
+                                <button type="button" onClick={gerarCodigo} disabled={gerandoCodigo} className="mt-3 min-h-11 text-sm font-medium" style={{ color: 'var(--text-3)' }}>
+                                    {gerandoCodigo ? 'Gerando…' : 'O código expirou? Gerar outro'}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

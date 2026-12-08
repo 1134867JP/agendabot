@@ -82,7 +82,53 @@ class OnboardingPresetService
             'hora_abertura' => '09:00',
             'hora_fechamento' => '18:00',
             'perfil_regras' => 'equilibrado',
+            'servicos_extras' => $this->servicosSugeridos($tenant->tipo_servico),
         ];
+    }
+
+    /**
+     * Serviços comuns do ramo, já com duração e preço de referência. O dono
+     * marca os que oferece e o bot passa a agendar todos desde o primeiro dia,
+     * em vez de começar só com um serviço.
+     *
+     * @return list<array{nome: string, duracao_minutos: int, valor: float|int, marcado: bool}>
+     */
+    public function servicosSugeridos(?string $tipo): array
+    {
+        $lista = match ($tipo) {
+            'barbeiro' => [
+                ['Barba', 30, 35, true],
+                ['Corte + barba', 60, 70, true],
+                ['Sobrancelha', 15, 15, false],
+                ['Pezinho', 15, 15, false],
+            ],
+            'estetica' => [
+                ['Manicure', 45, 35, true],
+                ['Pedicure', 45, 40, true],
+                ['Design de sobrancelha', 30, 40, false],
+                ['Limpeza de pele', 60, 120, false],
+                ['Depilação', 30, 50, false],
+            ],
+            'clinica' => [
+                ['Retorno', 30, 80, true],
+                ['Avaliação fisioterapêutica', 60, 150, false],
+                ['Sessão de fisioterapia', 50, 100, false],
+                ['Pilates', 50, 80, false],
+                ['Drenagem linfática', 60, 110, false],
+            ],
+            'studio' => [
+                ['Orçamento', 30, 0, true],
+                ['Sessão longa', 120, 200, false],
+            ],
+            default => [],
+        };
+
+        return array_map(fn (array $item) => [
+            'nome' => $item[0],
+            'duracao_minutos' => $item[1],
+            'valor' => $item[2],
+            'marcado' => $item[3],
+        ], $lista);
     }
 
     private function criarProfissionalEServico(Tenant $tenant, array $dados, array $dias): void
@@ -106,6 +152,22 @@ class OnboardingPresetService
 
         $profissional->servicos()->syncWithoutDetaching([$servico->id]);
 
+        foreach ($this->extrasValidos($dados) as $extra) {
+            $adicional = $tenant->servicos()->updateOrCreate(
+                ['nome' => $extra['nome']],
+                [
+                    'valor_min' => $extra['valor'],
+                    'valor_max' => $extra['valor'],
+                    'duracao_minutos' => $extra['duracao_minutos'],
+                    'ativo' => true,
+                    'requer_profissional' => true,
+                    'requer_recurso' => false,
+                ],
+            );
+
+            $profissional->servicos()->syncWithoutDetaching([$adicional->id]);
+        }
+
         foreach ($dias as $dia) {
             $profissional->horarios()->updateOrCreate(
                 ['dia_semana' => $dia],
@@ -116,6 +178,36 @@ class OnboardingPresetService
                 ],
             );
         }
+    }
+
+    /**
+     * Extras marcados, sem repetir o serviço principal nem nomes iguais.
+     *
+     * @return list<array{nome: string, duracao_minutos: int, valor: float}>
+     */
+    private function extrasValidos(array $dados): array
+    {
+        $vistos = [mb_strtolower(trim((string) $dados['nome_servico']))];
+        $extras = [];
+
+        foreach ((array) ($dados['servicos_extras'] ?? []) as $extra) {
+            $nome = trim((string) ($extra['nome'] ?? ''));
+            $chave = mb_strtolower($nome);
+
+            // O formulário só envia os marcados; sugestões cruas trazem a marcação.
+            if (($extra['marcado'] ?? true) === false || $nome === '' || in_array($chave, $vistos, true)) {
+                continue;
+            }
+
+            $vistos[] = $chave;
+            $extras[] = [
+                'nome' => $nome,
+                'duracao_minutos' => (int) $extra['duracao_minutos'],
+                'valor' => (float) $extra['valor'],
+            ];
+        }
+
+        return $extras;
     }
 
     private function criarRecurso(Tenant $tenant, array $dados, array $dias): void

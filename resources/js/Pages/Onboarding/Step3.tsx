@@ -6,6 +6,13 @@ import { PageProps, TipoServico } from '@/types';
 type DiasAtendimento = 'segunda_sexta' | 'segunda_sabado' | 'todos';
 type PerfilRegras = 'flexivel' | 'equilibrado' | 'protegido';
 
+interface ServicoSugerido {
+    nome: string;
+    duracao_minutos: number;
+    valor: number;
+    marcado: boolean;
+}
+
 interface ConfiguracaoExpressa {
     nome_item: string;
     nome_servico: string;
@@ -15,6 +22,7 @@ interface ConfiguracaoExpressa {
     hora_abertura: string;
     hora_fechamento: string;
     perfil_regras: PerfilRegras;
+    servicos_extras: ServicoSugerido[];
 }
 
 interface Props extends PageProps {
@@ -38,15 +46,34 @@ const REGRAS: { value: PerfilRegras; label: string; desc: string }[] = [
 ];
 
 export default function OnboardingStep3({ tenant, defaults }: Props) {
-    const { data, setData, post, processing, errors } = useForm<ConfiguracaoExpressa>(defaults);
+    const { data, setData, post, processing, errors, transform } = useForm<ConfiguracaoExpressa>({
+        ...defaults,
+        servicos_extras: defaults.servicos_extras ?? [],
+    });
     const usaRecurso = tenant.tipo_servico === 'quadra';
     const itemLabel = usaRecurso ? 'Nome do espaço principal' : 'Quem fará o primeiro atendimento?';
     const itemHint = usaRecurso ? 'Ex: Quadra de futsal' : 'Você poderá adicionar toda a equipe depois.';
 
+    const extrasMarcados = data.servicos_extras.filter(servico => servico.marcado).length;
+
+    const alterarExtra = (indice: number, campos: Partial<ServicoSugerido>) => {
+        setData('servicos_extras', data.servicos_extras.map((servico, i) => (i === indice ? { ...servico, ...campos } : servico)));
+    };
+
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
+        transform(dados => ({
+            ...dados,
+            servicos_extras: usaRecurso
+                ? []
+                : dados.servicos_extras
+                    .filter(servico => servico.marcado && servico.nome.trim() !== '')
+                    .map(({ nome, duracao_minutos, valor }) => ({ nome: nome.trim(), duracao_minutos, valor })),
+        }));
         post(route('onboarding.step3.store'));
     };
+
+    const erroExtras = Object.entries(errors).find(([campo]) => campo.startsWith('servicos_extras'))?.[1];
 
     return (
         <ForceDark>
@@ -121,6 +148,64 @@ export default function OnboardingStep3({ tenant, defaults }: Props) {
                                     </div>
                                 </section>
 
+                                {!usaRecurso && data.servicos_extras.length > 0 && (
+                                    <section className="card p-4 sm:p-6">
+                                        <div className="mb-4">
+                                            <p className="text-sm font-semibold text-primary">Outros serviços que você oferece</p>
+                                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                                Marque os que fazem sentido e ajuste o preço. O assistente já agenda todos desde o primeiro dia.
+                                            </p>
+                                        </div>
+                                        <ul className="space-y-2">
+                                            {data.servicos_extras.map((servico, indice) => (
+                                                <li
+                                                    key={indice}
+                                                    className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl p-3 sm:grid-cols-[auto_minmax(0,1fr)_120px_120px]"
+                                                    style={{ background: servico.marcado ? 'var(--accent-light)' : 'var(--bg-surface-2)', border: `1px solid ${servico.marcado ? 'var(--accent)' : 'var(--border)'}` }}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        className="h-5 w-5"
+                                                        checked={servico.marcado}
+                                                        onChange={e => alterarExtra(indice, { marcado: e.target.checked })}
+                                                        aria-label={`Oferecer ${servico.nome}`}
+                                                    />
+                                                    <input
+                                                        className="input"
+                                                        value={servico.nome}
+                                                        onChange={e => alterarExtra(indice, { nome: e.target.value, marcado: true })}
+                                                        aria-label="Nome do serviço"
+                                                    />
+                                                    <select
+                                                        className="input col-start-2 sm:col-start-auto"
+                                                        value={servico.duracao_minutos}
+                                                        onChange={e => alterarExtra(indice, { duracao_minutos: Number(e.target.value), marcado: true })}
+                                                        aria-label={`Duração de ${servico.nome}`}
+                                                    >
+                                                        {[15, 30, 45, 50, 60, 90, 120].map(minutos => <option key={minutos} value={minutos}>{minutos} min</option>)}
+                                                    </select>
+                                                    <div className="relative col-start-2 sm:col-start-auto">
+                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: 'var(--text-3)' }}>R$</span>
+                                                        <input
+                                                            className="input pl-10"
+                                                            type="number"
+                                                            min={0}
+                                                            step="0.01"
+                                                            value={servico.valor}
+                                                            onChange={e => alterarExtra(indice, { valor: Number(e.target.value), marcado: true })}
+                                                            aria-label={`Valor de ${servico.nome}`}
+                                                        />
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p className="mt-3 text-xs" style={{ color: 'var(--text-3)' }}>
+                                            {extrasMarcados === 0 ? 'Nenhum marcado: você pode cadastrar outros depois.' : `${extrasMarcados} além do primeiro serviço.`}
+                                        </p>
+                                        {erroExtras && <span className="mt-1 block text-xs text-red-400">{erroExtras}</span>}
+                                    </section>
+                                )}
+
                                 <section className="card p-4 sm:p-6">
                                     <p className="mb-4 text-sm font-semibold text-primary">Quando você atende?</p>
                                     <div className="grid gap-4 sm:grid-cols-[1fr_140px_140px]">
@@ -178,7 +263,7 @@ export default function OnboardingStep3({ tenant, defaults }: Props) {
                                 <p className="text-sm font-semibold" style={{ color: 'var(--jade)' }}>O Agendabot fará por você</p>
                                 <ul className="mt-4 space-y-3 text-sm" style={{ color: 'var(--text-2)' }}>
                                     {[
-                                        'Criar o primeiro item agendável',
+                                        'Criar os serviços que você marcar',
                                         'Montar os horários da semana',
                                         'Aplicar regras recomendadas',
                                         'Escrever a saudação do assistente',
