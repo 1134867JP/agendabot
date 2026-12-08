@@ -419,7 +419,7 @@ export default function ServicosIndex({ servicos, recursos, agenda }: Props) {
                                 <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                                     <div
                                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
-                                        style={{ background: s.ativo ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }}
+                                        style={{ background: s.ativo ? 'var(--accent)' : 'var(--border-strong)' }}
                                     >
                                         {s.nome.charAt(0).toUpperCase()}
                                     </div>

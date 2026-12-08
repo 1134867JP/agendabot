@@ -361,7 +361,7 @@ export default function TenantDashboard({
                     <section className="grid gap-3 lg:grid-cols-2" aria-label="Precisa da sua atenção">
                         {pendencias.map(item => {
                             const colors = item.tone === 'danger'
-                                ? { bg: 'rgba(239,68,68,.07)', border: 'rgba(239,68,68,.2)', color: '#f87171' }
+                                ? { bg: 'rgba(239,68,68,.07)', border: 'rgba(239,68,68,.2)', color: 'var(--danger-text)' }
                                 : item.tone === 'warning'
                                 ? { bg: 'var(--amber-btn-bg)', border: 'var(--amber-btn-bdr)', color: 'var(--amber-text)' }
                                 : { bg: 'var(--bg-surface)', border: 'var(--border)', color: 'var(--accent)' };

@@ -62,9 +62,9 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_DOT: Record<string, string> = {
-    ativa:                 '#34d399',
-    aguardando_humano:     '#fbbf24',
-    em_atendimento_humano: '#a5b4fc',
+    ativa:                 'var(--tone-green)',
+    aguardando_humano:     'var(--tone-amber-fg)',
+    em_atendimento_humano: 'var(--tone-indigo-fg)',
     encerrada:             'var(--text-3)',
 };
 
@@ -121,12 +121,12 @@ function nomeDe(c: Conversa): string {
 // ─── Avatar ───────────────────────────────────────────────────────────────────
 
 const AVATAR_PALETTES = [
-    { bg: 'rgba(99,102,241,0.22)',  color: '#a5b4fc' },
-    { bg: 'rgba(0,168,132,0.20)',   color: '#34d399' },
-    { bg: 'rgba(251,191,36,0.20)',  color: '#fbbf24' },
-    { bg: 'rgba(239,68,68,0.18)',   color: '#f87171' },
-    { bg: 'rgba(168,85,247,0.20)',  color: '#c084fc' },
-    { bg: 'rgba(59,130,246,0.20)',  color: '#93c5fd' },
+    { bg: 'rgba(99,102,241,0.22)',  color: 'var(--tone-indigo-fg)' },
+    { bg: 'rgba(0,168,132,0.20)',   color: 'var(--tone-green)' },
+    { bg: 'rgba(251,191,36,0.20)',  color: 'var(--tone-amber-fg)' },
+    { bg: 'rgba(239,68,68,0.18)',   color: 'var(--danger-text)' },
+    { bg: 'rgba(168,85,247,0.20)',  color: 'var(--tone-purple-fg)' },
+    { bg: 'rgba(59,130,246,0.20)',  color: 'var(--tone-blue-fg)' },
 ];
 
 function Avatar({ name, size = 'md', placeholder = false }: { name: string; size?: 'sm' | 'md' | 'lg'; placeholder?: boolean }) {

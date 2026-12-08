@@ -199,13 +199,13 @@ function AcoesAgendamento({
                             <button type="button" onClick={() => { setAberto(false); onConcluir(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-surface-2" style={{ color: "var(--text-2)" }} role="menuitem">
                                 Marcar como concluído
                             </button>
-                            <button type="button" onClick={() => { setAberto(false); onCancelar(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-red-500/10" style={{ color: "#f87171" }} role="menuitem">
+                            <button type="button" onClick={() => { setAberto(false); onCancelar(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-red-500/10" style={{ color: "var(--danger-text)" }} role="menuitem">
                                 Cancelar agendamento
                             </button>
                         </>
                     )}
                     <div className="my-1" style={{ borderTop: "1px solid var(--border)" }} />
-                    <button type="button" onClick={() => { setAberto(false); onExcluir(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-red-500/10" style={{ color: "#f87171" }} role="menuitem">
+                    <button type="button" onClick={() => { setAberto(false); onExcluir(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-red-500/10" style={{ color: "var(--danger-text)" }} role="menuitem">
                         Excluir permanentemente
                     </button>
                 </div>,

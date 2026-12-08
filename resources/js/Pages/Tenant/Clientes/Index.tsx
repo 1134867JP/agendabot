@@ -194,7 +194,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
             )}
 
             {erroExclusao && (
-                <p className="mb-3 rounded-xl px-4 py-3 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)' }}>
+                <p className="mb-3 rounded-xl px-4 py-3 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: 'var(--danger-text)', border: '1px solid rgba(239,68,68,0.25)' }}>
                     {erroExclusao}
                 </p>
             )}

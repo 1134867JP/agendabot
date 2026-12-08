@@ -308,7 +308,7 @@ export default function RecursosIndex({ recursos }: Props) {
                                     <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                                         <div
                                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
-                                            style={{ background: r.ativo ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }}
+                                            style={{ background: r.ativo ? 'var(--accent)' : 'var(--border-strong)' }}
                                         >
                                             {r.nome.charAt(0).toUpperCase()}
                                         </div>

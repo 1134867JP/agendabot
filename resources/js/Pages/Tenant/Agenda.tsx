@@ -71,12 +71,12 @@ const TOTAL_HEIGHT = TOTAL_HOURS * PX_PER_HOUR; // 896px
 const HOURS = Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => i + HOUR_START);
 const ALL_PROFESSIONALS_ID = 0;
 const PROFESSIONAL_COLORS = [
-    { accent: '#34d399', bg: 'rgba(52,211,153,0.10)', text: '#6ee7b7' },
-    { accent: '#60a5fa', bg: 'rgba(59,130,246,0.10)', text: '#93c5fd' },
-    { accent: '#f59e0b', bg: 'rgba(245,158,11,0.10)', text: '#fbbf24' },
-    { accent: '#a78bfa', bg: 'rgba(139,92,246,0.10)', text: '#c4b5fd' },
-    { accent: '#f472b6', bg: 'rgba(236,72,153,0.10)', text: '#f9a8d4' },
-    { accent: '#22d3ee', bg: 'rgba(6,182,212,0.10)', text: '#67e8f9' },
+    { accent: 'var(--tone-green)', bg: 'rgba(52,211,153,0.10)', text: 'var(--tone-green-fg)' },
+    { accent: 'var(--tone-blue)', bg: 'rgba(59,130,246,0.10)', text: 'var(--tone-blue-fg)' },
+    { accent: 'var(--tone-amber)', bg: 'rgba(245,158,11,0.10)', text: 'var(--tone-amber-fg)' },
+    { accent: 'var(--tone-violet)', bg: 'rgba(139,92,246,0.10)', text: 'var(--tone-violet-fg)' },
+    { accent: 'var(--tone-pink)', bg: 'rgba(236,72,153,0.10)', text: 'var(--tone-pink-fg)' },
+    { accent: 'var(--tone-cyan)', bg: 'rgba(6,182,212,0.10)', text: 'var(--tone-cyan-fg)' },
 ];
 
 const MONTHS = [
@@ -167,13 +167,13 @@ function descricaoServico(servico: ServicoAgenda, profissionalId?: number) {
 // ─── Color ───────────────────────────────────────────────────────────────────
 
 function slotColor(a: AgendamentoCalendario): { accent: string; bg: string; text: string } {
-    if (a.tipo === 'bloqueio')   return { accent: '#94a3b8', bg: 'rgba(100,116,139,0.16)', text: '#cbd5e1' };
-    if (a.tipo === 'intervalo')  return { accent: '#d9a55b', bg: 'rgba(217,165,91,0.10)',  text: '#e9c48c' };
-    if (a.status === 'cancelado') return { accent: '#f87171', bg: 'rgba(239,68,68,0.07)',   text: '#f87171' };
-    if (a.status === 'concluido') return { accent: '#6b7280', bg: 'rgba(107,114,128,0.07)', text: 'rgba(232,230,225,0.4)' };
+    if (a.tipo === 'bloqueio')   return { accent: 'var(--tone-slate)', bg: 'rgba(100,116,139,0.16)', text: 'var(--tone-slate-fg)' };
+    if (a.tipo === 'intervalo')  return { accent: 'var(--tone-sand)', bg: 'rgba(217,165,91,0.10)',  text: 'var(--tone-sand-fg)' };
+    if (a.status === 'cancelado') return { accent: 'var(--danger-text)', bg: 'rgba(239,68,68,0.07)',   text: 'var(--danger-text)' };
+    if (a.status === 'concluido') return { accent: '#6b7280', bg: 'rgba(107,114,128,0.07)', text: 'var(--text-3)' };
     if (a.profissional_id)        return professionalColor(a.profissional_id);
-    if (a.origem === 'manual')    return { accent: '#60a5fa', bg: 'rgba(59,130,246,0.08)',  text: '#93c5fd' };
-    return                               { accent: '#34d399', bg: 'rgba(52,211,153,0.08)',  text: '#6ee7b7' };
+    if (a.origem === 'manual')    return { accent: 'var(--tone-blue)', bg: 'rgba(59,130,246,0.08)',  text: 'var(--tone-blue-fg)' };
+    return                               { accent: 'var(--tone-green)', bg: 'rgba(52,211,153,0.08)',  text: 'var(--tone-green-fg)' };
 }
 
 // ─── Mini Calendar ────────────────────────────────────────────────────────────
@@ -816,7 +816,7 @@ function DetalheModal({
                                     aria-invalid={!telefoneValido}
                                 />
                                 {!telefoneValido && (
-                                    <p className="mt-1 text-xs" style={{ color: '#f87171' }}>
+                                    <p className="mt-1 text-xs" style={{ color: 'var(--danger-text)' }}>
                                         Informe o telefone com DDD, por exemplo: 54999999999.
                                     </p>
                                 )}
@@ -1466,10 +1466,10 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         {(tipoEntidade === 'profissional'
                             ? entidades.map(e => ({ accent: e.cor, label: e.nome }))
                             : [
-                                { accent: '#34d399', label: 'WhatsApp' },
-                                { accent: '#60a5fa', label: 'Manual' },
+                                { accent: 'var(--tone-green)', label: 'WhatsApp' },
+                                { accent: 'var(--tone-blue)', label: 'Manual' },
                                 { accent: '#6b7280', label: 'Concluído' },
-                                { accent: '#f87171', label: 'Cancelado' },
+                                { accent: 'var(--danger-text)', label: 'Cancelado' },
                             ]
                         ).map(l => (
                             <div key={l.label} className="flex items-center gap-2 px-2 py-0.5">
@@ -1478,7 +1478,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                             </div>
                         ))}
                         <div className="mt-1 flex items-center gap-2 px-2 py-0.5">
-                            <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: '#94a3b8', opacity: 0.85 }} />
+                            <span className="h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: 'var(--tone-slate)', opacity: 0.85 }} />
                             <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Bloqueado</span>
                         </div>
                     </div>
@@ -1657,7 +1657,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         </div>
                         <div className="mt-5 flex gap-2">
                             <button onClick={() => setDetalheBloqueio(null)} className="btn-secondary flex-1 justify-center">Fechar</button>
-                            <button onClick={() => removerBloqueio(detalheBloqueio.id)} className="flex-1 justify-center rounded-lg px-4 py-2 text-sm font-medium" style={{ background: 'rgba(239,68,68,0.12)', color: '#f87171' }}>
+                            <button onClick={() => removerBloqueio(detalheBloqueio.id)} className="flex-1 justify-center rounded-lg px-4 py-2 text-sm font-medium" style={{ background: 'rgba(239,68,68,0.12)', color: 'var(--danger-text)' }}>
                                 Remover bloqueio
                             </button>
                         </div>
@@ -1709,7 +1709,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                     <input id="bloqueio-motivo" value={bloqueioForm.motivo} onChange={e => setBloqueioForm(form => ({ ...form, motivo: e.target.value }))} maxLength={120} className="input" placeholder="Ex.: almoço, reunião ou folga" />
                                 </div>
                             </div>
-                            {erroBloqueio && <p className="mt-3 rounded-lg px-3 py-2 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171' }}>{erroBloqueio}</p>}
+                            {erroBloqueio && <p className="mt-3 rounded-lg px-3 py-2 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: 'var(--danger-text)' }}>{erroBloqueio}</p>}
                             <div className="mt-5 flex gap-2">
                                 <button onClick={() => setModalBloqueio(null)} className="btn-secondary flex-1 justify-center">Cancelar</button>
                                 <button onClick={criarBloqueio} disabled={salvando || !bloqueioEntidadeId} className="btn-primary flex-1 justify-center">{salvando ? 'Salvando…' : 'Bloquear'}</button>
@@ -1880,7 +1880,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                         placeholder="54999999999"
                                     />
                                     {novaForm.tel && !telefoneValido && (
-                                        <p className="mt-1 text-xs" style={{ color: '#f87171' }}>
+                                        <p className="mt-1 text-xs" style={{ color: 'var(--danger-text)' }}>
                                             Informe o telefone com DDD, por exemplo: 54999999999.
                                         </p>
                                     )}
@@ -1908,7 +1908,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                             </div>
 
                             {erroReserva && (
-                                <p className="mt-3 rounded-lg px-3 py-2 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171' }}>
+                                <p className="mt-3 rounded-lg px-3 py-2 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: 'var(--danger-text)' }}>
                                     {erroReserva}
                                 </p>
                             )}
