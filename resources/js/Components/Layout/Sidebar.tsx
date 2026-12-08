@@ -225,6 +225,7 @@ export default function Sidebar({
                                         <Link
                                             key={item.routeName}
                                             href={route(item.routeName)}
+                                            prefetch
                                             onClick={onClose}
                                             className={`nav-item${active ? ' active' : ''}`}
                                         >
