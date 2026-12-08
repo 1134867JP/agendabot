@@ -25,6 +25,7 @@ final class SlugsReservados
         'logout',
         'monitor',
         'painel',
+        'para',
         'precos',
         'privacidade',
         'profile',

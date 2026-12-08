@@ -141,10 +141,10 @@ const features = [
 ];
 
 const segments = [
-    { icon: '', title: 'Barbearias e salões', desc: 'Gerencie seus barbeiros, coloristas e horários — tudo sem planilha.' },
-    { icon: '', title: 'Quadras esportivas', desc: 'Futsal, beach tennis, padel — reservas automáticas 24h por dia.' },
-    { icon: '', title: 'Clínicas e consultórios', desc: 'Dentistas, psicólogos, fisioterapeutas: confirmação automática de consultas.' },
-    { icon: '', title: 'Estéticas e spas', desc: 'Manicures, depilação, massagens — agendadas pelo WhatsApp sem te interromper.' },
+    { slug: 'barbearias', title: 'Barbearias e salões', desc: 'Gerencie seus barbeiros, coloristas e horários — tudo sem planilha.' },
+    { slug: 'quadras', title: 'Quadras esportivas', desc: 'Futsal, beach tennis, padel — reservas automáticas 24h por dia.' },
+    { slug: 'clinicas', title: 'Clínicas e consultórios', desc: 'Dentistas, psicólogos, fisioterapeutas: confirmação automática de consultas.' },
+    { slug: 'esteticas', title: 'Estéticas e spas', desc: 'Manicures, depilação, massagens — agendadas pelo WhatsApp sem te interromper.' },
 ];
 
 const steps = [
@@ -416,13 +416,13 @@ export default function Home() {
                     {/* Tabela editorial — linha por segmento */}
                     <div style={{ border: '1px solid rgba(255,255,255,0.07)', borderRadius: '16px', overflow: 'hidden' }}>
                         {segments.map((s, i) => (
-                            <div
+                            <Link
+                                href={route('landing.segmento', { segmento: s.slug })}
                                 key={s.title}
                                 className="group flex flex-col items-start gap-2 px-5 py-5 transition-colors duration-150 sm:flex-row sm:items-center sm:gap-6 sm:px-6"
                                 style={{
                                     borderTop: i > 0 ? '1px solid rgba(255,255,255,0.06)' : 'none',
                                     background: 'rgba(255,255,255,0.02)',
-                                    cursor: 'default',
                                 }}
                                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = `${JADE}07`; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.02)'; }}
@@ -450,7 +450,7 @@ export default function Home() {
                                 <p className="flex-1 text-left text-sm leading-relaxed sm:text-right" style={{ color: 'rgba(232,230,225,0.42)' }}>
                                     {s.desc}
                                 </p>
-                            </div>
+                            </Link>
                         ))}
                     </div>
 

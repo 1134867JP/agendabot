@@ -21,9 +21,15 @@ use Inertia\Response;
 
 class OnboardingController extends Controller
 {
-    public function step1(): Response
+    public function step1(Request $request): Response
     {
-        return Inertia::render('Onboarding/Step1');
+        // Quem chega de uma página de ramo (/para/clinicas) já vem com o tipo marcado.
+        $tipo = $request->query('tipo');
+        $tipoValido = is_string($tipo) && in_array($tipo, Tenant::TIPOS_SERVICO, true) && $tipo !== 'personalizado';
+
+        return Inertia::render('Onboarding/Step1', [
+            'tipoSugerido' => $tipoValido ? $tipo : null,
+        ]);
     }
 
     public function step1Store(Step1Request $request): RedirectResponse

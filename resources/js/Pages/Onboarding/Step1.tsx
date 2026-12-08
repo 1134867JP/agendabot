@@ -20,7 +20,7 @@ function formatarTelefone(valor: string): string {
     return `(${ddd}) ${local.slice(0, 5)}-${local.slice(5)}`;
 }
 
-export default function OnboardingStep1() {
+export default function OnboardingStep1({ tipoSugerido = null }: { tipoSugerido?: TipoServico | null }) {
     const [mostrarSenha, setMostrarSenha] = useState(false);
     const { data, setData, transform, post, processing, errors } = useForm({
         nome_usuario: '',
@@ -28,7 +28,7 @@ export default function OnboardingStep1() {
         senha: '',
         senha_confirmation: '',
         nome_estabelecimento: '',
-        tipo_servico: 'barbeiro' as TipoServico,
+        tipo_servico: (tipoSugerido ?? 'barbeiro') as TipoServico,
         tipo_servico_personalizado: '',
         telefone: '',
         aceite_legal: false,

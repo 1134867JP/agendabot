@@ -16,12 +16,16 @@ use App\Http\Controllers\Tenant\OpcaoExtraController;
 use App\Http\Controllers\Tenant\ProfissionalController;
 use App\Http\Controllers\Tenant\ServicoController;
 use App\Http\Controllers\TenantController;
+use App\Support\SegmentosLanding;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // Site público
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/precos', [LandingController::class, 'precos'])->name('precos');
+Route::get('/para/{segmento}', [LandingController::class, 'segmento'])
+    ->whereIn('segmento', SegmentosLanding::slugs())
+    ->name('landing.segmento');
 Route::get('/termos', fn () => Inertia::render('Legal', [
     'kind' => 'terms',
     'legal' => config('legal'),
