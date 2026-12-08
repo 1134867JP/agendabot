@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import { PageProps, TipoServico } from '@/types';
 import { buildConfigTabs } from '@/lib/configTabs';
 
@@ -13,6 +14,15 @@ export default function ConfiguracoesTabs() {
     const url     = page.url;
 
     const tabs = buildConfigTabs(tipo, isAdmin, currentTenant?.agenda);
+    const faixaRef = useRef<HTMLDivElement>(null);
+
+    // A aba atual pode estar fora da tela na faixa do celular: traz para o centro.
+    useEffect(() => {
+        const faixa = faixaRef.current;
+        const ativa = faixa?.querySelector<HTMLElement>('[data-ativa]');
+        if (!faixa || !ativa) return;
+        faixa.scrollLeft = ativa.offsetLeft - (faixa.clientWidth - ativa.offsetWidth) / 2;
+    }, [url]);
     const isActive = (path: string) => url === path || url.startsWith(path + '/');
 
     const mobileLabel = (routeName: string, label: string) => ({
@@ -26,11 +36,9 @@ export default function ConfiguracoesTabs() {
 
     return (
         <div className="mb-6 -mt-2">
-            <nav className="sm:hidden" aria-label="Configurações">
-                <div
-                    className="grid grid-cols-4 gap-px overflow-hidden rounded-xl border"
-                    style={{ background: 'var(--border)', borderColor: 'var(--border)' }}
-                >
+            {/* Celular: faixa rolável que ocupa uma linha só e mostra a aba atual. */}
+            <nav className="-mx-4 sm:hidden" aria-label="Configurações">
+                <div ref={faixaRef} className="flex gap-2 overflow-x-auto px-4 pb-1 scroll-hidden">
                     {tabs.map(tab => {
                         const active = isActive(tab.path);
                         return (
@@ -38,19 +46,18 @@ export default function ConfiguracoesTabs() {
                                 key={tab.routeName}
                                 href={route(tab.routeName)}
                                 aria-current={active ? 'page' : undefined}
-                                aria-label={tab.label}
-                                className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center transition-colors focus-visible:relative focus-visible:z-10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--accent)"
+                                data-ativa={active ? '' : undefined}
+                                className="flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--accent)"
                                 style={{
                                     background: active ? 'var(--accent-light)' : 'var(--bg-surface)',
-                                    color: active ? 'var(--accent)' : 'var(--text-3)',
+                                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                                    color: active ? 'var(--accent)' : 'var(--text-2)',
                                 }}
                             >
-                                <svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                     <path d={tab.icon} />
                                 </svg>
-                                <span className="w-full truncate text-[11px] font-medium leading-tight">
-                                    {mobileLabel(tab.routeName, tab.label)}
-                                </span>
+                                {mobileLabel(tab.routeName, tab.label)}
                             </Link>
                         );
                     })}

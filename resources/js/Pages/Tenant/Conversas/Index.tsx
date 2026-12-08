@@ -888,14 +888,16 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                             )}
                         </div>
 
-                        <div className="flex flex-wrap gap-1">
+                        {/* Uma linha rolável no celular; quebra só na coluna estreita do desktop. */}
+                        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 scroll-hidden md:mx-0 md:flex-wrap md:gap-1 md:px-0">
                             {statusFiltros.map(f => {
                                 const ativo = (filtros.status_v2 ?? '') === f.value;
                                 return (
                                     <button
                                         key={f.value}
                                         onClick={() => filtrarStatus(f.value)}
-                                        className="rounded-full px-2.5 py-1 text-[10px] font-medium transition-colors"
+                                        aria-pressed={ativo}
+                                        className="min-h-8 shrink-0 rounded-full px-3 text-[11px] font-medium transition-colors md:min-h-0 md:px-2.5 md:py-1 md:text-[10px]"
                                         style={ativo
                                             ? { background: 'var(--accent)', color: 'white' }
                                             : { background: 'var(--bg-surface-2)', color: 'var(--text-3)' }

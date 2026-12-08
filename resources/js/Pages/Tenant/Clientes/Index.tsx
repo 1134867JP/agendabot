@@ -9,6 +9,7 @@ import StatusBadge from '@/Components/UI/StatusBadge';
 import Toolbar from '@/Components/UI/Toolbar';
 import { PageProps, PaginatedData } from '@/types';
 import { formatarTelefone } from '@/lib/telefone';
+import { iniciais } from '@/lib/iniciais';
 
 interface Cliente {
     id: number;
@@ -36,7 +37,7 @@ const AVATAR_COLORS = [
 
 function Avatar({ nome }: { nome: string }) {
     const [fg, bg] = AVATAR_COLORS[(nome.charCodeAt(0) || 0) % AVATAR_COLORS.length];
-    const initials = nome.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('');
+    const initials = iniciais(nome);
     return <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: bg, color: fg }}>{initials}</div>;
 }
 
@@ -52,6 +53,8 @@ function maskTelefone(value: string) {
 export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
     const [busca, setBusca] = useState(filtros.busca ?? '');
     const [selecionados, setSelecionados] = useState<number[]>([]);
+    // No celular as caixas de seleção só aparecem quando a pessoa pede.
+    const [modoSelecao, setModoSelecao] = useState(false);
     const [excluindo, setExcluindo] = useState(false);
     const [erroExclusao, setErroExclusao] = useState<string | null>(null);
     const [cadastroAberto, setCadastroAberto] = useState(false);
@@ -60,6 +63,8 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
 
     const idsPagina = useMemo(() => clientes.data.map(cliente => cliente.id), [clientes.data]);
     const todosSelecionados = idsPagina.length > 0 && idsPagina.every(id => selecionados.includes(id));
+    const selecionando = modoSelecao || selecionados.length > 0;
+    const soNoDesktop = selecionando ? '' : 'hidden sm:block';
 
     useEffect(() => () => {
         if (timerRef.current) clearTimeout(timerRef.current);
@@ -185,7 +190,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                         <p className="text-xs" style={{ color: 'var(--text-3)' }}>A anonimização remove dados pessoais e preserva o histórico operacional.</p>
                     </div>
                     <div className="flex gap-2">
-                        <button type="button" onClick={() => setSelecionados([])} className="btn-secondary min-h-10">Cancelar</button>
+                        <button type="button" onClick={() => { setSelecionados([]); setModoSelecao(false); }} className="btn-secondary min-h-10">Cancelar</button>
                         <button type="button" onClick={excluirSelecionados} disabled={excluindo} className="min-h-10 rounded-lg px-4 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--danger, #dc2626)' }}>
                             {excluindo ? 'Anonimizando…' : 'Anonimizar selecionados'}
                         </button>
@@ -213,15 +218,28 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                 ) : (
                     <>
                         <div className="flex min-h-12 items-center gap-3 px-4" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
-                            <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} aria-label="Selecionar clientes desta página" className="h-4 w-4 rounded-sm" />
-                            <span className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>Selecionar página</span>
+                            <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} aria-label="Selecionar clientes desta página" className={`h-4 w-4 rounded-sm ${soNoDesktop}`} />
+                            <span className={`text-xs font-medium ${soNoDesktop}`} style={{ color: 'var(--text-3)' }}>Selecionar página</span>
+                            {!selecionando && (
+                                <span className="text-xs font-medium sm:hidden" style={{ color: 'var(--text-3)' }}>
+                                    {clientes.total} cliente{clientes.total !== 1 ? 's' : ''}
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => { if (selecionando) { setSelecionados([]); setModoSelecao(false); } else { setModoSelecao(true); } }}
+                                className="ml-auto min-h-10 px-1 text-xs font-semibold sm:hidden"
+                                style={{ color: 'var(--accent)' }}
+                            >
+                                {selecionando ? 'Concluir' : 'Selecionar'}
+                            </button>
                         </div>
                         <div className="anim-list divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                             {clientes.data.map(cliente => {
                                 const selecionado = selecionados.includes(cliente.id);
                                 return (
                                     <div key={cliente.id} className="table-row-hover flex min-h-16 items-center gap-3.5 px-4 py-3.5" style={selecionado ? { background: 'var(--accent-light)' } : undefined}>
-                                        <input type="checkbox" checked={selecionado} onChange={() => alternarCliente(cliente.id)} aria-label={`Selecionar ${cliente.nome}`} className="h-4 w-4 shrink-0 rounded-sm" />
+                                        <input type="checkbox" checked={selecionado} onChange={() => alternarCliente(cliente.id)} aria-label={`Selecionar ${cliente.nome}`} className={`h-4 w-4 shrink-0 rounded-sm ${soNoDesktop}`} />
                                         <button type="button" onClick={() => router.visit(route('tenant.clientes.show', cliente.id))} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
                                             <Avatar nome={cliente.nome} />
                                             <div className="min-w-0 flex-1">

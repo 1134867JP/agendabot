@@ -3,6 +3,7 @@ import { useState } from 'react';
 import ConfiguracoesLayout from '@/Layouts/ConfiguracoesLayout';
 import { PageProps } from '@/types';
 import { useConfirm } from '@/hooks/useConfirm';
+import { iniciais } from '@/lib/iniciais';
 
 interface UsuarioEquipe {
     id: number;
@@ -44,7 +45,7 @@ function Avatar({ nome, size = 36 }: { nome: string; size?: number }) {
         ['#06b6d4', 'rgba(6,182,212,0.15)'],
     ];
     const [fg, bg] = COLORS[(nome.charCodeAt(0) || 0) % COLORS.length];
-    const initials = nome.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('');
+    const initials = iniciais(nome);
     return (
         <div
             className="flex shrink-0 items-center justify-center rounded-full font-semibold"

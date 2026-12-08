@@ -8,6 +8,7 @@ import StatusBadge from '@/Components/UI/StatusBadge';
 import { PageProps, Recurso, Tenant } from '@/types';
 import { rotuloOrigem } from '@/lib/origem';
 import { corDaEquipe } from '@/lib/coresEquipe';
+import { iniciais } from '@/lib/iniciais';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -843,7 +844,7 @@ function DayTimeline({
 
                 const a = item.evento;
                 const { accent, bg, text } = slotColor(a);
-                const initials = a.title.trim().split(/\s+/).map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase();
+                const initials = iniciais(a.title);
                 return (
                     <button
                         key={`${a.tipo}-${a.id}`}

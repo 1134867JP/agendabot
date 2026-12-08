@@ -6,7 +6,7 @@ import { PageProps } from '@/types';
 import Toggle from '@/Components/Toggle';
 import EmptyState from '@/Components/UI/EmptyState';
 import StatusBadge from '@/Components/UI/StatusBadge';
-import Toolbar from '@/Components/UI/Toolbar';
+import { iniciais } from '@/lib/iniciais';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -40,7 +40,7 @@ const brl = (value: number | null) =>
 function faixaValor(s: Servico): string {
     const min = brl(s.valor_min);
     const max = brl(s.valor_max);
-    if (min && max) return `${min} – ${max}`;
+    if (min && max) return min === max ? min : `${min} – ${max}`;
     if (min) return `a partir de ${min}`;
     if (max) return `até ${max}`;
     return 'Sem valor definido';
@@ -377,7 +377,7 @@ export default function ServicosIndex({ servicos, recursos, agenda }: Props) {
         <ConfiguracoesLayout title="Serviços" subtitle="Serviços oferecidos, valores e duração">
             <Head title="Serviços" />
 
-            <Toolbar className="mb-5">
+            <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
                 <p className="text-sm" style={{ color: 'var(--text-3)' }}>
                     {servicos.length} serviço{servicos.length !== 1 ? 's' : ''} cadastrado{servicos.length !== 1 ? 's' : ''}
                 </p>
@@ -386,7 +386,7 @@ export default function ServicosIndex({ servicos, recursos, agenda }: Props) {
                         + Novo serviço
                     </button>
                 )}
-            </Toolbar>
+            </div>
 
             <div className="space-y-3">
                 {/* Formulário novo serviço inline */}
@@ -418,10 +418,12 @@ export default function ServicosIndex({ servicos, recursos, agenda }: Props) {
                             <div className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                 <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                                     <div
-                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
-                                        style={{ background: s.ativo ? 'var(--accent)' : 'var(--border-strong)' }}
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                                        style={s.ativo
+                                            ? { background: 'var(--accent-light)', color: 'var(--accent)' }
+                                            : { background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}
                                     >
-                                        {s.nome.charAt(0).toUpperCase()}
+                                        {iniciais(s.nome)}
                                     </div>
                                     <div className="min-w-0">
                                         <p className="truncate font-semibold text-primary">{s.nome}</p>
@@ -442,8 +444,9 @@ export default function ServicosIndex({ servicos, recursos, agenda }: Props) {
                                     </div>
                                 </div>
 
-                                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                                    <span className="col-span-2 justify-self-start sm:col-span-1">
+                                {/* Celular: status e ações numa linha só, para a lista não virar uma parede de botões. */}
+                                <div className="flex w-full items-center gap-2 border-t pt-3 sm:w-auto sm:border-0 sm:pt-0" style={{ borderColor: 'var(--border)' }}>
+                                    <span className="mr-auto sm:mr-1">
                                         <StatusBadge tone={s.ativo ? 'success' : 'neutral'} dot>{s.ativo ? 'Ativo' : 'Inativo'}</StatusBadge>
                                     </span>
                                     <button

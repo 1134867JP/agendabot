@@ -4,6 +4,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { PageProps, Tenant } from '@/types';
 import { formatarTelefone } from '@/lib/telefone';
 import { useConfirm } from '@/hooks/useConfirm';
+import { iniciais } from '@/lib/iniciais';
 
 interface Cliente {
     id: number;
@@ -52,7 +53,7 @@ const AVATAR_COLORS = [
 
 function Avatar({ nome, size = 44 }: { nome: string; size?: number }) {
     const [fg, bg] = AVATAR_COLORS[(nome.charCodeAt(0) || 0) % AVATAR_COLORS.length];
-    const initials = nome.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('');
+    const initials = iniciais(nome);
     return (
         <div
             className="flex shrink-0 items-center justify-center rounded-full font-semibold"

@@ -59,13 +59,13 @@ function StatCard({
     const neutral = change === 0;
 
     return (
-        <div className="card p-5">
-            <p className="text-xs font-medium uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
-            <p className="mt-2 text-3xl font-bold text-primary">{value}</p>
+        <div className="card min-w-0 p-4 sm:p-5">
+            <p className="truncate text-[11px] font-medium uppercase tracking-wider sm:text-xs sm:tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
+            <p className="mt-2 text-[22px] font-bold leading-tight text-primary tabular-nums sm:text-3xl">{value}</p>
             {sub && <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>{sub}</p>}
             {hasChange && (
                 <p
-                    className="mt-3 text-xs font-medium"
+                    className="mt-2 text-[11px] font-medium sm:mt-3 sm:text-xs"
                     style={{ color: neutral ? 'var(--text-3)' : positive ? 'var(--success)' : 'var(--danger)' }}
                 >
                     {neutral
@@ -90,12 +90,13 @@ function BarChart({ data, itemLabel }: { data: DiaData[]; itemLabel: string }) {
     }
 
     return (
-        <div className="overflow-x-auto pb-1">
-            <div className="flex h-44 min-w-[520px] items-end gap-1" role="img" aria-label={`Quantidade de ${itemLabel} por dia`}>
+        <div className="pb-6">
+            {/* Sem largura mínima: no celular o período inteiro cabe na tela, inclusive os dias recentes. */}
+            <div className="flex h-44 items-end gap-px sm:gap-1" role="img" aria-label={`Quantidade de ${itemLabel} por dia`}>
                 {data.map((d, i) => (
                     <div
                         key={d.data}
-                        className="group relative flex h-full flex-1 flex-col items-center justify-end"
+                        className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
                         tabIndex={d.total > 0 ? 0 : -1}
                         aria-label={`${d.label}: ${d.total} ${itemLabel}`}
                     >
@@ -111,7 +112,7 @@ function BarChart({ data, itemLabel }: { data: DiaData[]; itemLabel: string }) {
                             }}
                         />
                         {i % stride === 0 && (
-                            <span className="mt-2 whitespace-nowrap text-[10px]" style={{ color: 'var(--text-3)' }}>{d.label}</span>
+                            <span className="absolute top-full mt-1.5 whitespace-nowrap text-[10px]" style={{ color: 'var(--text-3)' }}>{d.label}</span>
                         )}
                     </div>
                 ))}
@@ -203,7 +204,7 @@ export default function Analytics({
                     </div>
                 </div>
 
-                <div className={`grid gap-4 sm:grid-cols-2 ${agendamento ? 'xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
+                <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${agendamento ? 'xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
                     {agendamento ? (
                         <>
                             <StatCard label="Agendamentos" value={<NumeroAnimado valor={stats.total_mes} />} sub="confirmados e concluídos" change={comparacao.agendamentos} />
@@ -220,7 +221,7 @@ export default function Analytics({
                 </div>
 
                 {agendamento && (
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
                         <StatCard label="Receita pelo WhatsApp" value={receitaBot} sub="retorno atribuído ao atendimento" />
                         <StatCard label="Tempo de resposta" value={tempoResposta} sub="média do processamento" />
                     </div>

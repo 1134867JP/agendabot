@@ -110,13 +110,16 @@ export default function ListaEsperaIndex({ entradas, atendidos, profissionais, s
             {modal}
             <AgendaViewTabs active="espera" />
 
-            <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+            <div className="mx-auto max-w-3xl space-y-4 py-4 sm:p-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-sm" style={{ color: 'var(--text-2)' }}>
                         Quando alguém cancela, a primeira pessoa da fila que serve recebe a vaga e tem {minutosOferta} minutos para responder SIM.{' '}
                         <Link href={route('tenant.regras-agendamento.index')} className="underline">Mudar o prazo</Link>
                     </p>
-                    <button type="button" onClick={abrir} className="btn-primary min-h-11 justify-center">Adicionar à lista</button>
+                    {/* Com a lista vazia o botão já aparece no aviso abaixo. */}
+                    {entradas.length > 0 && (
+                        <button type="button" onClick={abrir} className="btn-primary min-h-11 shrink-0 justify-center">Adicionar à lista</button>
+                    )}
                 </div>
 
                 {!whatsappConectado && (

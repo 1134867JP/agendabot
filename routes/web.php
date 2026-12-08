@@ -106,7 +106,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Profissionais
         Route::resource('profissionais', ProfissionalController::class)
-            ->except(['show'])
+            ->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['profissionais' => 'profissional'])
             ->middleware('tenant.admin');
         Route::post('profissionais/{profissional}/horarios', [HorarioProfissionalController::class, 'sync'])
@@ -117,11 +117,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('profissionais.servicos.sync');
 
         // Serviços
-        Route::resource('servicos', ServicoController::class)->except(['show'])->middleware('tenant.admin');
+        Route::resource('servicos', ServicoController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('tenant.admin');
 
         // Opções extras (convênios, pagamentos)
         Route::resource('opcoes-extras', OpcaoExtraController::class)
-            ->except(['show'])
+            ->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['opcoes-extras' => 'opcaoExtra'])
             ->middleware('tenant.admin');
 

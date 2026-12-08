@@ -6,7 +6,8 @@ import { PageProps } from '@/types';
 import Toggle from '@/Components/Toggle';
 import EmptyState from '@/Components/UI/EmptyState';
 import StatusBadge from '@/Components/UI/StatusBadge';
-import Toolbar from '@/Components/UI/Toolbar';
+import { iniciais } from '@/lib/iniciais';
+import { corDaEquipe } from '@/lib/coresEquipe';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -472,7 +473,7 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
         <ConfiguracoesLayout title="Profissionais" subtitle="Sua equipe, especialidades e horários de atendimento">
             <Head title="Profissionais" />
 
-            <Toolbar className="mb-5">
+            <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
                 <p className="text-sm" style={{ color: 'var(--text-3)' }}>
                     {profissionais.length} {profissionais.length === 1 ? 'profissional cadastrado' : 'profissionais cadastrados'}
                 </p>
@@ -481,7 +482,7 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
                         + Novo profissional
                     </button>
                 )}
-            </Toolbar>
+            </div>
 
             <div className="space-y-3">
                 {/* Formulário novo profissional inline */}
@@ -510,11 +511,14 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
                                     className="flex min-w-0 flex-1 items-center gap-4 text-left"
                                     aria-expanded={Boolean(painel)}
                                 >
+                                    {/* Mesma cor que a pessoa tem na agenda, para reconhecer de relance. */}
                                     <div
-                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
-                                        style={{ background: p.ativo ? 'var(--accent)' : 'var(--border-strong)' }}
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                                        style={p.ativo
+                                            ? { background: corDaEquipe(p.id).bg, color: corDaEquipe(p.id).accent, boxShadow: `inset 0 0 0 1.5px ${corDaEquipe(p.id).accent}` }
+                                            : { background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}
                                     >
-                                        {p.nome.charAt(0).toUpperCase()}
+                                        {iniciais(p.nome)}
                                     </div>
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">

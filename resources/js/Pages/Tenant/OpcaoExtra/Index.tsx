@@ -172,7 +172,7 @@ export default function OpcaoExtraIndex({ opcoes }: Props) {
         >
             <Head title="Pagamentos e convênios" />
 
-            <Toolbar className="mb-5">
+            <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
                 <p className="text-sm text-muted">
                     {opcoes.length} {opcoes.length === 1 ? "opção cadastrada" : "opções cadastradas"}
                 </p>
@@ -188,7 +188,7 @@ export default function OpcaoExtraIndex({ opcoes }: Props) {
                         + Nova opção
                     </button>
                 )}
-            </Toolbar>
+            </div>
 
             <div className="space-y-3">
                 {criando && <OpcaoForm onClose={() => setCriando(false)} />}
