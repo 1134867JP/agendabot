@@ -1,6 +1,7 @@
 import '../css/app.css';
 import '../css/ui.css';
 import '../css/motion.css';
+import '../css/painel.css';
 import './bootstrap';
 
 import { createInertiaApp, router } from '@inertiajs/react';

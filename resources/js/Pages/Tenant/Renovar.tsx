@@ -84,7 +84,7 @@ export default function Renovar({ planos, planoAtual, mesesPagosNoAnual }: Props
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-    return <section className="mt-7"><p className="mb-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-3)' }}>{title}</p><div className="space-y-2">{children}</div></section>;
+    return <section className="mt-7"><p className="mb-3 text-xs font-semibold" style={{ color: 'var(--text-3)' }}>{title}</p><div className="space-y-2">{children}</div></section>;
 }
 
 function Option({ active, onClick, title, description, badge }: { active: boolean; onClick: () => void; title: string; description: string; badge?: string }) {

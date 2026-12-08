@@ -23,7 +23,7 @@ function CriarPrimeiroTenant() {
                 </div>
                 <h1
                     className="text-2xl"
-                    style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}
+                    style={{ color: 'var(--text-1)' }}
                 >
                     Crie seu estabelecimento
                 </h1>
@@ -51,7 +51,7 @@ export default function Dashboard({ auth, tenants }: Props) {
             ) : (
                 <div className="w-full max-w-md">
                     <div className="mb-8 flex items-center justify-between">
-                        <h1 className="text-2xl text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h1 className="text-2xl text-primary font-titulo">
                             Selecione o estabelecimento
                         </h1>
                         <span className="text-sm" style={{ color: 'var(--text-3)' }}>{auth.user.name}</span>
@@ -88,7 +88,7 @@ export default function Dashboard({ auth, tenants }: Props) {
                                         </span>
                                     </div>
                                 </div>
-                                <span style={{ color: 'var(--text-3)' }}>→</span>
+                                <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-3)' }} aria-hidden><path d="m9 18 6-6-6-6"/></svg>
                             </button>
                         ))}
                     </div>

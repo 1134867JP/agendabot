@@ -180,7 +180,7 @@ export default function Sidebar({
                 {/* Logo */}
                 <div className="px-4 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
                     <div className="flex items-center justify-between">
-                        <span className="flex min-w-0 items-center gap-2 text-[17px] text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.01em' }}>
+                        <span className="font-titulo flex min-w-0 items-center gap-2 text-[17px] text-primary">
                             <span
                                 aria-hidden
                                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-sans text-[13px] font-bold"
@@ -213,7 +213,7 @@ export default function Sidebar({
                     {sections.map(section => (
                         <div key={section.label} className="mb-3">
                             <span
-                                className="mb-1 block px-4 text-[9px] font-semibold uppercase tracking-[0.12em]"
+                                className="mb-1 block px-4 text-[11px] font-semibold"
                                 style={{ color: 'var(--text-3)' }}
                             >
                                 {section.label}

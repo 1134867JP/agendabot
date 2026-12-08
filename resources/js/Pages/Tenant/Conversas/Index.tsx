@@ -325,7 +325,7 @@ function Bubble({ msg, prevRemetente }: { msg: Mensagem; prevRemetente?: string 
                         // texto quando cabe; o espaço invisível reserva o lugar dele.
                         <p className={`px-2.5 pb-1.5 text-[14.5px] leading-[1.35] ${showLabel || msg.tipo !== 'texto' ? 'pt-0.5' : 'pt-1.5'}`} style={{ whiteSpace: 'pre-wrap' }}>
                             {transcricao && (
-                                <span className="mb-0.5 block text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>Transcrição</span>
+                                <span className="mb-0.5 block text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>Transcrição</span>
                             )}
                             {texto}
                             <span aria-hidden="true" className={`inline-block ${falhou ? 'w-36' : isCliente ? 'w-11' : 'w-[3.75rem]'}`} />
@@ -374,7 +374,7 @@ function NovaConversaModal({ onClose, initialTelefone = '' }: { onClose: () => v
         <Modal show maxWidth="sm" onClose={onClose}>
             <div className="p-5 sm:p-6">
                 <div className="mb-4 flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                    <h3 className="text-lg font-semibold text-primary font-titulo">
                         Nova conversa
                     </h3>
                     <button
@@ -450,7 +450,7 @@ function RenomearContatoModal({ conversa, onClose, onSaved }: { conversa: Conver
             <div className="p-5 sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
                     <div>
-                        <h3 id="renomear-contato-titulo" className="text-lg font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h3 id="renomear-contato-titulo" className="text-lg font-semibold text-primary font-titulo">
                             Nome do contato
                         </h3>
                         <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{formatarTelefone(conversa.telefone_cliente)}</p>
@@ -805,7 +805,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                     {/* Header */}
                     <div className="px-4 pt-3.5 pb-2" style={{ borderBottom: '1px solid var(--border)' }}>
                         <div className="flex items-center justify-between gap-2 mb-2.5">
-                            <h2 className="text-[15px] font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                            <h2 className="text-[15px] font-semibold text-primary font-titulo">
                                 Conversas
                             </h2>
                             <div className="flex items-center gap-1.5">

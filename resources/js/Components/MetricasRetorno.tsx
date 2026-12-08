@@ -54,7 +54,7 @@ export function RetornoDoMesResumo({ metricas, hrefDesempenho }: { metricas: Met
             className="flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:gap-5"
             style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
         >
-            <p className="text-[10px] font-semibold uppercase tracking-widest sm:shrink-0 sm:whitespace-nowrap" style={{ color: 'var(--text-3)' }}>
+            <p className="text-xs font-semibold sm:shrink-0 sm:whitespace-nowrap" style={{ color: 'var(--text-3)' }}>
                 {capitalizar(metricas.mes.rotulo.split(' ')[0])} até agora
             </p>
             <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
@@ -67,7 +67,7 @@ export function RetornoDoMesResumo({ metricas, hrefDesempenho }: { metricas: Met
             </dl>
             {hrefDesempenho && (
                 <Link href={hrefDesempenho} className="shrink-0 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                    Ver desempenho →
+                    Ver desempenho
                 </Link>
             )}
         </section>
@@ -138,7 +138,7 @@ function CartaoMetrica({
     return (
         <div className="card flex flex-col gap-3 p-4 sm:p-5">
             <div>
-                <p className="text-xs font-medium uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{titulo}</p>
+                <p className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>{titulo}</p>
                 <p className={`mt-2 font-bold text-primary ${semDados ? 'text-lg' : 'text-3xl'}`}>{semDados ? SEM_DADOS : valor}</p>
                 <p className="mt-1 text-xs" style={{ color: 'var(--text-2)' }}>{detalhe}</p>
             </div>

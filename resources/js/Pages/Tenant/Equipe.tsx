@@ -318,7 +318,7 @@ export default function Equipe({ usuarios, meu_id, profissionais_disponiveis, em
                                     ['Senha provisória', acessoCriado.password],
                                 ].map(([rotulo, valor]) => (
                                     <div key={rotulo} className="flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2" style={{ background: 'var(--bg-surface-2)' }}>
-                                        <div className="min-w-0"><p className="text-[10px] font-medium uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>{rotulo}</p><p className="truncate text-sm font-medium text-primary">{valor}</p></div>
+                                        <div className="min-w-0"><p className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>{rotulo}</p><p className="truncate text-sm font-medium text-primary">{valor}</p></div>
                                         <button type="button" onClick={() => copiar(valor)} className="shrink-0 text-xs font-medium text-primary hover:opacity-80">Copiar</button>
                                     </div>
                                 ))}

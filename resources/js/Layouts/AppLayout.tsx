@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { PageProps, SubscriptionInfo } from '@/types';
 import Sidebar from '@/Components/Layout/Sidebar';
 import SubscriptionBanner from '@/Components/Layout/SubscriptionBanner';
@@ -54,8 +54,17 @@ const MenuIcon = () => (
     </svg>
 );
 
+/** Liga a identidade do painel (painel.css) enquanto uma tela logada estiver aberta. */
+function usePainelTheme() {
+    useLayoutEffect(() => {
+        document.documentElement.classList.add('painel');
+        return () => document.documentElement.classList.remove('painel');
+    }, []);
+}
+
 export default function AppLayout({ children, title, subtitle, headerActions, fullHeight, immersiveMobile = false }: Props) {
     useAppHeight();
+    usePainelTheme();
 
     const page = usePage<PageProps<{
         currentTenant?: { id: number; nome: string; slug: string; modo_bot?: 'agendamento' | 'triagem' | null } | null;
@@ -97,7 +106,7 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
             <div className={`flex min-w-0 flex-1 flex-col ${fullHeight ? 'overflow-hidden' : 'lg:overflow-hidden'}`}>
                 <header className={`glass-bar sticky top-0 z-10 h-14 shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:hidden ${immersiveMobile ? 'hidden' : 'flex'}`} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                     <button onClick={() => setSidebarOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-2)' }} aria-label="Abrir menu"><MenuIcon /></button>
-                    <span className="min-w-0 flex-1 truncate text-base text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>{currentTenant?.nome ?? 'Painel'}</span>
+                    <span className="min-w-0 flex-1 truncate text-base text-primary font-titulo">{currentTenant?.nome ?? 'Painel'}</span>
                     {currentTenant && <div className="ml-auto"><NotificacoesBell count={conversasNaoLidas} preview={conversasPreview} semConfirmacao={semConfirmacao} size="md" align="right" /></div>}
                 </header>
                 {subscription && !immersiveMobile && <SubscriptionBanner subscription={subscription} />}

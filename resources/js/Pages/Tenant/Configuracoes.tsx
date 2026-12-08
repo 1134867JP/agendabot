@@ -32,7 +32,7 @@ function LinkPublicoCard({ url, motivo }: { url: string; motivo: string | null }
         <div className="card p-4 sm:p-7">
             <div className="mb-3 flex items-center gap-3">
                 <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
-                <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                     Link de agendamento
                 </h2>
             </div>
@@ -205,7 +205,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
             <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                     <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--jade)' }} />
-                    <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                    <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Bot &amp; IA
                     </h2>
                 </div>
@@ -498,7 +498,7 @@ function PagamentosForm({ tenant }: { tenant: Tenant }) {
         <form onSubmit={submit} className="card p-4 sm:p-7">
             <div className="mb-4 flex items-center gap-3">
                 <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--jade)' }} />
-                <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                     Pagamentos
                 </h2>
             </div>
@@ -604,7 +604,7 @@ export default function Configuracoes({ tenant, paginaPublica }: Props) {
                 <div className="card p-4 sm:p-7">
                     <div className="mb-6 flex items-center gap-3">
                         <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
-                        <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                        <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                             Dados do estabelecimento
                         </h2>
                     </div>
@@ -682,7 +682,7 @@ export default function Configuracoes({ tenant, paginaPublica }: Props) {
                                                 label={DIAS_COMPLETOS[diaIndex]}
                                             />
                                             <span
-                                                className="rounded-full px-2 py-1 text-[10px] font-semibold uppercase tracking-wide"
+                                                className="rounded-full px-2 py-1 text-xs font-semibold"
                                                 style={{
                                                     color: dia.ativo ? 'var(--jade)' : 'var(--text-3)',
                                                     background: dia.ativo ? 'var(--jade-light)' : 'var(--bg-surface-2)',
