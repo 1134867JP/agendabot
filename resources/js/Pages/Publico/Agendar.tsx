@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import axios from 'axios';
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import PublicoLayout from '@/Layouts/PublicoLayout';
 import SeletorHorario from '@/Components/Publico/SeletorHorario';
 import {
@@ -64,6 +64,18 @@ export default function Agendar({ estabelecimento, servicos, profissionais, poli
             setCarregando(false);
         }
     };
+
+    // Ao trocar de passo, volta ao topo do passo: no celular a escolha anterior
+    // costuma estar no fim da lista e o passo novo abria pela metade.
+    const topoRef = useRef<HTMLDivElement>(null);
+    const primeiroPasso = useRef(true);
+    useEffect(() => {
+        if (primeiroPasso.current) { primeiroPasso.current = false; return; }
+        const topo = topoRef.current;
+        if (!topo || topo.getBoundingClientRect().top >= 0) return;
+        const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        topo.scrollIntoView({ block: 'start', behavior: reduzir ? 'auto' : 'smooth' });
+    }, [passo]);
 
     useEffect(() => {
         if (passo === 'horario') carregarDias();
@@ -137,7 +149,7 @@ export default function Agendar({ estabelecimento, servicos, profissionais, poli
         <PublicoLayout estabelecimento={estabelecimento}>
             <Head title="Agendar horário" />
 
-            <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
+            <div ref={topoRef} className="mb-4 flex min-h-11 scroll-mt-3 items-center justify-between gap-3">
                 {passo !== 'servico' ? (
                     <button type="button" onClick={voltar} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium" style={{ color: 'var(--accent)' }}>
                         <span aria-hidden>←</span> Voltar
@@ -253,8 +265,8 @@ function Opcao({ titulo, descricao, detalhe, destaque, onClick }: {
         <button
             type="button"
             onClick={onClick}
-            className="flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition active:scale-[0.99]"
-            style={{ background: 'var(--bg-surface)', borderColor: destaque ? 'var(--accent)' : 'var(--border-strong)' }}
+            className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition hover:border-(--accent) hover:shadow-sm active:scale-[0.99] ${destaque ? 'border-(--accent)' : 'border-(--border-strong)'}`}
+            style={{ background: 'var(--bg-surface)' }}
         >
             <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold">{titulo}</span>
