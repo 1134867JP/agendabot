@@ -331,7 +331,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                                 onClick={() => setConfirmarDesconectar(true)}
                                 disabled={desconectando}
                                 className="btn-secondary w-full justify-center py-2.5 text-sm"
-                                style={{ color: 'var(--red)', borderColor: 'rgba(239,68,68,0.3)' }}
+                                style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-btn-bdr)' }}
                             >
                                 {desconectando ? (
                                     <>
@@ -401,7 +401,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                 <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-xs sm:items-center sm:px-4 sm:py-6" role="dialog" aria-modal="true" aria-labelledby="desconectar-whatsapp-title">
                     <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
                         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full" style={{ background: 'rgba(239,68,68,0.1)' }}>
-                            <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="var(--red)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                            <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
                             </svg>
                         </div>
@@ -426,8 +426,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                                 type="button"
                                 onClick={desconectar}
                                 disabled={desconectando}
-                                className="btn-primary min-h-11 flex-1 justify-center"
-                                style={{ background: 'var(--red)' }}
+                                className="btn-danger min-h-11 flex-1 justify-center"
                             >
                                 {desconectando ? 'Criando backup…' : 'Criar backup e desconectar'}
                             </button>

@@ -66,7 +66,7 @@ function StatCard({
             {hasChange && (
                 <p
                     className="mt-3 text-xs font-medium"
-                    style={{ color: neutral ? 'var(--text-3)' : positive ? 'var(--success)' : 'var(--danger)' }}
+                    style={{ color: neutral ? 'var(--text-3)' : positive ? 'var(--tone-green-fg)' : 'var(--danger-text)' }}
                 >
                     {neutral ? 'Sem variação' : `${positive ? '+' : ''}${change}${suffix}`} vs. período anterior
                 </p>
@@ -89,7 +89,7 @@ function BarChart({ data, itemLabel }: { data: DiaData[]; itemLabel: string }) {
 
     return (
         <div className="overflow-x-auto pb-1">
-            <div className="flex h-44 min-w-[520px] items-end gap-1" role="img" aria-label={`Quantidade de ${itemLabel} por dia`}>
+            <div className="flex h-44 items-end gap-1" style={{ minWidth: data.length > 31 ? data.length * 8 : undefined }} role="img" aria-label={`Quantidade de ${itemLabel} por dia`}>
                 {data.map((d, i) => (
                     <div
                         key={d.data}
@@ -191,7 +191,7 @@ export default function Analytics({
                                 className="min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors"
                                 style={{
                                     borderColor: filtros.dias === dias ? 'var(--accent)' : 'var(--border)',
-                                    background: filtros.dias === dias ? 'var(--accent-soft)' : 'transparent',
+                                    background: filtros.dias === dias ? 'var(--accent-light)' : 'transparent',
                                     color: filtros.dias === dias ? 'var(--accent)' : 'var(--text-2)',
                                 }}
                             >

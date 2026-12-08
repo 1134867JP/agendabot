@@ -186,7 +186,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                     </div>
                     <div className="flex gap-2">
                         <button type="button" onClick={() => setSelecionados([])} className="btn-secondary min-h-10">Cancelar</button>
-                        <button type="button" onClick={excluirSelecionados} disabled={excluindo} className="min-h-10 rounded-lg px-4 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--danger, #dc2626)' }}>
+                        <button type="button" onClick={excluirSelecionados} disabled={excluindo} className="min-h-10 rounded-lg px-4 text-sm font-medium text-white disabled:opacity-50" style={{ background: '#dc2626' }}>
                             {excluindo ? 'Anonimizando…' : 'Anonimizar selecionados'}
                         </button>
                     </div>
@@ -213,15 +213,20 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                 ) : (
                     <>
                         <div className="flex min-h-12 items-center gap-3 px-4" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
-                            <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} aria-label="Selecionar clientes desta página" className="h-4 w-4 rounded-sm" />
-                            <span className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>Selecionar página</span>
+                            <label className="-ml-3 flex min-h-11 cursor-pointer items-center gap-3 px-3">
+                                <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} className="h-4 w-4 rounded-sm" />
+                                <span className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>Selecionar página</span>
+                            </label>
                         </div>
                         <div className="anim-list divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
                             {clientes.data.map(cliente => {
                                 const selecionado = selecionados.includes(cliente.id);
                                 return (
-                                    <div key={cliente.id} className="table-row-hover flex min-h-16 items-center gap-3.5 px-4 py-3.5" style={selecionado ? { background: 'var(--accent-light)' } : undefined}>
-                                        <input type="checkbox" checked={selecionado} onChange={() => alternarCliente(cliente.id)} aria-label={`Selecionar ${cliente.nome}`} className="h-4 w-4 shrink-0 rounded-sm" />
+                                    <div key={cliente.id} className="table-row-hover flex min-h-16 items-center gap-2 px-4 py-3.5" style={selecionado ? { background: 'var(--accent-light)' } : undefined}>
+                                        {/* Área de toque de 44px em volta da caixinha, que sozinha tem 16px. */}
+                                        <label className="-my-3 -ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                                            <input type="checkbox" checked={selecionado} onChange={() => alternarCliente(cliente.id)} aria-label={`Selecionar ${cliente.nome}`} className="h-4 w-4 rounded-sm" />
+                                        </label>
                                         <button type="button" onClick={() => router.visit(route('tenant.clientes.show', cliente.id))} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
                                             <Avatar nome={cliente.nome} />
                                             <div className="min-w-0 flex-1">

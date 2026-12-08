@@ -99,9 +99,9 @@ const ICONES = {
     whatsapp: 'M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z',
 };
 
-function StatCard({ label, value, sub, href }: { label: string; value: string | number; sub: string; href: string }) {
+function StatCard({ label, value, sub, href, largo }: { label: string; value: string | number; sub: string; href: string; largo?: boolean }) {
     return (
-        <Link href={href} className="card-hover flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
+        <Link href={href} className={`card-hover flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4 ${largo ? 'col-span-2 sm:col-span-1' : ''}`}>
             <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
             <div>
                 <p className="truncate text-lg font-semibold leading-none text-primary sm:text-2xl">
@@ -298,7 +298,8 @@ export default function TenantDashboard({
     const statsCards = modoAgendamento
         ? [
             { label: 'Esta semana', value: stats.agendamentos_semana, sub: 'atendimentos marcados', href: route('tenant.agenda') },
-            { label: 'Receita no mês', value: formatBrl(Number(stats.receita_mes)), sub: 'valor dos atendimentos', href: hrefRelatorios },
+            // No celular o valor em reais ganha a linha inteira para não ser cortado.
+            { label: 'Receita no mês', value: formatBrl(Number(stats.receita_mes)), sub: 'valor dos atendimentos', href: hrefRelatorios, largo: true },
             { label: 'Pelo WhatsApp', value: stats.bot_agendamentos_mes, sub: 'marcados pelo bot neste mês', href: hrefRelatorios },
         ]
         : [
@@ -439,7 +440,7 @@ export default function TenantDashboard({
                     </section>
                 )}
 
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className={modoAgendamento ? 'grid grid-flow-row-dense grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3' : 'grid grid-cols-3 gap-2 sm:gap-3'}>
                     {statsCards.map(card => <StatCard key={card.label} {...card} />)}
                 </div>
 
