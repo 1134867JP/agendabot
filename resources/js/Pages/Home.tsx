@@ -151,7 +151,7 @@ const steps = [
     {
         n: '01',
         title: 'Conecte seu WhatsApp',
-        desc: 'Escaneie o QR Code no painel. Em menos de 2 minutos sua instância está ativa.',
+        desc: 'No painel, escaneie o QR Code ou digite um código no próprio celular. Leva uns 2 minutos.',
         color: JADE,
     },
     {

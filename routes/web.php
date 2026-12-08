@@ -26,6 +26,7 @@ Route::get('/precos', [LandingController::class, 'precos'])->name('precos');
 Route::get('/para/{segmento}', [LandingController::class, 'segmento'])
     ->whereIn('segmento', SegmentosLanding::slugs())
     ->name('landing.segmento');
+Route::get('/sitemap.xml', [LandingController::class, 'sitemap'])->name('sitemap');
 Route::get('/termos', fn () => Inertia::render('Legal', [
     'kind' => 'terms',
     'legal' => config('legal'),

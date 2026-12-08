@@ -65,4 +65,15 @@ class LandingSegmentoTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('tipoSugerido', null));
     }
+
+    public function test_sitemap_lista_as_paginas_de_ramo(): void
+    {
+        $resposta = $this->get('/sitemap.xml')->assertOk();
+
+        $this->assertStringContainsString('application/xml', $resposta->headers->get('Content-Type'));
+        foreach (SegmentosLanding::slugs() as $slug) {
+            $resposta->assertSee(route('landing.segmento', ['segmento' => $slug]), false);
+        }
+        $resposta->assertSee(route('precos'), false);
+    }
 }
