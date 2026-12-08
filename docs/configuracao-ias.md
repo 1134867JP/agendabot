@@ -28,8 +28,9 @@ processo) e o Claude é usado. A lista fechada fica em
 `limpar_providers_antigos_de_ia_dos_tenants` remove esses valores antigos de
 `configuracoes.ai` dos tenants.
 
-A transcrição de áudio do cliente (Whisper, `GROQ_API_KEY`) é um recurso separado
-do provedor de IA do bot; veja `AUDIO_TRANSCRICAO_ATIVA` no README.
+Áudios de clientes não são transcritos (a voz do cliente não é enviada a nenhum
+serviço de IA): o bot responde com um pedido para escrever a mensagem, sem chamar a
+IA, e o atendente ouve o áudio na tela de Conversas.
 
 ## Limites globais
 
