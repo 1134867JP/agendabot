@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import BarraSalvarCelular from '@/Components/BarraSalvarCelular';
 import { useState } from 'react';
 import ConfiguracoesLayout from '@/Layouts/ConfiguracoesLayout';
 import { PageProps, Tenant, TipoServico, HorarioAtendimentoDia, HorarioFuncionamentoDia } from '@/types';
@@ -176,7 +177,7 @@ function validarFuncionamento(horarios: HorarioFuncionamentoDia[]): Record<numbe
 }
 
 function BotConfigForm({ tenant }: { tenant: Tenant }) {
-    const { data, setData, put, processing, errors, wasSuccessful } = useForm({
+    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
         ramo_negocio:      tenant.ramo_negocio      ?? '',
         descricao_negocio: tenant.descricao_negocio ?? '',
         cidade:            tenant.cidade            ?? '',
@@ -199,7 +200,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('tenant.configuracoes.bot'));
+        put(route('tenant.configuracoes.bot'), { onSuccess: () => setDefaults() });
     };
 
     return (
@@ -474,6 +475,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                     )}
                 </div>
 
+                <BarraSalvarCelular visivel={isDirty} processando={processing} />
                 <div className="pt-2">
                     <button type="submit" disabled={processing} className="btn-primary w-full justify-center py-2.5">
                         {processing ? 'Salvando…' : 'Salvar configurações do bot'}
@@ -487,7 +489,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica: Props['paginaPublica'] }) {
-    const { data, setData, put, processing, errors, wasSuccessful } = useForm({
+    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
         nome:                       tenant.nome,
         tipo_servico:               tenant.tipo_servico,
         tipo_servico_personalizado: tenant.tipo_servico_personalizado ?? '',
@@ -542,7 +544,7 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         if (Object.keys(errosFuncionamento).length > 0) return;
-        put(route('tenant.configuracoes.update'));
+        put(route('tenant.configuracoes.update'), { onSuccess: () => setDefaults() });
     };
 
     return (
@@ -715,6 +717,7 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
                             </div>
                         </div>
 
+                        <BarraSalvarCelular visivel={isDirty} processando={processing} desabilitado={Object.keys(errosFuncionamento).length > 0} />
                         <div className="pt-2">
                             <button type="submit" disabled={processing || Object.keys(errosFuncionamento).length > 0} className="btn-primary w-full justify-center py-2.5">
                                 {processing ? 'Salvando…' : 'Salvar configurações'}

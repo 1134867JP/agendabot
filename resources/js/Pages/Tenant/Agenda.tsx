@@ -1325,6 +1325,15 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
         return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
     };
 
+    // O "+" da barra de baixo, na agenda, abre o agendamento no dia que está na tela.
+    useEffect(() => {
+        const abrir = () => {
+            if (entidades.length > 0) setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() });
+        };
+        window.addEventListener('agenda:novo', abrir);
+        return () => window.removeEventListener('agenda:novo', abrir);
+    });
+
     const prevWeek = () => { const s = addDays(semana, -7); setSemana(s); setDiaAtivo(s); };
     const nextWeek = () => { const s = addDays(semana,  7); setSemana(s); setDiaAtivo(s); };
     const irDia = (delta: number) => { const d = addDays(diaAtivo, delta); setDiaAtivo(d); setSemana(startOfWeek(d)); };
@@ -1574,21 +1583,6 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         })}
                         loading={loading}
                     />
-                )}
-
-                {entidades.length > 0 && (
-                    <button
-                        type="button"
-                        onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
-                        data-esconde-com-teclado
-                        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-(--accent-contrast) shadow-lg transition-transform active:scale-95 print:hidden"
-                        style={{ background: 'var(--accent)', boxShadow: '0 6px 16px -6px rgba(0, 0, 0, 0.45)' }}
-                    >
-                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-                            <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        {usaRecursos ? 'Nova reserva' : 'Agendar'}
-                    </button>
                 )}
             </div>
 

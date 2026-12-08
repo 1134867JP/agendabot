@@ -1,3 +1,4 @@
+import BarraSalvarCelular from '@/Components/BarraSalvarCelular';
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfiguracoesLayout from '@/Layouts/ConfiguracoesLayout';
@@ -52,7 +53,7 @@ const formatarAntecedencia = (minutos: number) => {
 
 export default function RegrasAgendamento({ config }: Props) {
     const [advancedOpen, setAdvancedOpen] = useState(false);
-    const { data, setData, put, processing, errors, wasSuccessful } = useForm({
+    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
         antecedencia_minima_minutos: config.antecedencia_minima_minutos,
         antecedencia_maxima_dias: config.antecedencia_maxima_dias,
         buffer_entre_agendamentos_minutos: config.buffer_entre_agendamentos_minutos,
@@ -82,7 +83,7 @@ export default function RegrasAgendamento({ config }: Props) {
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
-        put(route('tenant.regras-agendamento.update'));
+        put(route('tenant.regras-agendamento.update'), { onSuccess: () => setDefaults() });
     };
 
     return (
@@ -248,6 +249,7 @@ export default function RegrasAgendamento({ config }: Props) {
                     )}
                 </section>
 
+                <BarraSalvarCelular visivel={isDirty} processando={processing} />
                 <button type="submit" disabled={processing} className="btn-primary w-full justify-center py-3">
                     {processing ? 'Salvando…' : 'Salvar preferências'}
                 </button>

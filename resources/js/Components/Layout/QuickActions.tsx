@@ -19,6 +19,9 @@ export default function QuickActions() {
     const ref = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const modoAgendamento = (currentTenant?.modo_bot ?? 'agendamento') === 'agendamento';
+    // Na agenda, o "+" agenda direto no dia aberto, sem menu e sem sair da tela.
+    const caminho = page.url.split('?')[0];
+    const agendaDireto = modoAgendamento && (caminho === '/painel/agenda' || caminho === '/painel/agenda/');
 
     useEffect(() => {
         if (!open) return;
@@ -115,11 +118,17 @@ export default function QuickActions() {
             <button
                 ref={buttonRef}
                 type="button"
-                onClick={() => setOpen(value => !value)}
-                aria-controls="quick-actions-menu"
-                aria-expanded={open}
-                aria-label={open ? 'Fechar ações rápidas' : 'Abrir ações rápidas'}
-                title={open ? 'Fechar' : 'Novo'}
+                onClick={() => {
+                    if (agendaDireto) {
+                        window.dispatchEvent(new CustomEvent('agenda:novo'));
+                        return;
+                    }
+                    setOpen(value => !value);
+                }}
+                aria-controls={agendaDireto ? undefined : 'quick-actions-menu'}
+                aria-expanded={agendaDireto ? undefined : open}
+                aria-label={agendaDireto ? 'Novo agendamento neste dia' : open ? 'Fechar ações rápidas' : 'Abrir ações rápidas'}
+                title={agendaDireto ? 'Agendar' : open ? 'Fechar' : 'Novo'}
                 className="flex aspect-square h-full items-center justify-center rounded-[18px] shadow-md transition-[filter,transform] hover:brightness-110 active:scale-95 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) motion-reduce:transition-none"
                 style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
             >

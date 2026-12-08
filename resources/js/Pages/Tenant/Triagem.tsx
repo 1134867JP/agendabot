@@ -1,3 +1,4 @@
+import BarraSalvarCelular from '@/Components/BarraSalvarCelular';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Toggle from '@/Components/Toggle';
@@ -21,15 +22,7 @@ interface Props extends PageProps {
 
 export default function Triagem({ config, horarioFuncionamento }: Props) {
     const [novaPalavra, setNovaPalavra] = useState('');
-    const {
-        data,
-        setData,
-        put,
-        processing,
-        errors,
-        wasSuccessful,
-        isDirty,
-    } = useForm({
+    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
         palavras_chave_humano: config.palavras_chave_humano,
         max_tentativas_sem_entender: config.max_tentativas_sem_entender,
         transferir_fora_do_horario: config.transferir_fora_do_horario,
@@ -53,7 +46,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
-        put(route('tenant.triagem.update'), { preserveScroll: true });
+        put(route('tenant.triagem.update'), { preserveScroll: true, onSuccess: () => setDefaults() });
     };
 
     const mensagemPreview = data.mensagem_transferencia.trim()
@@ -223,6 +216,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                             </div>
                         </details>
 
+                        <BarraSalvarCelular visivel={isDirty} processando={processing} />
                         <button type="submit" disabled={processing || !isDirty} className="btn-primary w-full justify-center py-2.5 disabled:cursor-not-allowed disabled:opacity-50">
                             {processing ? 'Salvando…' : isDirty ? 'Salvar regras de triagem' : 'Regras atualizadas'}
                         </button>
