@@ -81,6 +81,24 @@ function fmtHora(iso: string) {
     return dataDaApi(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
+function chaveDia(iso: string): string {
+    const d = dataDaApi(iso);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function fmtDia(iso: string): string {
+    const d = dataDaApi(iso);
+    const inicio = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const dias = Math.round((inicio(new Date()) - inicio(d)) / 86400000);
+    if (dias === 0) return 'Hoje';
+    if (dias === 1) return 'Ontem';
+    if (dias > 1 && dias < 7) {
+        const semana = d.toLocaleDateString('pt-BR', { weekday: 'long' });
+        return semana.charAt(0).toUpperCase() + semana.slice(1);
+    }
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: dias > 300 ? 'numeric' : undefined }).replace('.', '');
+}
+
 function fmtRelativo(iso: string | null) {
     if (!iso) return '';
     const d = dataDaApi(iso);
@@ -161,26 +179,58 @@ function StatusBadge({ status }: { status: string }) {
 
 // ─── Bubble ───────────────────────────────────────────────────────────────────
 
+function DeliveryIcon({ status }: { status: Mensagem['delivery_status'] }) {
+    if (status === 'pending' || status === 'processing') {
+        return (
+            <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-label="Enviando">
+                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            </svg>
+        );
+    }
+    if (status === 'sent') {
+        return (
+            <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-label="Enviada">
+                <path d="M20 6 9 17l-5-5"/>
+            </svg>
+        );
+    }
+    return null;
+}
+
+function DiaSeparador({ iso }: { iso: string }) {
+    return (
+        <div className="flex justify-center pb-1 pt-3">
+            <span
+                className="rounded-full px-3 py-1 text-[11px] font-medium shadow-xs"
+                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-2)' }}
+            >
+                {fmtDia(iso)}
+            </span>
+        </div>
+    );
+}
+
 function Bubble({ msg, prevRemetente }: { msg: Mensagem; prevRemetente?: string }) {
     const isCliente = msg.remetente === 'cliente';
     const isBot = msg.remetente === 'bot';
-    const showLabel = !isCliente && msg.remetente !== prevRemetente;
+    const novoGrupo = msg.remetente !== prevRemetente;
+    const showLabel = !isCliente && novoGrupo;
 
     let bg: string, border: string, radius: string, labelColor: string;
     if (isCliente) {
         bg = 'var(--bg-surface)';
         border = '1px solid var(--border-strong)';
-        radius = '4px 18px 18px 18px';
+        radius = novoGrupo ? '4px 16px 16px 16px' : '16px';
         labelColor = '';
     } else if (isBot) {
         bg = 'rgba(99,102,241,0.15)';
         border = '1px solid rgba(99,102,241,0.22)';
-        radius = '18px 4px 18px 18px';
+        radius = novoGrupo ? '16px 4px 16px 16px' : '16px';
         labelColor = 'rgba(165,180,252,0.85)';
     } else {
         bg = 'rgba(0,168,132,0.14)';
         border = '1px solid rgba(0,168,132,0.22)';
-        radius = '18px 4px 18px 18px';
+        radius = novoGrupo ? '16px 4px 16px 16px' : '16px';
         labelColor = 'rgba(52,211,153,0.85)';
     }
 
@@ -194,22 +244,16 @@ function Bubble({ msg, prevRemetente }: { msg: Mensagem; prevRemetente?: string 
     const mediaUrl = (msg.tipo !== 'texto' && msg.evolution_message_id)
         ? route('tenant.conversas.media', { conversa: msg.conversa_id, mensagem: msg.id })
         : null;
-    const deliveryLabel = msg.delivery_status === 'failed'
-        ? 'Falha no envio'
-        : msg.delivery_status === 'pending' || msg.delivery_status === 'processing'
-            ? 'Enviando'
-            : msg.delivery_status === 'sent'
-                ? 'Enviada'
-                : null;
+    const falhou = msg.delivery_status === 'failed';
 
     return (
-        <div className={`flex ${isCliente ? 'justify-start' : 'justify-end'} ${showLabel ? 'mt-3' : 'mt-1'}`}>
+        <div className={`flex ${isCliente ? 'justify-start' : 'justify-end'} ${novoGrupo ? 'mt-3' : 'mt-0.5'}`}>
             <div
-                className={`anim-bubble max-w-[88%] text-sm shadow-xs sm:max-w-[75%] lg:max-w-[60%] ${isCliente ? 'origin-bottom-left' : 'origin-bottom-right'}`}
+                className={`anim-bubble max-w-[82%] text-sm shadow-xs sm:max-w-[75%] lg:max-w-[60%] ${isCliente ? 'origin-bottom-left' : 'origin-bottom-right'}`}
                 style={{ background: bg, border, borderRadius: radius, color: 'var(--text-1)', wordBreak: 'break-word', overflow: 'hidden' }}
             >
                 {showLabel && (
-                    <p className="px-3.5 pt-2.5 mb-1 text-[10px] font-semibold" style={{ color: labelColor }}>
+                    <p className="px-3 pt-1.5 text-[10px] font-semibold uppercase tracking-wide" style={{ color: labelColor }}>
                         {isBot ? 'Bot' : 'Atendente'}
                     </p>
                 )}
@@ -259,7 +303,7 @@ function Bubble({ msg, prevRemetente }: { msg: Mensagem; prevRemetente?: string 
 
                 {/* Texto (legenda ou conteúdo normal) */}
                 {(msg.tipo === 'texto' || texto) && (
-                    <p className="px-3.5 py-2.5" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55, paddingTop: msg.tipo !== 'texto' && texto ? '4px' : undefined }}>
+                    <p className={`px-3 pb-0.5 ${showLabel ? 'pt-0.5' : 'pt-2'}`} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.45, paddingTop: msg.tipo !== 'texto' && texto ? '4px' : undefined }}>
                         {transcricao && (
                             <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>Transcrição</span>
                         )}
@@ -268,11 +312,12 @@ function Bubble({ msg, prevRemetente }: { msg: Mensagem; prevRemetente?: string 
                 )}
 
                 <p
-                    className="px-3.5 pb-2 text-right text-[10px]"
-                    style={{ color: msg.delivery_status === 'failed' ? 'var(--danger-text)' : 'var(--text-3)' }}
+                    className="flex items-center justify-end gap-1 px-3 pb-1.5 pt-0.5 text-[10px] leading-none tabular-nums"
+                    style={{ color: falhou ? 'var(--danger-text)' : 'var(--text-3)' }}
                 >
-                    {deliveryLabel && <span>{deliveryLabel} · </span>}
+                    {falhou && <span className="font-semibold">Falha no envio ·</span>}
                     {fmtHora(msg.enviada_em)}
+                    {!isCliente && <DeliveryIcon status={msg.delivery_status} />}
                 </p>
             </div>
         </div>
@@ -441,6 +486,9 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
         return () => mq.removeEventListener('change', atualizar);
     }, []);
     const telaFixa = duasColunas || showChat;
+    // No celular, a conversa aberta ocupa a tela inteira, como no WhatsApp: sem
+    // a navegação inferior e sem a moldura, para sobrar espaço às mensagens.
+    const conversaNoCelular = showChat && !duasColunas;
     const [showModalNova,  setShowModalNova]  = useState(false);
     const [showRenomear,   setShowRenomear]   = useState(false);
     const [sincronizando,  setSincronizando]  = useState(false);
@@ -720,12 +768,14 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
         : 0;
 
     return (
-        <AppLayout title="" fullHeight={telaFixa}>
+        <AppLayout title="" fullHeight={telaFixa} hideBottomNav={conversaNoCelular}>
             <Head title="Conversas WhatsApp" />
 
             <div
-                className={telaFixa ? 'flex flex-1 min-h-0 overflow-hidden rounded-xl mx-3 mb-3 md:mx-4 md:mb-4' : 'flex overflow-hidden rounded-xl'}
-                style={{ border: '1px solid var(--border)', background: 'var(--bg-surface)' }}
+                className={conversaNoCelular
+                    ? 'flex flex-1 min-h-0 overflow-hidden'
+                    : telaFixa ? 'flex flex-1 min-h-0 overflow-hidden rounded-xl mx-3 mb-3 md:mx-4 md:mb-4' : 'flex overflow-hidden rounded-xl'}
+                style={{ border: conversaNoCelular ? undefined : '1px solid var(--border)', background: 'var(--bg-surface)' }}
             >
                 {/* ── Painel esquerdo — lista de conversas ────────────────── */}
                 <div
@@ -986,9 +1036,9 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                             className="flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
                             style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}
                         >
-                            <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-2 min-w-0 sm:gap-3">
                                 <button
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-surface-2 md:hidden"
+                                    className="-ml-1 flex h-10 w-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-surface-2 md:hidden"
                                     style={{ color: 'var(--text-2)' }}
                                     onClick={() => setShowChat(false)}
                                     aria-label="Voltar"
@@ -998,7 +1048,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                     </svg>
                                 </button>
 
-                                <Avatar name={nomeDe(selecionada)} placeholder={!nomeRealDe(selecionada)} />
+                                <Avatar name={nomeDe(selecionada)} placeholder={!nomeRealDe(selecionada)} size={duasColunas ? 'md' : 'sm'} />
 
                                 <div className="min-w-0">
                                     <div className="flex min-w-0 items-center gap-1.5">
@@ -1050,16 +1100,18 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                         </div>
 
                         {selecionada.status_v2 === 'aguardando_humano' && (
-                            <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4" style={{ background: 'var(--amber-btn-bg)', borderBottom: '1px solid var(--amber-btn-bdr)' }}>
-                                <p className="text-xs" style={{ color: 'var(--amber-text)' }}>Este cliente foi transferido pelo bot e aguarda sua equipe.</p>
-                                <button type="button" onClick={() => assumir()} disabled={assumindo} className="shrink-0 text-xs font-semibold" style={{ color: 'var(--amber-text)' }}>Assumir →</button>
+                            <div className="flex shrink-0 items-center gap-2 px-3 py-1.5 sm:px-4" style={{ background: 'var(--amber-btn-bg)', borderBottom: '1px solid var(--amber-btn-bdr)' }}>
+                                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" style={{ color: 'var(--amber-text)' }} aria-hidden="true">
+                                    <path d="M7 17 17 7M7 7h10v10"/>
+                                </svg>
+                                <p className="truncate text-[11px]" style={{ color: 'var(--amber-text)' }}>O bot passou este cliente para a sua equipe</p>
                             </div>
                         )}
 
                         {/* Mensagens */}
                         <div
                             ref={chatRef}
-                            className="scrollbar-stable flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4 sm:py-5 md:px-6"
+                            className="scrollbar-stable flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2 sm:px-4 sm:pb-5 sm:pt-3 md:px-6"
                             style={{
                                 background: 'var(--bg-app)',
                                 backgroundImage: 'radial-gradient(circle, var(--border) 1px, transparent 1px)',
@@ -1079,9 +1131,16 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                     <p className="text-sm" style={{ color: 'var(--text-3)' }}>Nenhuma mensagem ainda.</p>
                                 </div>
                             ) : (
-                                mensagens.map((m, i) => (
-                                    <Bubble key={m.id} msg={m} prevRemetente={mensagens[i - 1]?.remetente} />
-                                ))
+                                mensagens.map((m, i) => {
+                                    const anterior = mensagens[i - 1];
+                                    const novoDia = !anterior || chaveDia(anterior.enviada_em) !== chaveDia(m.enviada_em);
+                                    return (
+                                        <div key={m.id}>
+                                            {novoDia && <DiaSeparador iso={m.enviada_em} />}
+                                            <Bubble msg={m} prevRemetente={novoDia ? undefined : anterior?.remetente} />
+                                        </div>
+                                    );
+                                })
                             )}
                         </div>
 
@@ -1101,7 +1160,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                         enviar(e as unknown as React.FormEvent);
                                     }
                                 }}
-                                placeholder={emAtendimento ? 'Mensagem… (Enter para enviar)' : 'Escrever para assumir o atendimento…'}
+                                placeholder={emAtendimento ? (duasColunas ? 'Mensagem… (Enter para enviar)' : 'Mensagem…') : 'Responder e assumir…'}
                                 rows={1}
                                 className="flex-1 resize-none rounded-2xl px-4 py-2.5 text-sm focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                                 style={{
@@ -1120,8 +1179,11 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                             <button
                                 type="submit"
                                 disabled={processing || assumindo || !data.conteudo.trim()}
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--accent-contrast) transition-all hover:brightness-110 disabled:opacity-40"
-                                style={{ background: data.conteudo.trim() ? 'var(--jade)' : 'var(--text-3)' }}
+                                aria-label="Enviar mensagem"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all hover:brightness-110"
+                                style={data.conteudo.trim()
+                                    ? { background: 'var(--jade)', color: 'var(--accent-contrast)' }
+                                    : { background: 'var(--bg-surface-2)', color: 'var(--text-3)', border: '1px solid var(--border)' }}
                             >
                                 {(processing || assumindo)
                                     ? <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />

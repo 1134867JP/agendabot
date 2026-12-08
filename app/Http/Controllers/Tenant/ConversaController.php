@@ -76,9 +76,12 @@ class ConversaController extends Controller
         $mensagens = $conversa->mensagens()
             ->with('outboundMessage:id,mensagem_id,status')
             ->orderByDesc('enviada_em')
+            ->orderByDesc('id')
             ->limit(50)
             ->get()
-            ->sortBy('enviada_em')
+            // Mensagens no mesmo segundo (cliente e resposta do bot) mantêm a
+            // ordem em que foram gravadas.
+            ->sortBy([['enviada_em', 'asc'], ['id', 'asc']])
             ->values()
             ->map(function (Mensagem $mensagem): Mensagem {
                 $mensagem->setAttribute('delivery_status', $mensagem->outboundMessage?->status);
