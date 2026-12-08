@@ -76,4 +76,14 @@ class LandingSegmentoTest extends TestCase
         }
         $resposta->assertSee(route('precos'), false);
     }
+
+    public function test_robots_aponta_o_sitemap_e_esconde_o_painel(): void
+    {
+        $resposta = $this->get('/robots.txt')->assertOk();
+
+        $this->assertStringContainsString('text/plain', $resposta->headers->get('Content-Type'));
+        $resposta->assertSee('Sitemap: '.route('sitemap'), false);
+        $resposta->assertSee('Disallow: /painel', false);
+        $resposta->assertDontSee('Disallow: /para', false);
+    }
 }

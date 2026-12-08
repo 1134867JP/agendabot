@@ -65,4 +65,26 @@ class LandingController extends Controller
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
+
+    /**
+     * robots.txt gerado pelo Laravel para apontar o sitemap com o domínio certo
+     * (APP_URL) e tirar das buscas as áreas que só servem para quem está logado.
+     * As páginas públicas de agendamento (/{slug}) continuam liberadas.
+     */
+    public function robots(): HttpResponse
+    {
+        $linhas = [
+            'User-agent: *',
+            'Disallow: /painel',
+            'Disallow: /dashboard',
+            'Disallow: /superadmin',
+            'Disallow: /profile',
+            'Disallow: /tenants',
+            'Disallow: /cadastro/',
+            '',
+            'Sitemap: '.route('sitemap'),
+        ];
+
+        return response(implode("\n", $linhas)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
 }

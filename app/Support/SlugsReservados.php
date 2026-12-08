@@ -45,6 +45,7 @@ final class SlugsReservados
         'storage',
         'favicon',
         'robots',
+        'robots.txt',
         'sitemap',
         'sitemap.xml',
         'assets',
