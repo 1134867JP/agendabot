@@ -353,10 +353,6 @@ export default function TenantDashboard({
                     </section>
                 )}
 
-                {divulgacao && modoAgendamento && !mostrarChecklistCompleto && (
-                    <DivulgarAgendamento url={divulgacao.url} nomeNegocio={tenant.nome} />
-                )}
-
                 {pendencias.length > 0 && (
                     <section className="grid gap-3 lg:grid-cols-2" aria-label="Precisa da sua atenção">
                         {pendencias.map(item => {
@@ -442,6 +438,11 @@ export default function TenantDashboard({
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                     {statsCards.map(card => <StatCard key={card.label} {...card} />)}
                 </div>
+
+                {/* Divulgação vem depois do dia: primeiro o que precisa de ação agora. */}
+                {divulgacao && modoAgendamento && !mostrarChecklistCompleto && (
+                    <DivulgarAgendamento url={divulgacao.url} nomeNegocio={tenant.nome} />
+                )}
 
                 {metricas_retorno && (
                     <RetornoDoMesResumo metricas={metricas_retorno} hrefDesempenho={pode_ver_desempenho ? hrefRelatorios : null} />

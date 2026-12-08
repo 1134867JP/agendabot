@@ -68,7 +68,9 @@ function StatCard({
                     className="mt-3 text-xs font-medium"
                     style={{ color: neutral ? 'var(--text-3)' : positive ? 'var(--success)' : 'var(--danger)' }}
                 >
-                    {neutral ? 'Sem variação' : `${positive ? '+' : ''}${change}${suffix}`} vs. período anterior
+                    {neutral
+                        ? 'Sem variação'
+                        : `${positive ? '↑ +' : '↓ '}${(change ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}${suffix}`} vs. período anterior
                 </p>
             )}
         </div>

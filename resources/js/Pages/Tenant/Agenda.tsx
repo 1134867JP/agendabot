@@ -7,6 +7,7 @@ import Modal from '@/Components/Modal';
 import StatusBadge from '@/Components/UI/StatusBadge';
 import { PageProps, Recurso, Tenant } from '@/types';
 import { rotuloOrigem } from '@/lib/origem';
+import { corDaEquipe } from '@/lib/coresEquipe';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -95,14 +96,6 @@ function rolagemInicial(faixa: Faixa, eventos: AgendamentoCalendario[], contemHo
     return Math.max(0, (alvo - faixa.inicio * 60) * PX_PER_HOUR / 60);
 }
 const ALL_PROFESSIONALS_ID = 0;
-const PROFESSIONAL_COLORS = [
-    { accent: 'var(--tone-green)', bg: 'rgba(52,211,153,0.10)', text: 'var(--tone-green-fg)' },
-    { accent: 'var(--tone-blue)', bg: 'rgba(59,130,246,0.10)', text: 'var(--tone-blue-fg)' },
-    { accent: 'var(--tone-amber)', bg: 'rgba(245,158,11,0.10)', text: 'var(--tone-amber-fg)' },
-    { accent: 'var(--tone-violet)', bg: 'rgba(139,92,246,0.10)', text: 'var(--tone-violet-fg)' },
-    { accent: 'var(--tone-pink)', bg: 'rgba(236,72,153,0.10)', text: 'var(--tone-pink-fg)' },
-    { accent: 'var(--tone-cyan)', bg: 'rgba(6,182,212,0.10)', text: 'var(--tone-cyan-fg)' },
-];
 
 const MONTHS = [
     'Janeiro','Fevereiro','Março','Abril','Maio','Junho',
@@ -168,10 +161,7 @@ function isValidPhone(phone: string): boolean {
     return /^(?:55)?[1-9][0-9]{9,10}$/.test(normalizePhone(phone));
 }
 
-function professionalColor(id: number | null | undefined) {
-    if (!id) return PROFESSIONAL_COLORS[0];
-    return PROFESSIONAL_COLORS[(id - 1) % PROFESSIONAL_COLORS.length];
-}
+const professionalColor = corDaEquipe;
 
 function descricaoServico(servico: ServicoAgenda, profissionalId?: number) {
     // Preço e duração próprios do profissional, quando cadastrados.
@@ -386,37 +376,53 @@ function EventBlock({
     const lane = eventLane(event, dayEvents);
     const { accent, bg, text } = slotColor(event);
     const compact = height < 40;
+    // Com horários simultâneos a coluna fica estreita: o primeiro nome e a hora
+    // dizem mais que um nome inteiro cortado ("Rafae…").
+    const estreito = lane.count > 1;
+    const nome = estreito ? event.title.trim().split(/\s+/)[0] : event.title;
+    const horario = `${fmtHora(event.start)}–${fmtHora(event.end)}`;
+    const resumo = [event.title, horario, event.profissional_nome].filter(Boolean).join(' · ');
 
     return (
-        <div
+        <button
+            type="button"
             onClick={e => { e.stopPropagation(); onClick(event); }}
-            className="absolute cursor-pointer overflow-hidden rounded-md transition-all hover:brightness-110 hover:z-20"
+            title={resumo}
+            aria-label={resumo}
+            className="absolute cursor-pointer overflow-hidden rounded-md text-left transition-all hover:z-20 hover:brightness-110 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1"
             style={{
                 top,
                 height,
-                left: `calc(${lane.index * 100 / lane.count}% + 4px)`,
-                width: `calc(${100 / lane.count}% - 8px)`,
+                left: `calc(${lane.index * 100 / lane.count}% + 3px)`,
+                width: `calc(${100 / lane.count}% - 6px)`,
                 background: bg,
                 borderLeft: `3px solid ${accent}`,
+                outlineColor: accent,
                 zIndex: 1,
             }}
         >
             <div className="px-1.5 py-1" style={{ color: text }}>
-                <p className={`truncate font-semibold leading-tight ${compact ? 'text-[9px]' : 'text-[11px]'}`}>
-                    {event.title}
-                </p>
-                {!compact && (
-                    <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-tight opacity-75">
-                        {event.profissional_id && (
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: professionalColor(event.profissional_id).accent }} />
-                        )}
-                        <span className="truncate">
-                            {event.profissional_nome ? `${event.profissional_nome} · ` : ''}{fmtHora(event.start)}–{fmtHora(event.end)}
-                        </span>
-                    </div>
+                {compact ? (
+                    <p className="truncate text-[10px] font-semibold leading-tight">
+                        <span className="opacity-75">{fmtHora(event.start)}</span> {nome}
+                    </p>
+                ) : (
+                    <>
+                        <p className="truncate text-[11px] font-semibold leading-tight">{nome}</p>
+                        <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-tight opacity-75">
+                            {event.profissional_id && !estreito && (
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: professionalColor(event.profissional_id).accent }} />
+                            )}
+                            <span className="truncate">
+                                {estreito
+                                    ? fmtHora(event.start)
+                                    : `${event.profissional_nome ? `${event.profissional_nome} · ` : ''}${horario}`}
+                            </span>
+                        </div>
+                    </>
                 )}
             </div>
-        </div>
+        </button>
     );
 }
 
@@ -971,7 +977,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     const usaRecursos = agenda.modo === 'recurso';
     const entidades = useMemo<EntidadeAgenda[]>(() =>
         usaRecursos
-            ? recursos.map((r, index) => ({ id: r.id, nome: r.nome, tipo: 'recurso' as const, cor: PROFESSIONAL_COLORS[index % PROFESSIONAL_COLORS.length].accent }))
+            ? recursos.map(r => ({ id: r.id, nome: r.nome, tipo: 'recurso' as const, cor: corDaEquipe(r.id).accent }))
             : profissionais.map(p => ({ id: p.id, nome: p.nome, tipo: 'profissional' as const, cor: professionalColor(p.id).accent })),
     [profissionais, recursos, usaRecursos]);
 

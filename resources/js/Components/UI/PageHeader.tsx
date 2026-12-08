@@ -9,8 +9,10 @@ interface PageHeaderProps {
 
 export default function PageHeader({ title, subtitle, eyebrow, actions }: PageHeaderProps) {
     return (
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
+        // Ações ao lado do título quando cabem (inclusive no celular); se não
+        // couberem, descem para a linha de baixo sozinhas.
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div className="min-w-0 flex-1 basis-56">
                 {eyebrow && (
                     <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest" style={{ color: 'var(--accent)' }}>
                         {eyebrow}

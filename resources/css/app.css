@@ -158,6 +158,12 @@
         --tone-slate:     #94a3b8; --tone-slate-fg:  #cbd5e1;
         --tone-sand:      #d9a55b; --tone-sand-fg:   #e9c48c;
         --tone-indigo-fg: #a5b4fc; --tone-purple-fg: #c084fc;
+        /* Apelidos usados por telas antigas; sem eles a cor some (var indefinida). */
+        --bg-card:       var(--bg-surface);
+        --accent-soft:   var(--accent-light);
+        --success:       var(--jade);
+        --danger:        var(--danger-text);
+        --red:           #e5484d;
         color-scheme: dark;
     }
 
@@ -196,6 +202,11 @@
         --tone-slate:     #64748b; --tone-slate-fg:  #475569;
         --tone-sand:      #b7791f; --tone-sand-fg:   #8a5a12;
         --tone-indigo-fg: #4f46e5; --tone-purple-fg: #9333ea;
+        --bg-card:       var(--bg-surface);
+        --accent-soft:   var(--accent-light);
+        --success:       var(--jade);
+        --danger:        var(--danger-text);
+        --red:           #c93a3f;
         color-scheme: light;
     }
 

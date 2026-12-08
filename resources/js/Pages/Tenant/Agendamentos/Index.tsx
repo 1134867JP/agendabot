@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from "@inertiajs/react";
+import { corDaEquipe } from "@/lib/coresEquipe";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import AppLayout from "@/Layouts/AppLayout";
@@ -65,30 +66,23 @@ function duracaoMin(a: string, b: string) {
     return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 }
 
-const RECURSO_CORES = [
-    "#2dd4bf",
-    "#818cf8",
-    "#f59e0b",
-    "#f472b6",
-    "#38bdf8",
-    "#a3e635",
-];
 
 function nomeRecurso(a: Agendamento) {
     return a.recurso?.nome ?? a.profissional?.nome ?? "Sem profissional";
 }
 
 function corRecurso(a: Agendamento) {
-    const id = Number(a.recurso?.id ?? a.profissional?.id ?? a.id);
-    return RECURSO_CORES[Math.abs(id) % RECURSO_CORES.length];
+    // Mesma cor do calendário: a do profissional; sem profissional, a do espaço.
+    return corDaEquipe(a.profissional?.id ?? a.recurso?.id).accent;
 }
 
-function fmtDataCurta(iso: string) {
-    return new Date(iso).toLocaleDateString("pt-BR", {
-        day: "2-digit",
-        month: "short",
-        timeZone: "America/Sao_Paulo",
-    });
+/** Dia e mês abreviado para o selo de data ("10" e "dez"), no fuso do Brasil. */
+function partesData(iso: string): { dia: string; mes: string } {
+    const d = new Date(iso);
+    return {
+        dia: d.toLocaleDateString("pt-BR", { day: "2-digit", timeZone: "America/Sao_Paulo" }),
+        mes: d.toLocaleDateString("pt-BR", { month: "short", timeZone: "America/Sao_Paulo" }).replace(".", ""),
+    };
 }
 
 function fmtHora(iso: string) {
@@ -975,6 +969,9 @@ export default function AgendamentosIndex({
     filtros,
 }: Props) {
     const [modalAberto, setModalAberto] = useState(false);
+    // No celular os filtros ficam recolhidos (só a busca aparece) para a lista
+    // começar na primeira tela; abrem sozinhos se já houver filtro aplicado.
+    const [filtrosAbertos, setFiltrosAbertos] = useState(() => Boolean(filtros.data || filtros.recurso_id || filtros.status));
     const podeCriarReserva = recursos.length > 0 || profissionais.length > 0;
     const rotaConfiguracaoAgenda = route(agenda.modo === "recurso" ? "tenant.recursos.index" : "tenant.profissionais.index");
 
@@ -1042,10 +1039,20 @@ export default function AgendamentosIndex({
         if (ok) router.delete(route("tenant.agendamentos.destroy", id));
     };
 
+    const rotuloNovo = tenant.tipo_servico === "quadra" ? "Nova reserva" : "Novo agendamento";
+    const filtrosAtivos = [filtros.data, filtros.recurso_id, filtros.status].filter(Boolean).length;
+    const ocultoNoCelular = filtrosAbertos ? "" : "hidden lg:block";
+
     return (
         <AppLayout
             title="Agenda"
             subtitle="Todos os agendamentos: confirmados, concluídos e cancelados"
+            headerActions={podeCriarReserva ? (
+                // No celular o "+" da barra de baixo já cria; aqui fica só no computador.
+                <button type="button" onClick={() => setModalAberto(true)} className="btn-primary hidden min-h-10 text-xs lg:inline-flex">
+                    <span className="text-base leading-none">+</span> {rotuloNovo}
+                </button>
+            ) : undefined}
         >
             <Head title="Agenda — Lista" />
             {confirmModal}
@@ -1057,7 +1064,7 @@ export default function AgendamentosIndex({
                 onSubmit={filtrar}
                 className="card mb-5 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end"
             >
-                <div>
+                <div className={ocultoNoCelular}>
                     <label className="label mb-1" htmlFor="filtro-agenda-data">Data</label>
                     <input
                         id="filtro-agenda-data"
@@ -1068,7 +1075,7 @@ export default function AgendamentosIndex({
                     />
                 </div>
                 {recursos.length > 0 && (
-                <div>
+                <div className={ocultoNoCelular}>
                     <label className="label mb-1" htmlFor="filtro-agenda-recurso">{agenda.recurso}</label>
                     <select
                         id="filtro-agenda-recurso"
@@ -1085,7 +1092,7 @@ export default function AgendamentosIndex({
                     </select>
                 </div>
                 )}
-                <div>
+                <div className={ocultoNoCelular}>
                     <label className="label mb-1" htmlFor="filtro-agenda-status">Status</label>
                     <select
                         id="filtro-agenda-status"
@@ -1101,16 +1108,26 @@ export default function AgendamentosIndex({
                 </div>
                 <div className="min-w-0 sm:col-span-2 lg:min-w-[160px] lg:flex-1">
                     <label className="label mb-1" htmlFor="filtro-agenda-busca">Busca</label>
-                    <input
-                        id="filtro-agenda-busca"
-                        type="text"
-                        name="busca"
-                        defaultValue={filtros.busca ?? ""}
-                        placeholder="Nome ou telefone"
-                        className="input"
-                    />
+                    <div className="flex gap-2">
+                        <input
+                            id="filtro-agenda-busca"
+                            type="search"
+                            name="busca"
+                            defaultValue={filtros.busca ?? ""}
+                            placeholder="Nome ou telefone"
+                            className="input min-w-0 flex-1"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setFiltrosAbertos(aberto => !aberto)}
+                            aria-expanded={filtrosAbertos}
+                            className="btn-secondary min-h-11 shrink-0 px-3 text-xs lg:hidden"
+                        >
+                            Filtros{filtrosAtivos > 0 ? ` (${filtrosAtivos})` : ""}
+                        </button>
+                    </div>
                 </div>
-                <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+                <div className={`gap-2 sm:col-span-2 lg:col-span-1 ${filtrosAbertos ? "flex" : "hidden lg:flex"}`}>
                     <button type="submit" className="btn-primary min-h-11 flex-1 lg:flex-none">
                         Filtrar
                     </button>
@@ -1151,46 +1168,44 @@ export default function AgendamentosIndex({
                                 className="cursor-pointer p-4 transition-colors hover:bg-surface-2"
                                 onClick={() => setAgendamentoEditando(a)}
                             >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-semibold text-primary">{a.cliente_nome}</p>
-                                        <p className="mt-0.5 text-xs" style={{ color: "var(--text-3)" }}>{formatarTelefone(a.cliente_telefone)}</p>
+                                <div className="flex items-start gap-3">
+                                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--border)" }}>
+                                        <span className="text-[10px] font-semibold uppercase leading-none" style={{ color: "var(--text-3)" }}>{partesData(inicio).mes}</span>
+                                        <span className="mt-1 text-base font-semibold leading-none text-primary">{partesData(inicio).dia}</span>
                                     </div>
-                                    <span className={`badge shrink-0 ${statusBadge(a)}`}>
-                                        {statusLabel(a)}
-                                    </span>
-                                </div>
-
-                                <div className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3">
-                                    <div className="flex h-11 w-12 flex-col items-center justify-center rounded-xl" style={{ background: "var(--bg-surface-2)", border: "1px solid var(--border)" }}>
-                                        <span className="text-[10px] font-semibold uppercase" style={{ color: "var(--text-3)" }}>{fmtDataCurta(inicio).split(" ")[1]}</span>
-                                        <span className="text-base font-semibold leading-none text-primary">{fmtDataCurta(inicio).split(" ")[0]}</span>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-base font-semibold text-primary">{fmtHora(inicio)}</p>
-                                        <div className="mt-1 flex min-w-0 items-center gap-2">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <p className="truncate text-sm font-semibold text-primary">{a.cliente_nome}</p>
+                                            <span className={`badge shrink-0 ${statusBadge(a)}`}>{statusLabel(a)}</span>
+                                        </div>
+                                        <p className="mt-0.5 text-xs" style={{ color: "var(--text-2)" }}>
+                                            <span className="font-semibold text-primary">{fmtHora(inicio)}</span>
+                                            <span aria-hidden="true"> · </span>
+                                            {formatarTelefone(a.cliente_telefone)}
+                                        </p>
+                                        <div className="mt-2 flex min-w-0 items-center gap-2 text-xs" style={{ color: "var(--text-2)" }}>
                                             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corRecurso(a) }} />
-                                            <p className="truncate text-xs" style={{ color: "var(--text-2)" }}>{nomeRecurso(a)}</p>
+                                            <span className="truncate">
+                                                {nomeRecurso(a)}
+                                                {(a.servicos_nome ?? a.servico?.nome) && <> · {a.servicos_nome ?? a.servico?.nome}</>}
+                                            </span>
+                                        </div>
+                                        <div className="mt-1 flex items-center justify-between gap-2">
+                                            <p className="text-xs" style={{ color: "var(--text-3)" }}>
+                                                {a.fim ? duracaoMin(a.inicio, a.fim) : (a.duracao_minutos ?? "—")} min · {rotuloOrigem(a.origem)}
+                                            </p>
+                                            <div className="shrink-0" onClick={e => e.stopPropagation()}>
+                                                <AcoesAgendamento
+                                                    agendamento={a}
+                                                    onEditar={() => setAgendamentoEditando(a)}
+                                                    onConcluir={() => concluir(a.id)}
+                                                    onMarcarFalta={() => marcarFalta(a.id)}
+                                                    onCancelar={() => cancelar(a.id)}
+                                                    onExcluir={() => excluir(a.id)}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-
-                                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs" style={{ color: "var(--text-3)" }}>
-                                    <span>{a.fim ? duracaoMin(a.inicio, a.fim) : (a.duracao_minutos ?? "—")} min</span>
-                                    <span aria-hidden="true">•</span>
-                                    <span>{rotuloOrigem(a.origem)}</span>
-                                    {(a.servicos_nome ?? a.servico?.nome) && <><span aria-hidden="true">•</span><span>{a.servicos_nome ?? a.servico?.nome}</span></>}
-                                </div>
-
-                                <div className="mt-4 border-t pt-3" style={{ borderColor: "var(--border)" }}>
-                                    <AcoesAgendamento
-                                        agendamento={a}
-                                        onEditar={() => setAgendamentoEditando(a)}
-                                        onConcluir={() => concluir(a.id)}
-                                        onMarcarFalta={() => marcarFalta(a.id)}
-                                        onCancelar={() => cancelar(a.id)}
-                                        onExcluir={() => excluir(a.id)}
-                                    />
                                 </div>
                             </article>
                         );
@@ -1448,21 +1463,6 @@ export default function AgendamentosIndex({
                     </div>
                 )}
             </div>
-
-            {/* FAB */}
-            {podeCriarReserva && (
-                <button
-                    onClick={() => setModalAberto(true)}
-                    className="fixed bottom-7 right-7 z-20 hidden items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:scale-105 hover:brightness-110 lg:flex"
-                    style={{
-                        background: "var(--accent)",
-                        boxShadow: "0 4px 20px rgba(99,102,241,0.4)",
-                    }}
-                >
-                    <span className="text-xl leading-none sm:text-base sm:leading-6">+</span>
-                    <span className="hidden sm:inline">{tenant.tipo_servico === "quadra" ? "Nova reserva" : "Novo agendamento"}</span>
-                </button>
-            )}
 
             {modalAberto && podeCriarReserva && (
                 <NovaReservaModal
