@@ -19,6 +19,7 @@ export interface Tenant {
     tipo_servico: TipoServico;
     tipo_servico_personalizado?: string | null;
     whatsapp_conectado: boolean;
+    telefone_whatsapp?: string | null;
     evolution_instance: string | null;
     ativo: boolean;
     subscription_status: SubscriptionStatus;

@@ -163,6 +163,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // WhatsApp
         Route::get('whatsapp', [Tenant\WhatsAppController::class, 'index'])->name('whatsapp');
         Route::get('whatsapp/qrcode', [Tenant\WhatsAppController::class, 'qrcode'])->middleware('tenant.admin')->name('whatsapp.qrcode');
+        Route::post('whatsapp/codigo', [Tenant\WhatsAppController::class, 'codigo'])->middleware(['tenant.admin', 'throttle:6,1'])->name('whatsapp.codigo');
         Route::get('whatsapp/status', [Tenant\WhatsAppController::class, 'status'])->name('whatsapp.status');
         Route::get('whatsapp/backups/{arquivo}', [Tenant\WhatsAppController::class, 'baixarBackup'])
             ->where('arquivo', 'whatsapp-[0-9]{8}-[0-9]{6}\\.json(?:\\.enc)?')

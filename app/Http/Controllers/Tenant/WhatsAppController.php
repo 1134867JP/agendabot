@@ -9,8 +9,10 @@ use App\Models\Tenant;
 use App\Services\EvolutionApiService;
 use App\Services\WhatsAppConversationBackupService;
 use App\Services\WhatsAppSyncState;
+use App\Support\TelefoneBr;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -19,6 +21,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WhatsAppController extends Controller
 {
+    /** QR que a Evolution às vezes já devolve na criação da instância. */
+    private ?string $qrDaCriacao = null;
+
     public function __construct(
         private EvolutionApiService $evolution,
         private WhatsAppConversationBackupService $backups,
@@ -61,48 +66,15 @@ class WhatsAppController extends Controller
     {
         try {
             $tenant = app('tenant');
-            $instance = $tenant->evolution_instance;
+            [$instance, $status] = $this->prepararInstancia($tenant);
 
-            if (! $this->evolution->configurado()) {
-                throw EvolutionApiException::configuracaoAusente();
-            }
-
-            if (! $instance) {
-                // Mesmo nome usado no onboarding e no CreateEvolutionInstanceJob (slug puro),
-                // evitando criar uma instância divergente.
-                $instance = $tenant->slug;
-                $tenant->update(['evolution_instance' => $instance]);
-            }
-
-            $webhookUrl = $this->webhookUrl($tenant);
-            $status = $this->evolution->statusInstancia($instance);
-
-            // Já conectado — garantir webhook atualizado e avisar o frontend.
             if ($status === 'open') {
-                $eraConectado = $tenant->whatsapp_conectado;
-                $tenant->update(['whatsapp_conectado' => true]);
-                $this->evolution->configurarWebhook($instance, $webhookUrl, $tenant->webhook_token);
-                if (! $eraConectado) {
-                    $this->iniciarSincronizacaoInicial($tenant);
-                }
-
                 return response()->json(['connected' => true]);
             }
 
-            // Instância não existe — criar e configurar webhook.
-            if ($status === 'desconhecido') {
-                $result = $this->evolution->criarInstancia($instance);
-                $this->evolution->configurarWebhook($instance, $webhookUrl, $tenant->webhook_token);
-
-                $qrcode = data_get($result, 'qrcode.base64') ?? data_get($result, 'base64');
-                if ($qrcode) {
-                    return response()->json(['qrcode' => $qrcode]);
-                }
-            }
-
-            // Instância existe mas não conectada — garantir webhook atualizado e buscar QR.
-            $this->evolution->configurarWebhook($instance, $webhookUrl, $tenant->webhook_token);
-            $qrcode = $this->evolution->obterQrCode($instance);
+            $qrcode = $status === 'criada_agora' && $this->qrDaCriacao
+                ? $this->qrDaCriacao
+                : $this->evolution->obterQrCode($instance);
 
             if (! $qrcode) {
                 Log::warning('WHATSAPP_QRCODE_AUSENTE', [
@@ -127,6 +99,106 @@ class WhatsAppController extends Controller
                 'erro' => 'Não foi possível conectar ao WhatsApp agora. Tente novamente em alguns minutos.',
             ], 503);
         }
+    }
+
+    /**
+     * Conexão sem QR: devolve o código que o dono digita no próprio celular.
+     */
+    public function codigo(Request $request): JsonResponse
+    {
+        $telefone = TelefoneBr::normalizar((string) $request->input('telefone', ''));
+
+        if (! TelefoneBr::valido($telefone)) {
+            return response()->json([
+                'erro' => 'Digite o número do WhatsApp com DDD, por exemplo (54) 99999-9999.',
+            ], 422);
+        }
+
+        try {
+            $tenant = app('tenant');
+            [$instance, $status] = $this->prepararInstancia($tenant);
+
+            if ($status === 'open') {
+                return response()->json(['connected' => true]);
+            }
+
+            $codigo = $this->evolution->obterCodigoPareamento($instance, $telefone);
+
+            if (! $codigo) {
+                Log::warning('WHATSAPP_CODIGO_AUSENTE', [
+                    'tenant' => $tenant->id,
+                    'instance' => $instance,
+                    'status' => $status,
+                ]);
+
+                return response()->json([
+                    'erro' => 'O WhatsApp não gerou o código agora. Aguarde alguns segundos e tente de novo, ou use o QR Code.',
+                ], 503);
+            }
+
+            return response()->json(['codigo' => $codigo]);
+        } catch (EvolutionApiException|ConnectionException $e) {
+            Log::warning('WHATSAPP_CODIGO_INDISPONIVEL', [
+                'tenant' => app('tenant')->id,
+                'erro' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'erro' => 'Não foi possível conectar ao WhatsApp agora. Tente novamente em alguns minutos.',
+            ], 503);
+        }
+    }
+
+    /**
+     * Garante instância e webhook. Devolve o nome da instância e o estado:
+     * open (já conectado), criada_agora ou o estado informado pela Evolution.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function prepararInstancia(Tenant $tenant): array
+    {
+        if (! $this->evolution->configurado()) {
+            throw EvolutionApiException::configuracaoAusente();
+        }
+
+        $instance = $tenant->evolution_instance;
+
+        if (! $instance) {
+            // Mesmo nome usado no onboarding e no CreateEvolutionInstanceJob (slug puro),
+            // evitando criar uma instância divergente.
+            $instance = $tenant->slug;
+            $tenant->update(['evolution_instance' => $instance]);
+        }
+
+        $webhookUrl = $this->webhookUrl($tenant);
+        $status = $this->evolution->statusInstancia($instance);
+
+        // Já conectado: garantir webhook atualizado e avisar o frontend.
+        if ($status === 'open') {
+            $eraConectado = $tenant->whatsapp_conectado;
+            $tenant->update(['whatsapp_conectado' => true]);
+            $this->evolution->configurarWebhook($instance, $webhookUrl, $tenant->webhook_token);
+            if (! $eraConectado) {
+                $this->iniciarSincronizacaoInicial($tenant);
+            }
+
+            return [$instance, 'open'];
+        }
+
+        // Instância não existe: criar e configurar webhook.
+        if ($status === 'desconhecido') {
+            $result = $this->evolution->criarInstancia($instance);
+            $this->evolution->configurarWebhook($instance, $webhookUrl, $tenant->webhook_token);
+            $qr = data_get($result, 'qrcode.base64') ?? data_get($result, 'base64');
+            $this->qrDaCriacao = is_string($qr) && $qr !== '' ? $qr : null;
+
+            return [$instance, 'criada_agora'];
+        }
+
+        // Instância existe mas não conectada: garantir webhook atualizado.
+        $this->evolution->configurarWebhook($instance, $webhookUrl, $tenant->webhook_token);
+
+        return [$instance, $status];
     }
 
     public function desconectar(): JsonResponse
