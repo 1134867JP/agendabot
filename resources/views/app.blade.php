@@ -6,6 +6,24 @@
 
         <title inertia>{{ config('app.name', 'Agendabot') }}</title>
 
+        @php
+            $meta = array_merge([
+                'titulo' => 'Agendabot: seu WhatsApp agenda enquanto você trabalha',
+                'descricao' => 'Clientes marcam, remarcam e confirmam o horário sozinhos pelo WhatsApp, 24 horas por dia.',
+            ], $meta ?? []);
+        @endphp
+        <meta name="description" content="{{ $meta['descricao'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Agendabot">
+        <meta property="og:locale" content="pt_BR">
+        <meta property="og:title" content="{{ $meta['titulo'] }}">
+        <meta property="og:description" content="{{ $meta['descricao'] }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:image" content="{{ asset('images/og.png') }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+
         <!-- Favicon -->
         <link rel="icon"             href="/favicon.svg"        type="image/svg+xml">
         <link rel="icon"             href="/favicon.ico"        sizes="any">

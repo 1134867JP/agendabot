@@ -42,7 +42,12 @@ class PaginaPublicaController extends Controller
             'servicos' => $catalogo['servicos'],
             'profissionais' => $catalogo['profissionais'],
             'politicaCancelamento' => $tenant->regrasAgendamentoConfig()['politica_cancelamento'] ?: null,
-        ])->toResponse($request);
+        ])->withViewData(['meta' => [
+            // Prévia do link quando o estabelecimento divulga no WhatsApp ou no Instagram.
+            'titulo' => 'Agende na '.$tenant->nome,
+            'descricao' => 'Escolha o serviço, o dia e o horário em poucos toques'
+                .($tenant->cidade ? ' · '.$tenant->cidade : '').'.',
+        ]])->toResponse($request);
     }
 
     public function disponibilidade(Request $request, string $slug): JsonResponse
@@ -120,6 +125,20 @@ class PaginaPublicaController extends Controller
         $resposta->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $resposta;
+    }
+
+    public function calendario(string $slug, string $token): Response
+    {
+        $tenant = $this->tenantAtivo($slug);
+        $agendamento = $this->publico->buscarPorToken($tenant, $token) ?? abort(404);
+        $link = route('publico.reserva', ['slug' => $tenant->slug, 'token' => $token]);
+
+        return response($this->publico->ics($agendamento, $link), 200, [
+            'Content-Type' => 'text/calendar; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="agendamento.ics"',
+            'Cache-Control' => 'no-store, private',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
     }
 
     public function diasRemarcar(string $slug, string $token): JsonResponse

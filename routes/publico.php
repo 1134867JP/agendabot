@@ -28,6 +28,9 @@ Route::middleware('web')
         Route::get('reserva/{token}', [PaginaPublicaController::class, 'reserva'])
             ->middleware('throttle:pagina-publica-leitura')
             ->name('reserva');
+        Route::get('reserva/{token}/agenda.ics', [PaginaPublicaController::class, 'calendario'])
+            ->middleware('throttle:pagina-publica-leitura')
+            ->name('reserva.calendario');
         Route::get('reserva/{token}/disponibilidade', [PaginaPublicaController::class, 'diasRemarcar'])
             ->middleware('throttle:pagina-publica-leitura')
             ->name('reserva.disponibilidade');
