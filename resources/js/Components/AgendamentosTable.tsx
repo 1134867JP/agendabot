@@ -154,7 +154,7 @@ export default function AgendamentosTable({ agendamentos, filtros }: Props) {
                             style={{
                                 background: link.active ? 'var(--accent)' : 'var(--bg-surface)',
                                 border: `1px solid ${link.active ? 'var(--accent)' : 'var(--border)'}`,
-                                color: link.active ? 'white' : 'var(--text-2)',
+                                color: link.active ? 'var(--accent-contrast)' : 'var(--text-2)',
                             }}
                             dangerouslySetInnerHTML={{ __html: link.label }}
                         />

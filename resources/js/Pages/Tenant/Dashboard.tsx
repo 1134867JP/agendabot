@@ -380,7 +380,7 @@ export default function TenantDashboard({
                 )}
 
                 {!mostrarChecklistCompleto && pendentesFaixa.length > 0 && (
-                    <div className="flex flex-col gap-2 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ background: 'var(--bg-surface)', border: '1px dashed var(--border)' }}>
+                    <div className="glass flex flex-col gap-2 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ border: '1px dashed var(--border)' }}>
                         <p className="text-xs" style={{ color: 'var(--text-3)' }}>
                             {pendentesFaixa.length === 1 ? 'Falta 1 passo para terminar a configuração:' : `Faltam ${pendentesFaixa.length} passos para terminar a configuração:`}
                         </p>
@@ -449,7 +449,7 @@ export default function TenantDashboard({
                 )}
 
                 {modoAgendamento && stats.bot_taxa > 0 && (
-                    <section className="rounded-xl p-4 text-xs sm:p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-3)' }}>
+                    <section className="glass rounded-xl p-4 text-xs sm:p-5" style={{ border: '1px solid var(--border)', color: 'var(--text-3)' }}>
                         {subscription?.status === 'trial' ? (
                             <>Durante o teste grátis, os agendamentos feitos pelo bot não são cobrados. Depois, a taxa é de <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_taxa)}</strong> por agendamento.</>
                         ) : (

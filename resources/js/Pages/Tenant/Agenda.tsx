@@ -266,7 +266,7 @@ function MiniCalendar({
                                 fontSize: 12,
                                 fontWeight: isSel || isToday ? 600 : 400,
                                 background: isSel ? 'var(--jade)' : 'transparent',
-                                color: isSel ? 'white' : isToday ? 'var(--jade)' : 'var(--text-2)',
+                                color: isSel ? 'var(--accent-contrast)' : isToday ? 'var(--jade)' : 'var(--text-2)',
                             }}
                         >
                             {d.getDate()}
@@ -421,7 +421,7 @@ function WeekGrid({
             {/* Sticky day headers */}
             <div
                 className="flex shrink-0"
-                style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}
+                style={{ borderBottom: '1px solid var(--border)', background: 'var(--glass-bg)' }}
             >
                 <div style={{ width: 52, flexShrink: 0 }} />
                 {dias.map((d, i) => {
@@ -442,7 +442,7 @@ function WeekGrid({
                                 className="mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold"
                                 style={{
                                     background: isHoje ? 'var(--jade)' : 'transparent',
-                                    color: isHoje ? 'white' : 'var(--text-1)',
+                                    color: isHoje ? 'var(--accent-contrast)' : 'var(--text-1)',
                                 }}
                             >
                                 {d.getDate()}
@@ -561,7 +561,7 @@ function DayByProfessionalGrid({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex shrink-0" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}>
+            <div className="flex shrink-0" style={{ borderBottom: '1px solid var(--border)', background: 'var(--glass-bg)' }}>
                 <div style={{ width: 52, flexShrink: 0 }} />
                 {colunas.map(coluna => {
                     const total = eventosDoDia.filter(a => a.tipo === 'agendamento' && a.status !== 'cancelado'
@@ -642,7 +642,7 @@ function DayTimeline({
 
     if (loading) {
         return (
-            <div className="flex flex-1 items-center justify-center">
+            <div className="flex min-h-[50vh] items-center justify-center">
                 <svg className="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24" style={{ color: 'var(--text-3)' }}>
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -653,7 +653,7 @@ function DayTimeline({
 
     if (dayEvents.length === 0) {
         return (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 pb-20">
+            <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-6 pb-20 text-center">
                 <p className="text-sm font-medium text-primary">Dia livre</p>
                 <p className="text-xs" style={{ color: 'var(--text-3)' }}>Nenhum agendamento para este dia. Use o botão abaixo para marcar.</p>
             </div>
@@ -661,7 +661,7 @@ function DayTimeline({
     }
 
     return (
-        <div className="flex-1 overflow-y-auto overscroll-contain scroll-hidden px-4 py-3 pb-24 space-y-2">
+        <div className="space-y-2 px-4 py-3 pb-24">
             {dayEvents.map(a => {
                 const { accent, bg, text } = slotColor(a);
                 const initials = a.title.trim().split(/\s+/).map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase();
@@ -941,6 +941,15 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     const [semana, setSemana]         = useState(() => startOfWeek(new Date()));
     const [diaAtivo, setDiaAtivo]     = useState(() => new Date());
     const [calendarioMobileAberto, setCalendarioMobileAberto] = useState(false);
+    // No celular a agenda rola a página inteira, como as outras telas. A tela
+    // fixa com rolagem interna fica só para a grade da semana no computador.
+    const [telaFixa, setTelaFixa] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
+    useEffect(() => {
+        const mq = window.matchMedia('(min-width: 1024px)');
+        const atualizar = () => setTelaFixa(mq.matches);
+        mq.addEventListener('change', atualizar);
+        return () => mq.removeEventListener('change', atualizar);
+    }, []);
     const [entidadeId, setEntidadeId] = useState<number>(() => temVisaoGeral ? ALL_PROFESSIONALS_ID : (entidades[0]?.id ?? 0));
     const [agendamentos, setAgs]      = useState<AgendamentoCalendario[]>([]);
     const [loading, setLoading]       = useState(false);
@@ -1246,17 +1255,15 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     };
 
     return (
-        <AppLayout fullHeight>
+        <AppLayout fullHeight={telaFixa}>
             <Head title="Agenda" />
+            <div className={telaFixa ? 'contents' : '-mx-4 -mt-4 sm:-mx-6 sm:-mt-6'}>
             <AgendaViewTabs active="calendar" />
 
             {/* ───────────── Mobile ───────────── */}
-            <div className="flex flex-1 flex-col overflow-hidden lg:hidden">
-                {/* Top panel: mini calendar + day nav + entity pills */}
-                <div
-                    className="shrink-0"
-                    style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}
-                >
+            <div className={telaFixa ? 'hidden' : 'flex flex-col lg:hidden'}>
+                {/* Topo fixo ao rolar: navegação do dia, calendário e profissionais */}
+                <div className="glass-bar sticky top-14 z-[5] shrink-0" style={{ borderBottom: '1px solid var(--border)' }}>
                     {/* Day navigation row */}
                     <div className="flex items-center gap-2 px-4 py-3">
                         <button
@@ -1321,7 +1328,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                     className="flex min-h-10 shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-medium transition-all"
                                     style={{
                                         background: entidadeId === ALL_PROFESSIONALS_ID ? 'var(--jade)' : 'var(--bg-surface-2)',
-                                        color: entidadeId === ALL_PROFESSIONALS_ID ? 'white' : 'var(--text-2)',
+                                        color: entidadeId === ALL_PROFESSIONALS_ID ? 'var(--accent-contrast)' : 'var(--text-2)',
                                     }}
                                 >
                                     Todos
@@ -1334,7 +1341,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                     className="flex min-h-10 shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-medium transition-all"
                                     style={{
                                         background: entidadeId === e.id ? 'var(--jade)' : 'var(--bg-surface-2)',
-                                        color: entidadeId === e.id ? 'white' : 'var(--text-2)',
+                                        color: entidadeId === e.id ? 'var(--accent-contrast)' : 'var(--text-2)',
                                     }}
                                 >
                                     <span className="mr-1.5 h-2 w-2 rounded-full" style={{ background: e.cor }} />
@@ -1346,7 +1353,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                 </div>
 
                 {entidades.length === 0 ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+                    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-6 text-center">
                         <p className="font-medium text-primary">{usaRecursos ? 'Cadastre sua primeira quadra' : 'Prepare a agenda'}</p>
                         <p className="text-sm" style={{ color: 'var(--text-3)' }}>
                             {usaRecursos
@@ -1370,7 +1377,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                     <button
                         type="button"
                         onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
-                        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 print:hidden"
+                        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-(--accent-contrast) shadow-lg transition-transform active:scale-95 print:hidden"
                         style={{ background: 'var(--accent)', boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent)' }}
                     >
                         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
@@ -1382,11 +1389,11 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
             </div>
 
             {/* ───────────── Desktop ───────────── */}
-            <div className="hidden flex-1 overflow-hidden lg:flex">
+            <div className={telaFixa ? 'flex flex-1 overflow-hidden' : 'hidden'}>
                 {/* Left panel */}
                 <aside
                     className="flex flex-col overflow-y-auto overscroll-contain scroll-hidden shrink-0"
-                    style={{ width: 220, borderRight: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}
+                    style={{ width: 220, borderRight: '1px solid var(--border)', background: 'var(--glass-bg)' }}
                 >
                     <MiniCalendar
                         selected={diaAtivo}
@@ -1816,7 +1823,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                         )}
                                     </div>
                                     {clientesEncontrados.length > 0 && (
-                                        <div className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl p-1 shadow-2xl" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
+                                        <div className="glass-pop absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl p-1 shadow-2xl" style={{ border: '1px solid var(--border-strong)' }}>
                                             {clientesEncontrados.map(cliente => (
                                                 <button
                                                     key={cliente.id}
@@ -1911,6 +1918,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                     </div>
                 </Modal>
             )}
+            </div>
         </AppLayout>
     );
 }

@@ -57,22 +57,35 @@
 
     /* Vidro da navegação inferior flutuante: o conteúdo aparece desfocado por trás. */
     .nav-glass {
-        background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
-        -webkit-backdrop-filter: blur(18px) saturate(170%);
-        backdrop-filter: blur(18px) saturate(170%);
+        background: var(--glass-bg-strong);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+        backdrop-filter: blur(var(--glass-blur)) saturate(170%);
         border: 1px solid var(--border-strong);
         box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 32px -14px rgba(0, 0, 0, 0.55);
     }
+}
 
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .nav-glass { background: var(--bg-surface); }
-    }
+/* Desfoque menor no celular: o efeito continua e a rolagem fica leve. */
+:root { --glass-blur: 18px; }
+@media (max-width: 1023px) {
+    :root { --glass-blur: 12px; }
+}
 
-    @media (prefers-reduced-transparency: reduce) {
-        .nav-glass {
-            background: var(--bg-surface);
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-        }
+/* Sem suporte a desfoque, com transparência reduzida no sistema ou com
+   contraste alto: superfícies sólidas, como antes. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-bar, .glass-pop, .nav-glass { background: var(--bg-surface) !important; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .card, .glass, .card-hover, .input, .btn-secondary {
+        background: var(--bg-surface) !important;
     }
+    .input { background: var(--bg-surface-2) !important; }
+    .glass-bar, .glass-pop, .nav-glass {
+        background: var(--bg-surface) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    body::before { display: none; }
 }

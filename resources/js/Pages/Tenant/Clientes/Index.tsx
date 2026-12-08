@@ -260,7 +260,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                                 disabled={!link.url}
                                 onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
                                 className="min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
-                                style={link.active ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'white' } : { borderColor: 'var(--border-strong)', color: 'var(--text-2)' }}
+                                style={link.active ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-contrast)' } : { borderColor: 'var(--border-strong)', color: 'var(--text-2)' }}
                                 dangerouslySetInnerHTML={{ __html: link.label }}
                             />
                         ))}

@@ -157,7 +157,7 @@ export default function Logs() {
                             className="rounded-sm px-3 py-1.5 text-xs font-medium transition-all"
                             style={
                                 canal === c
-                                    ? { background: 'var(--accent)', color: 'white' }
+                                    ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
                                     : { color: 'var(--text-2)' }
                             }
                         >
@@ -192,7 +192,7 @@ export default function Logs() {
                             className="rounded-sm px-3 py-1.5 text-xs font-medium transition-all"
                             style={
                                 nivel === n
-                                    ? { background: 'var(--accent)', color: 'white' }
+                                    ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
                                     : { color: 'var(--text-2)' }
                             }
                         >

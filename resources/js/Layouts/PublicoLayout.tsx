@@ -32,20 +32,30 @@ export default function PublicoLayout({ estabelecimento, children }: PropsWithCh
 
     const local = [estabelecimento.endereco, estabelecimento.cidade].filter(Boolean).join(' · ');
 
+    const inicial = estabelecimento.nome.trim().charAt(0).toUpperCase() || 'A';
+
     return (
-        <div className="min-h-dvh" style={{ background: 'var(--bg-app)', color: 'var(--text-1)' }}>
-            <header
-                className="border-b px-4 pt-7 pb-5"
-                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
-            >
-                <div className="mx-auto max-w-md">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--accent)' }}>
-                        Agendamento online
-                    </p>
-                    <h1 className="mt-1 text-[28px] leading-tight font-semibold break-words" style={{ letterSpacing: '-0.02em' }}>
-                        {estabelecimento.nome}
-                    </h1>
-                    {local && <p className="mt-1 text-sm" style={{ color: 'var(--text-2)' }}>{local}</p>}
+        <div className="min-h-dvh" style={{ color: 'var(--text-1)' }}>
+            <header className="px-4 pt-5">
+                <div className="glass mx-auto flex max-w-md items-center gap-4 rounded-3xl px-5 py-5">
+                    <span
+                        aria-hidden
+                        className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl font-semibold"
+                        style={{
+                            background: 'linear-gradient(160deg, color-mix(in srgb, var(--accent) 78%, white), var(--accent))',
+                            color: 'var(--accent-contrast)',
+                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 10px 22px -10px color-mix(in srgb, var(--accent) 70%, transparent)',
+                        }}
+                    >
+                        {inicial}
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium" style={{ color: 'var(--accent)' }}>Agendamento online</p>
+                        <h1 className="text-2xl leading-tight font-semibold break-words" style={{ letterSpacing: '-0.02em' }}>
+                            {estabelecimento.nome}
+                        </h1>
+                        {local && <p className="mt-0.5 text-sm" style={{ color: 'var(--text-2)' }}>{local}</p>}
+                    </div>
                 </div>
             </header>
 

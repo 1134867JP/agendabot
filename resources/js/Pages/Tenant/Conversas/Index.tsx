@@ -897,7 +897,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                         onClick={() => filtrarStatus(f.value)}
                                         className="rounded-full px-2.5 py-1 text-[10px] font-medium transition-colors"
                                         style={ativo
-                                            ? { background: 'var(--accent)', color: 'white' }
+                                            ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
                                             : { background: 'var(--bg-surface-2)', color: 'var(--text-3)' }
                                         }
                                     >
@@ -1030,7 +1030,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                     <button
                                         onClick={() => assumir()}
                                         disabled={assumindo}
-                                        className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-white transition-all hover:brightness-110 disabled:opacity-50 sm:px-4"
+                                        className="min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold text-(--accent-contrast) transition-all hover:brightness-110 disabled:opacity-50 sm:px-4"
                                         style={{ background: 'var(--accent)' }}
                                     >
                                         {assumindo ? '…' : 'Assumir'}
@@ -1120,7 +1120,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                             <button
                                 type="submit"
                                 disabled={processing || assumindo || !data.conteudo.trim()}
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-all hover:brightness-110 disabled:opacity-40"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--accent-contrast) transition-all hover:brightness-110 disabled:opacity-40"
                                 style={{ background: data.conteudo.trim() ? 'var(--jade)' : 'var(--text-3)' }}
                             >
                                 {(processing || assumindo)

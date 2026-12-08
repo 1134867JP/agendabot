@@ -121,8 +121,7 @@ function DadosPessoaisForm({ mustVerifyEmail, status }: { mustVerifyEmail: boole
                     <button
                         type="submit"
                         disabled={processing}
-                        className="btn-primary rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                        style={{ background: 'var(--accent)' }}
+                        className="btn-primary rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-60"
                     >
                         {processing ? 'Salvando…' : 'Salvar alterações'}
                     </button>
@@ -239,7 +238,7 @@ function AlterarSenhaForm() {
                     <button
                         type="submit"
                         disabled={processing}
-                        className="rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        className="rounded-xl px-5 py-2 text-sm font-semibold text-(--accent-contrast) disabled:opacity-60"
                         style={{ background: 'var(--accent)' }}
                     >
                         {processing ? 'Salvando…' : 'Alterar senha'}
