@@ -100,6 +100,7 @@ export default function BottomNavigation({ conversasNaoLidas = 0 }: { conversasN
                                     >
                                         <Link
                                             href={route(item.routeName)}
+                                            prefetch
                                             onClick={() => setTocado({ index, from: currentUrl })}
                                             aria-current={index === rotaIndex ? 'page' : undefined}
                                             className="flex min-w-0 flex-1 items-center justify-center rounded-[18px] text-[13px] font-semibold transition-colors"
