@@ -628,13 +628,11 @@ function DayTimeline({
     dia,
     agendamentos,
     onDetalhe,
-    onNovo,
     loading,
 }: {
     dia: Date;
     agendamentos: AgendamentoCalendario[];
     onDetalhe: (a: AgendamentoCalendario) => void;
-    onNovo: (hora: string) => void;
     loading: boolean;
 }) {
     const iso = toISO(dia);
@@ -657,13 +655,7 @@ function DayTimeline({
         return (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 pb-20">
                 <p className="text-sm font-medium text-primary">Dia livre</p>
-                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Nenhum agendamento para este dia</p>
-                <button onClick={() => onNovo('09:00')} className="btn-primary text-sm mt-1">
-                    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 5v14M5 12h14" />
-                    </svg>
-                    Novo agendamento
-                </button>
+                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Nenhum agendamento para este dia. Use o botão abaixo para marcar.</p>
             </div>
         );
     }
@@ -682,7 +674,7 @@ function DayTimeline({
                     >
                         <div
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                            style={{ background: accent + '30', color: accent }}
+                            style={{ background: `color-mix(in srgb, ${accent} 19%, transparent)`, color: accent }}
                         >
                             {a.tipo !== 'agendamento' ? (
                                 <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1298,51 +1290,25 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                 <path d="M9 18l6-6-6-6" />
                             </svg>
                         </button>
+                        {entidades.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => abrirBloqueio(toISO(diaAtivo), horaInicialReserva())}
+                                aria-label="Bloquear horário"
+                                title="Bloquear horário"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)"
+                                style={{ color: 'var(--text-2)', border: '1px solid var(--border)' }}
+                            >
+                                <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                                    <rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                                </svg>
+                            </button>
+                        )}
                     </div>
 
                     {calendarioMobileAberto && (
                         <div style={{ borderTop: '1px solid var(--border)' }}>
                             <MiniCalendar selected={diaAtivo} onSelect={navegarDia} dotDates={dotDates} />
-                        </div>
-                    )}
-
-                    {entidades.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 px-4 pb-2">
-                            <button
-                                type="button"
-                                onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
-                                className="btn-primary min-h-11 justify-center text-xs"
-                            >
-                                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-                                    <path d="M12 5v14M5 12h14" />
-                                </svg>
-                                {usaRecursos ? 'Nova reserva' : 'Novo agendamento'}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => abrirBloqueio(toISO(diaAtivo), horaInicialReserva())}
-                                className="btn-secondary min-h-11 justify-center text-xs"
-                            >
-                                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                                </svg>
-                                Bloquear horário
-                            </button>
-                        </div>
-                    )}
-
-                    {entidades.length > 0 && (
-                        <div className="flex items-center justify-between gap-3 px-4 pb-3">
-                            <p className="min-w-0 flex-1 text-[11px] leading-relaxed" style={{ color: 'var(--text-3)' }}>
-                                Toque em um horário livre para agendar.
-                            </p>
-                            <Link
-                                href={route(usaRecursos ? 'tenant.recursos.index' : 'tenant.profissionais.index')}
-                                className="shrink-0 text-[11px] font-medium"
-                                style={{ color: 'var(--accent)' }}
-                            >
-                                Configurar horários
-                            </Link>
                         </div>
                     )}
 
@@ -1396,9 +1362,22 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                         dia={diaAtivo}
                         agendamentos={agendamentos}
                         onDetalhe={abrirDetalhe}
-                        onNovo={hora => setModalNova({ data: toISO(diaAtivo), hora })}
                         loading={loading}
                     />
+                )}
+
+                {entidades.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
+                        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 print:hidden"
+                        style={{ background: 'var(--accent)', boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent)' }}
+                    >
+                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        {usaRecursos ? 'Nova reserva' : 'Agendar'}
+                    </button>
                 )}
             </div>
 

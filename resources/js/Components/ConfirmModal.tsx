@@ -58,7 +58,7 @@ export default function ConfirmModal({
             >
                 {/* Ícone */}
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full"
-                    style={{ background: `${iconColor}18` }}>
+                    style={{ background: `color-mix(in srgb, ${iconColor} 10%, transparent)` }}>
                     {variant === 'danger' ? (
                         <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={iconColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
