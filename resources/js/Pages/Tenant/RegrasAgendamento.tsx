@@ -53,7 +53,7 @@ const formatarAntecedencia = (minutos: number) => {
 
 export default function RegrasAgendamento({ config }: Props) {
     const [advancedOpen, setAdvancedOpen] = useState(false);
-    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
+    const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
         antecedencia_minima_minutos: config.antecedencia_minima_minutos,
         antecedencia_maxima_dias: config.antecedencia_maxima_dias,
         buffer_entre_agendamentos_minutos: config.buffer_entre_agendamentos_minutos,
@@ -91,12 +91,6 @@ export default function RegrasAgendamento({ config }: Props) {
             <Head title="Regras da agenda" />
 
             <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
-                {wasSuccessful && (
-                    <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-emerald-400" style={{ background: 'rgba(110,231,183,0.08)', border: '1px solid rgba(110,231,183,0.2)' }}>
-                        <span>✓</span>
-                        Preferências salvas.
-                    </div>
-                )}
 
                 <section className="card p-4 sm:p-6">
                     <h2 className="text-base font-semibold text-primary">Como você prefere trabalhar?</h2>

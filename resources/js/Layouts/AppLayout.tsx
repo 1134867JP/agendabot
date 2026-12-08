@@ -103,8 +103,13 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
                 </header>
                 {subscription && !immersiveMobile && <SubscriptionBanner subscription={subscription} />}
                 {currentTenant && !immersiveMobile && <InstalarAppAviso />}
-                {flash?.success && <FlashMessage key={`success-${flash.success}`} message={flash.success} tone="success" />}
-                {flash?.erro && <FlashMessage key={`error-${flash.erro}`} message={flash.erro} tone="error" duration={8000} />}
+                {/* Avisos flutuam por cima da tela, como num app: não empurram o conteúdo. */}
+                {(flash?.success || flash?.erro) && (
+                    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[70] flex flex-col items-center gap-2 px-3 lg:left-auto lg:right-5 lg:top-5 lg:w-[26rem] lg:px-0">
+                        {flash?.success && <FlashMessage key={`success-${flash.success}`} message={flash.success} tone="success" />}
+                        {flash?.erro && <FlashMessage key={`error-${flash.erro}`} message={flash.erro} tone="error" duration={8000} />}
+                    </div>
+                )}
                 <main id="main-content" {...(fullHeight ? {} : { 'scroll-region': '' })} className={fullHeight ? `flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${mostrarBottomNav ? 'app-full-height-with-bottom-nav' : ''}` : `relative min-w-0 max-w-full p-4 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${mostrarBottomNav ? 'app-content-with-bottom-nav' : ''}`}>
                     {/* key: trocar de tela remonta o invólucro e a entrada roda de novo (ver motion.css). */}
                     <div key={page.component} className="anim-page contents">

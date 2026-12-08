@@ -5,7 +5,7 @@ import { useForm } from '@inertiajs/react';
  * formas de pagamento, que é onde o dono procura.
  */
 export default function CarteiraAsaasForm({ walletId }: { walletId: string | null }) {
-    const { data, setData, put, processing, errors, wasSuccessful } = useForm({
+    const { data, setData, put, processing, errors } = useForm({
         asaas_wallet_id: walletId ?? '',
     });
 
@@ -38,7 +38,6 @@ export default function CarteiraAsaasForm({ walletId }: { walletId: string | nul
                 No Asaas: Minha conta → Integrações → Carteira (walletId). Deixe vazio para desativar o sinal.
             </p>
             {errors.asaas_wallet_id && <p className="mt-1 text-xs text-red-400">{errors.asaas_wallet_id}</p>}
-            {wasSuccessful && <p className="mt-2 text-xs text-emerald-400">Dados de pagamento salvos.</p>}
             <div className="pt-4">
                 <button type="submit" disabled={processing} className="btn-primary">
                     {processing ? 'Salvando…' : 'Salvar pagamentos'}

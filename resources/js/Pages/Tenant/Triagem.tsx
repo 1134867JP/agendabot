@@ -22,7 +22,7 @@ interface Props extends PageProps {
 
 export default function Triagem({ config, horarioFuncionamento }: Props) {
     const [novaPalavra, setNovaPalavra] = useState('');
-    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
+    const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
         palavras_chave_humano: config.palavras_chave_humano,
         max_tentativas_sem_entender: config.max_tentativas_sem_entender,
         transferir_fora_do_horario: config.transferir_fora_do_horario,
@@ -57,14 +57,6 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
             <Head title="Atendente humano" />
 
             <div className="mx-auto max-w-2xl space-y-5">
-                {wasSuccessful && (
-                    <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-emerald-400" style={{ background: 'rgba(110,231,183,0.08)', border: '1px solid rgba(110,231,183,0.2)' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                            <path d="m5 12 4 4L19 6" />
-                        </svg>
-                        Regras de triagem salvas.
-                    </div>
-                )}
 
                 <section className="card overflow-hidden">
                     <div className="p-4 sm:p-6">

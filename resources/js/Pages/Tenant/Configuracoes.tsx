@@ -177,7 +177,7 @@ function validarFuncionamento(horarios: HorarioFuncionamentoDia[]): Record<numbe
 }
 
 function BotConfigForm({ tenant }: { tenant: Tenant }) {
-    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
+    const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
         ramo_negocio:      tenant.ramo_negocio      ?? '',
         descricao_negocio: tenant.descricao_negocio ?? '',
         cidade:            tenant.cidade            ?? '',
@@ -219,16 +219,6 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                     label={data.bot_ativo ? 'Bot ativo' : 'Bot inativo'}
                 />
             </div>
-
-            {wasSuccessful && (
-                <div
-                    className="mb-5 flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-emerald-400"
-                    style={{ background: 'rgba(110,231,183,0.08)', border: '1px solid rgba(110,231,183,0.2)' }}
-                >
-                    <span>✓</span>
-                    Configurações do bot salvas com sucesso.
-                </div>
-            )}
 
             <form onSubmit={submit} className="space-y-5">
                 {/* Nome do agente + Ramo do negócio */}
@@ -489,7 +479,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica: Props['paginaPublica'] }) {
-    const { data, setData, put, processing, errors, wasSuccessful, isDirty, setDefaults } = useForm({
+    const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
         nome:                       tenant.nome,
         tipo_servico:               tenant.tipo_servico,
         tipo_servico_personalizado: tenant.tipo_servico_personalizado ?? '',
@@ -549,12 +539,6 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
 
     return (
             <div className="mx-auto max-w-2xl space-y-6">
-                {wasSuccessful && (
-                    <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-emerald-400" style={{ background: 'rgba(110,231,183,0.08)', border: '1px solid rgba(110,231,183,0.2)' }}>
-                        <span>✓</span>
-                        Configurações salvas com sucesso.
-                    </div>
-                )}
 
                 {paginaPublica && <LinkPublicoCard url={paginaPublica.url} motivo={paginaPublica.motivo_indisponivel} />}
 
