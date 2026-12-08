@@ -8,6 +8,7 @@ use App\Jobs\SincronizarConversasWhatsappJob;
 use App\Models\Tenant;
 use App\Services\ConfirmacaoPresencaService;
 use App\Services\ConversaSyncService;
+use App\Services\ListaEsperaService;
 use App\Services\PreferenciaMensagensService;
 use App\Services\WhatsAppSyncState;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ class WebhookController extends Controller
         WhatsAppSyncState $syncState,
         PreferenciaMensagensService $preferencias,
         ConfirmacaoPresencaService $confirmacoes,
+        ListaEsperaService $listaEspera,
     ): Response {
         $tenant = Tenant::where('slug', $tenantSlug)
             ->where('ativo', true)
@@ -168,6 +170,12 @@ class WebhookController extends Controller
         // mesmo com bot desligado ou conversa com a equipe: a resposta é fixa e
         // a mensagem não vai para a IA.
         if ($preferencias->tratarComandoDoCliente($tenant, $mensagem)) {
+            return response('ok');
+        }
+
+        // SIM/NÃO a uma oferta da lista de espera (horário que vagou). Vem antes do
+        // lembrete: a oferta é a mensagem mais recente que o cliente respondeu.
+        if ($listaEspera->tratarRespostaDoCliente($tenant, $mensagem)) {
             return response('ok');
         }
 

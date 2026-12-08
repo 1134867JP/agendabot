@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\ProcessarListaEsperaJob;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +57,14 @@ class Agendamento extends Model
                 $agendamento->cancelado_em ??= now();
             } elseif ($agendamento->getOriginal('status') === 'cancelado') {
                 $agendamento->cancelado_em = null;
+            }
+        });
+
+        // Horário que vagou: a lista de espera é avisada, qualquer que seja o
+        // caminho do cancelamento (painel, bot, cliente, página pública).
+        static::saved(function (Agendamento $agendamento): void {
+            if ($agendamento->status === 'cancelado' && $agendamento->wasChanged('status')) {
+                ProcessarListaEsperaJob::dispatch($agendamento->id)->onQueue('messages')->afterCommit();
             }
         });
     }

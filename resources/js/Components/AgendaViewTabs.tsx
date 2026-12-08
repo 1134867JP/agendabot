@@ -1,6 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { PageProps } from '@/types';
 
-type AgendaView = 'calendar' | 'list';
+type AgendaView = 'calendar' | 'list' | 'espera';
 
 interface AgendaViewTabsProps {
     active: AgendaView;
@@ -9,16 +10,21 @@ interface AgendaViewTabsProps {
 const VIEWS: { id: AgendaView; label: string; routeName: string }[] = [
     { id: 'calendar', label: 'Calendário', routeName: 'tenant.agenda' },
     { id: 'list', label: 'Lista', routeName: 'tenant.agendamentos.index' },
+    { id: 'espera', label: 'Lista de espera', routeName: 'tenant.lista-espera.index' },
 ];
 
 export default function AgendaViewTabs({ active }: AgendaViewTabsProps) {
+    const { tenantPapel } = usePage<PageProps<{ tenantPapel?: string | null }>>().props;
+    // Quem atende só a própria agenda não vê a lista de espera (tem telefones de outros clientes).
+    const views = VIEWS.filter(view => view.id !== 'espera' || tenantPapel !== 'profissional');
+
     return (
         <nav
             aria-label="Visualização da agenda"
             className="flex shrink-0 items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6"
             style={{ background: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}
         >
-            {VIEWS.map(view => {
+            {views.map(view => {
                 const selected = view.id === active;
 
                 return (

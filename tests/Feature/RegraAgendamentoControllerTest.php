@@ -71,6 +71,7 @@ class RegraAgendamentoControllerTest extends TestCase
             'politica_cancelamento' => 'Sem reembolso com menos de 2h.',
             // Sem o campo no formulário, mantém o padrão de 3h.
             'horas_alerta_sem_confirmacao' => 3,
+            'minutos_oferta_lista_espera' => 30,
         ], $this->tenant->regrasAgendamentoConfig());
     }
 }

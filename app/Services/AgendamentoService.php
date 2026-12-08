@@ -150,6 +150,24 @@ class AgendamentoService
         $agendamento->update(['status' => 'cancelado', 'cancelado_em' => now()]);
     }
 
+    /**
+     * O profissional está livre em [inicio, fim)? Mesmas regras de conflito e
+     * bloqueio usadas ao criar (serve para decidir se um horário cancelado
+     * ainda pode ser oferecido).
+     */
+    public function profissionalLivre(Tenant $tenant, int $profissionalId, Carbon $inicio, Carbon $fim): bool
+    {
+        $buffer = (int) $tenant->regrasAgendamentoConfig()['buffer_entre_agendamentos_minutos'];
+
+        try {
+            $this->validarConflitoProfissional($profissionalId, $inicio, $fim, $buffer);
+        } catch (HorarioIndisponivelException) {
+            return false;
+        }
+
+        return true;
+    }
+
     private function validarAntecedencia(Carbon $inicio, array $regras, string $tz): void
     {
         $antecedenciaMinima = Carbon::now($tz)->addMinutes($regras['antecedencia_minima_minutos']);

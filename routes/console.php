@@ -5,6 +5,7 @@ use App\Jobs\BackupELimparHistoricoJob;
 use App\Jobs\ConcluirAgendamentosPassadosJob;
 use App\Jobs\EnviarLembretesJob;
 use App\Jobs\ExpirarConversasInativasJob;
+use App\Jobs\ExpirarOfertasListaEsperaJob;
 use App\Jobs\GerarCobrancaBotJob;
 use App\Jobs\MonitorarConexoesWhatsappJob;
 use App\Jobs\RecoverOutboundMessagesJob;
@@ -96,3 +97,9 @@ Schedule::call(fn () => RuntimeHealth::touchScheduler())
     ->name('runtime:scheduler-heartbeat')
     ->everyMinute()
     ->withoutOverlapping(2);
+
+// Lista de espera: oferta sem resposta dentro do prazo passa para o próximo da fila.
+Schedule::job(new ExpirarOfertasListaEsperaJob, 'messages')
+    ->name('waitlist:expire-offers')
+    ->everyMinute()
+    ->withoutOverlapping(5);
