@@ -33,7 +33,10 @@ class LandingController extends Controller
             'segmento' => $segmento,
             'tipoServico' => $dados['tipo_servico'],
             'trialDias' => PlanoCatalogo::diasTrial(),
-        ]);
+        ])->withViewData(['meta' => [
+            'titulo' => $dados['titulo'].' | Agendabot',
+            'descricao' => $dados['descricao'],
+        ]]);
     }
 
     public function precos(): Response
@@ -43,7 +46,10 @@ class LandingController extends Controller
             'trialDias' => PlanoCatalogo::diasTrial(),
             'mesesPagosNoAnual' => PlanoCatalogo::MESES_PAGOS_NO_ANUAL,
             'valorMinimoCobranca' => (float) config('services.asaas.valor_minimo_cobranca', 5.00),
-        ]);
+        ])->withViewData(['meta' => [
+            'titulo' => 'Preços | Agendabot',
+            'descricao' => 'Planos para agendar pelo WhatsApp, com '.PlanoCatalogo::diasTrial().' dias grátis para testar.',
+        ]]);
     }
 
     /** Páginas do site para o Google achar, incluindo as de cada ramo. */

@@ -327,6 +327,12 @@ class PaginaPublicaAgendamentoTest extends TestCase
         $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page->component('Publico/Agendar'));
     }
 
+    public function test_link_da_pagina_mostra_o_nome_do_estabelecimento_na_previa(): void
+    {
+        $this->get('/barbearia-do-ze')->assertOk()
+            ->assertSee('<meta property="og:title" content="Agende na Barbearia do Zé">', false);
+    }
+
     public function test_reserva_baixa_arquivo_de_agenda_com_o_horario_certo(): void
     {
         $token = $this->agendarPelaPagina();

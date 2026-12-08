@@ -42,7 +42,12 @@ class PaginaPublicaController extends Controller
             'servicos' => $catalogo['servicos'],
             'profissionais' => $catalogo['profissionais'],
             'politicaCancelamento' => $tenant->regrasAgendamentoConfig()['politica_cancelamento'] ?: null,
-        ])->toResponse($request);
+        ])->withViewData(['meta' => [
+            // Prévia do link quando o estabelecimento divulga no WhatsApp ou no Instagram.
+            'titulo' => 'Agende na '.$tenant->nome,
+            'descricao' => 'Escolha o serviço, o dia e o horário em poucos toques'
+                .($tenant->cidade ? ' · '.$tenant->cidade : '').'.',
+        ]])->toResponse($request);
     }
 
     public function disponibilidade(Request $request, string $slug): JsonResponse

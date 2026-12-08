@@ -86,4 +86,16 @@ class LandingSegmentoTest extends TestCase
         $resposta->assertSee('Disallow: /painel', false);
         $resposta->assertDontSee('Disallow: /para', false);
     }
+
+    public function test_paginas_de_venda_tem_previa_do_link(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('<meta property="og:image" content="'.asset('images/og.png').'">', false);
+
+        $this->get('/para/clinicas')->assertOk()
+            ->assertSee('property="og:title" content="'.e(SegmentosLanding::LISTA['clinicas']['titulo']), false);
+
+        $this->assertFileExists(public_path('images/og.png'));
+        $this->assertFileExists(public_path('apple-touch-icon.png'));
+    }
 }
