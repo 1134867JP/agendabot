@@ -18,7 +18,8 @@ router.on('error', () => {
         if (!alvo) return;
         const rect = alvo.getBoundingClientRect();
         if (rect.top >= 72 && rect.bottom <= window.innerHeight - 120) return;
-        alvo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        alvo.scrollIntoView({ block: 'center', behavior: reduzir ? 'auto' : 'smooth' });
     }));
 });
 
