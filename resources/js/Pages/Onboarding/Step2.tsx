@@ -41,7 +41,7 @@ export default function OnboardingStep2({ planos, trialDias, valorMinimoCobranca
                     <div key={s.n} className="flex items-center gap-2">
                         {i > 0 && <div className="h-px w-8" style={{ background: s.n <= 2 ? 'var(--accent)' : 'var(--border)' }} />}
                         <div className="flex items-center gap-1.5">
-                            <div className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold" style={{ background: s.n <= 2 ? 'var(--accent)' : 'var(--border-strong)', color: s.n <= 2 ? 'white' : 'var(--text-3)' }}>
+                            <div className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold" style={{ background: s.n <= 2 ? 'var(--accent)' : 'var(--border-strong)', color: s.n <= 2 ? 'var(--accent-contrast)' : 'var(--text-3)' }}>
                                 {s.n < 2 ? '✓' : s.n}
                             </div>
                             <span className="hidden text-[11px] sm:block" style={{ color: s.n <= 2 ? 'var(--text-1)' : 'var(--text-3)' }}>{s.label}</span>
@@ -134,7 +134,7 @@ export default function OnboardingStep2({ planos, trialDias, valorMinimoCobranca
                                 className="w-full rounded-lg py-2.5 text-sm font-medium transition-all hover:brightness-110 disabled:opacity-50"
                                 style={
                                     plano.destaque
-                                        ? { background: 'var(--accent)', color: 'white' }
+                                        ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
                                         : { background: 'var(--bg-surface-2)', color: 'var(--text-2)', border: '1px solid var(--border-strong)' }
                                 }
                             >

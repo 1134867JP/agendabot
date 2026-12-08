@@ -56,7 +56,7 @@ export default function EstabelecimentoForm({ submitLabel = 'Criar estabelecimen
             <button
                 type="submit"
                 disabled={processing}
-                className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all hover:brightness-110 disabled:opacity-60"
+                className="w-full rounded-xl py-3 text-sm font-semibold text-(--accent-contrast) transition-all hover:brightness-110 disabled:opacity-60"
                 style={{ background: 'var(--accent)' }}
             >
                 {processing ? 'Criando…' : submitLabel}

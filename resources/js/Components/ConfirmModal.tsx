@@ -53,8 +53,8 @@ export default function ConfirmModal({
             aria-describedby={descriptionId}
         >
             <div
-                className="max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
-                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}
+                className="glass-pop max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
+                style={{ border: '1px solid var(--border-strong)' }}
             >
                 {/* Ícone */}
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full"

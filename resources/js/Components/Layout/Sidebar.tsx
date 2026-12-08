@@ -170,12 +170,12 @@ export default function Sidebar({
             )}
 
             <aside
-                className={`
+                className={`glass-bar 
                     fixed inset-y-0 left-0 z-30 flex w-64 max-w-[calc(100vw-2rem)] flex-col lg:w-52
                     transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:static lg:translate-x-0 lg:z-auto
                     ${open ? 'translate-x-0' : '-translate-x-full'}
                 `}
-                style={{ background: 'var(--bg-sidebar)', borderRight: '1px solid var(--border)' }}
+                style={{ borderRight: '1px solid var(--glass-border)' }}
             >
                 {/* Logo */}
                 <div className="px-4 py-4" style={{ borderBottom: '1px solid var(--border)' }}>

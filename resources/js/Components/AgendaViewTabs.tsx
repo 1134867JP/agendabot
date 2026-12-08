@@ -22,7 +22,7 @@ export default function AgendaViewTabs({ active }: AgendaViewTabsProps) {
         <nav
             aria-label="Visualização da agenda"
             className="flex shrink-0 items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6"
-            style={{ background: 'var(--bg-surface)', borderBottom: '1px solid var(--border)' }}
+            style={{ background: 'var(--glass-bg)', borderBottom: '1px solid var(--glass-border)' }}
         >
             {views.map(view => {
                 const selected = view.id === active;

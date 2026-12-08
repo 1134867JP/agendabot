@@ -80,17 +80,15 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
                 right: 0,
                 height: 'var(--app-height, 100dvh)',
                 overscrollBehavior: 'none',
-                background: 'var(--bg-app)',
                 color: 'var(--text-1)',
             } : {
-                background: 'var(--bg-app)',
                 color: 'var(--text-1)',
             }}
         >
             <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white" style={{ background: 'var(--accent)' }}>Pular para o conteúdo</a>
             <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} conversasNaoLidas={conversasNaoLidas} novaMensagem={novaMensagem} resetarNovaMensagem={resetarNovaMensagem} />
             <div className={`flex min-w-0 flex-1 flex-col ${fullHeight ? 'overflow-hidden' : 'lg:overflow-hidden'}`}>
-                <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 lg:hidden" style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}>
+                <header className="glass-bar sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:hidden" style={{ borderBottom: '1px solid var(--glass-border)' }}>
                     <button onClick={() => setSidebarOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-2)' }} aria-label="Abrir menu"><MenuIcon /></button>
                     <span className="min-w-0 flex-1 truncate text-base text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>{currentTenant?.nome ?? 'Painel'}</span>
                     {currentTenant && <div className="ml-auto"><NotificacoesBell count={conversasNaoLidas} preview={conversasPreview} semConfirmacao={semConfirmacao} size="md" align="right" /></div>}

@@ -46,7 +46,7 @@ export default function Modal({
                     leaveFrom="opacity-100"
                     leaveTo="opacity-0"
                 >
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" aria-hidden />
+                    <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" aria-hidden />
                 </TransitionChild>
 
                 <TransitionChild
@@ -58,15 +58,13 @@ export default function Modal({
                     leaveTo="translate-y-full sm:translate-y-0 sm:scale-95 sm:opacity-0"
                 >
                     <DialogPanel
-                        className={`relative max-h-[92dvh] w-full transform overflow-y-auto rounded-t-2xl shadow-2xl transition-all sm:mx-auto sm:mb-6 sm:w-full sm:rounded-xl ${maxWidthClass}`}
+                        className={`glass-pop relative max-h-[92dvh] w-full transform overflow-y-auto rounded-t-3xl transition-all sm:mx-auto sm:mb-6 sm:w-full sm:rounded-2xl ${maxWidthClass}`}
                         style={{
-                            background: 'var(--bg-surface)',
                             color: 'var(--text-1)',
-                            border: '1px solid var(--border-strong)',
                             paddingBottom: 'env(safe-area-inset-bottom)',
                         }}
                     >
-                        <div className="sticky top-0 z-10 flex h-5 items-center justify-center bg-(--bg-surface) sm:hidden" aria-hidden>
+                        <div className="sticky top-0 z-10 flex h-5 items-center justify-center sm:hidden" aria-hidden>
                             <span className="h-1 w-10 rounded-full" style={{ background: 'var(--border-strong)' }} />
                         </div>
                         {children}

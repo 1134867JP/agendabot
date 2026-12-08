@@ -108,7 +108,7 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                 </div>
             )}
 
-            <section className="rounded-2xl border p-5" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}>
+            <section className="glass rounded-2xl border p-5" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-start justify-between gap-3">
                     <h2 className="text-xl font-semibold">{cancelado ? 'Agendamento cancelado' : 'Seu agendamento'}</h2>
                     <span className={cancelado ? 'badge badge-red' : 'badge badge-green'}>{cancelado ? 'Cancelado' : 'Marcado'}</span>
@@ -161,7 +161,7 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
             )}
 
             {modo === 'cancelar' && (
-                <section className="mt-5 rounded-2xl border p-5" style={{ borderColor: 'var(--danger-btn-bdr)', background: 'var(--bg-surface)' }}>
+                <section className="glass mt-5 rounded-2xl border p-5" style={{ borderColor: 'var(--danger-btn-bdr)' }}>
                     <h3 className="text-lg font-semibold">Cancelar este horário?</h3>
                     <p className="mt-1 text-sm" style={{ color: 'var(--text-2)' }}>O horário fica livre para outra pessoa. Se quiser outro dia, use “Remarcar”.</p>
                     {politicaCancelamento && <p className="mt-2 text-xs" style={{ color: 'var(--text-3)' }}>{politicaCancelamento}</p>}
@@ -181,8 +181,8 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                     <SeletorHorario dias={dias} carregando={carregando} data={data} hora={hora}
                         onData={d => { setData(d); setHora(null); }} onHora={setHora} />
                     <div
-                        className="sticky bottom-0 z-10 -mx-4 mt-4 flex gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-                        style={{ background: 'linear-gradient(to top, var(--bg-app) 70%, transparent)' }}
+                        className="glass-bar sticky bottom-0 z-10 -mx-4 rounded-t-2xl mt-4 flex gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                        style={{ borderTop: '1px solid var(--glass-border)' }}
                     >
                         <button type="button" className="btn-secondary h-14 shrink-0 px-5 text-base" disabled={enviando} onClick={() => { setModo('ver'); setErro(null); }}>Voltar</button>
                         <button type="button" className="btn-primary h-14 min-w-0 flex-1 text-base" disabled={!data || !hora || enviando} onClick={remarcar}>

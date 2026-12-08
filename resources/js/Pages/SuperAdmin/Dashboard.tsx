@@ -344,7 +344,7 @@ export default function SuperAdminDashboard({ stats, ia, tenants }: Props) {
                                     onClick={() => link.url && router.get(link.url)}
                                     className="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
                                     style={link.active
-                                        ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'white' }
+                                        ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--accent-contrast)' }
                                         : { borderColor: 'var(--border-strong)', color: 'var(--text-2)' }
                                     }
                                     dangerouslySetInnerHTML={{ __html: link.label }}

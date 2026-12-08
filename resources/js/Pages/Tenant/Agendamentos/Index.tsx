@@ -1453,7 +1453,7 @@ export default function AgendamentosIndex({
             {podeCriarReserva && (
                 <button
                     onClick={() => setModalAberto(true)}
-                    className="fixed bottom-7 right-7 z-20 hidden items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:scale-105 hover:brightness-110 lg:flex"
+                    className="fixed bottom-7 right-7 z-20 hidden items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-(--accent-contrast) shadow-lg transition-all hover:scale-105 hover:brightness-110 lg:flex"
                     style={{
                         background: "var(--accent)",
                         boxShadow: "0 4px 20px rgba(99,102,241,0.4)",

@@ -17,9 +17,8 @@ export default function ToastNovaMensagem({ visivel, onFechar }: Props) {
 
     return (
         <div
-            className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 flex items-center gap-3 rounded-xl px-4 py-3 shadow-xl sm:left-auto sm:min-w-60 lg:bottom-5 lg:right-5"
+            className="glass-pop fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 flex items-center gap-3 rounded-xl px-4 py-3 shadow-xl sm:left-auto sm:min-w-60 lg:bottom-5 lg:right-5"
             style={{
-                background: 'var(--bg-surface)',
                 border: '1px solid var(--border)',
                 animation: 'slideUp 0.25s ease',
             }}
