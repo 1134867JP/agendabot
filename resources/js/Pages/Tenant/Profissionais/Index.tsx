@@ -512,7 +512,7 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
                                 >
                                     <div
                                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary"
-                                        style={{ background: p.ativo ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }}
+                                        style={{ background: p.ativo ? 'var(--accent)' : 'var(--border-strong)' }}
                                     >
                                         {p.nome.charAt(0).toUpperCase()}
                                     </div>
@@ -524,7 +524,7 @@ export default function ProfissionaisIndex({ profissionais, servicos_disponiveis
                                         {p.especialidades && p.especialidades.length > 0 && (
                                             <div className="mt-1 flex flex-wrap gap-1">
                                                 {p.especialidades.map((esp, i) => (
-                                                    <span key={i} className="rounded-sm px-1.5 py-0.5 text-[11px]" style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-3)' }}>
+                                                    <span key={i} className="rounded-sm px-1.5 py-0.5 text-[11px]" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}>
                                                         {esp}
                                                     </span>
                                                 ))}

@@ -33,11 +33,11 @@ function previewText(c: ConversaPreview) {
 
 function Avatar({ name }: { name: string }) {
     const PALETTES = [
-        { bg: 'rgba(99,102,241,0.25)',  color: '#a5b4fc' },
-        { bg: 'rgba(0,168,132,0.22)',   color: '#34d399' },
-        { bg: 'rgba(251,191,36,0.22)',  color: '#fbbf24' },
-        { bg: 'rgba(239,68,68,0.20)',   color: '#f87171' },
-        { bg: 'rgba(168,85,247,0.22)',  color: '#c084fc' },
+        { bg: 'rgba(99,102,241,0.25)',  color: 'var(--tone-indigo-fg)' },
+        { bg: 'rgba(0,168,132,0.22)',   color: 'var(--tone-green)' },
+        { bg: 'rgba(251,191,36,0.22)',  color: 'var(--tone-amber-fg)' },
+        { bg: 'rgba(239,68,68,0.20)',   color: 'var(--danger-text)' },
+        { bg: 'rgba(168,85,247,0.22)',  color: 'var(--tone-purple-fg)' },
     ];
     const p = PALETTES[name.charCodeAt(0) % PALETTES.length];
     return (

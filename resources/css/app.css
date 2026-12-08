@@ -148,6 +148,16 @@
         --glass-highlight: rgba(255, 255, 255, 0.06);
         --scrollbar-thumb: rgba(173, 207, 201, 0.22);
         --scrollbar-thumb-hover: rgba(173, 207, 201, 0.38);
+        /* Cores de status/profissional: claras no tema escuro, escuras no claro. */
+        --tone-green:     #34d399; --tone-green-fg:  #6ee7b7;
+        --tone-blue:      #60a5fa; --tone-blue-fg:   #93c5fd;
+        --tone-amber:     #f59e0b; --tone-amber-fg:  #fbbf24;
+        --tone-violet:    #a78bfa; --tone-violet-fg: #c4b5fd;
+        --tone-pink:      #f472b6; --tone-pink-fg:   #f9a8d4;
+        --tone-cyan:      #22d3ee; --tone-cyan-fg:   #67e8f9;
+        --tone-slate:     #94a3b8; --tone-slate-fg:  #cbd5e1;
+        --tone-sand:      #d9a55b; --tone-sand-fg:   #e9c48c;
+        --tone-indigo-fg: #a5b4fc; --tone-purple-fg: #c084fc;
         color-scheme: dark;
     }
 
@@ -177,6 +187,15 @@
         --glass-highlight: rgba(255, 255, 255, 0.85);
         --scrollbar-thumb: rgba(48, 82, 76, 0.26);
         --scrollbar-thumb-hover: rgba(48, 82, 76, 0.42);
+        --tone-green:     #059669; --tone-green-fg:  #047857;
+        --tone-blue:      #2563eb; --tone-blue-fg:   #1d4ed8;
+        --tone-amber:     #d97706; --tone-amber-fg:  #a16207;
+        --tone-violet:    #7c3aed; --tone-violet-fg: #6d28d9;
+        --tone-pink:      #db2777; --tone-pink-fg:   #be185d;
+        --tone-cyan:      #0891b2; --tone-cyan-fg:   #0e7490;
+        --tone-slate:     #64748b; --tone-slate-fg:  #475569;
+        --tone-sand:      #b7791f; --tone-sand-fg:   #8a5a12;
+        --tone-indigo-fg: #4f46e5; --tone-purple-fg: #9333ea;
         color-scheme: light;
     }
 
