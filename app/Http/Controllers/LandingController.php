@@ -4,14 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Support\PlanoCatalogo;
 use App\Support\SegmentosLanding;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LandingController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        // Quem já está logado vai direto para o sistema, não para a página de venda.
+        if ($request->user()) {
+            return $request->session()->has('tenant_id')
+                ? redirect()->route('tenant.dashboard')
+                : redirect()->route('dashboard');
+        }
+
         return Inertia::render('Home');
     }
 
