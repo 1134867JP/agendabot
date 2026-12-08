@@ -43,6 +43,7 @@ interface Props extends PageProps {
     servicos: ServicoAgenda[];
     /** Horas mostradas no calendário (abertura/fechamento do estabelecimento com folga). */
     faixa_horaria?: Faixa;
+    expediente?: Expediente[];
 }
 
 interface ServicoAgenda extends ServicoComboOpcao {
@@ -672,17 +673,102 @@ function DayByProfessionalGrid({
 
 // ─── Day Timeline (mobile) ────────────────────────────────────────────────────
 
+interface Expediente {
+    tipo: 'profissional' | 'recurso';
+    id: number;
+    dia_semana: number;
+    inicio: string | null;
+    fim: string | null;
+    pausa_inicio: string | null;
+    pausa_fim: string | null;
+}
+
+interface HorarioLivre {
+    inicio: number; // minutos do dia
+    fim: number;
+    entidadeId: number;
+    entidadeNome: string;
+}
+
+const paraMinutos = (h: string | null): number | null => {
+    if (!h) return null;
+    const [hh, mm] = h.split(':').map(Number);
+    return Number.isFinite(hh) && Number.isFinite(mm) ? hh * 60 + mm : null;
+};
+
+const paraHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/** Tira de [ini, fim] os trechos ocupados; devolve o que sobra, em ordem. */
+function subtrair(faixas: [number, number][], ocupados: [number, number][]): [number, number][] {
+    let resto = faixas;
+    for (const [oi, of] of ocupados) {
+        resto = resto.flatMap(([i, f]) => {
+            if (of <= i || oi >= f) return [[i, f] as [number, number]];
+            const partes: [number, number][] = [];
+            if (oi > i) partes.push([i, oi]);
+            if (of < f) partes.push([of, f]);
+            return partes;
+        });
+    }
+    return resto;
+}
+
+/**
+ * Horários livres do dia: expediente de cada profissional/espaço menos pausa,
+ * agendamentos e bloqueios. Hoje, só a partir de agora. Só mostra vagas em que
+ * caiba o serviço mais curto.
+ */
+function horariosLivres(
+    dia: Date,
+    entidades: EntidadeAgenda[],
+    expediente: Expediente[],
+    eventos: AgendamentoCalendario[],
+    duracaoMinima: number,
+): HorarioLivre[] {
+    const iso = toISO(dia);
+    const doDia = eventos.filter(e => getDateSP(e.start) === iso && e.status !== 'cancelado');
+    const hojeIso = getDateSP(new Date().toISOString());
+    if (iso < hojeIso) return [];
+    const agora = iso === hojeIso ? Math.ceil(getMinutosSP(new Date().toISOString()) / 15) * 15 : 0;
+
+    return entidades.flatMap(ent => {
+        const turnos = expediente.filter(x => x.tipo === ent.tipo && x.id === ent.id && x.dia_semana === dia.getDay());
+        const faixas = turnos.flatMap(t => {
+            const ini = paraMinutos(t.inicio);
+            let fim = paraMinutos(t.fim);
+            if (ini === null || fim === null) return [];
+            if (fim <= ini) fim = 24 * 60;
+            const pi = paraMinutos(t.pausa_inicio);
+            const pf = paraMinutos(t.pausa_fim);
+            return pi !== null && pf !== null && pf > pi ? subtrair([[ini, fim]], [[pi, pf]]) : [[ini, fim] as [number, number]];
+        });
+        const ocupados = doDia
+            .filter(e => ent.tipo === 'recurso' || e.profissional_id === ent.id || (e.tipo === 'bloqueio' && e.profissional_id === null))
+            .map(e => [getMinutosSP(e.start), minutoFim(e)] as [number, number]);
+        const comAgora: [number, number][] = agora > 0 ? [[0, agora], ...ocupados] : ocupados;
+
+        return subtrair(faixas, comAgora)
+            .filter(([i, f]) => f - i >= duracaoMinima)
+            .map(([i, f]) => ({ inicio: i, fim: f, entidadeId: ent.id, entidadeNome: ent.nome }));
+    }).sort((x, y) => x.inicio - y.inicio || x.entidadeNome.localeCompare(y.entidadeNome));
+}
+
 function DayTimeline({
     dia,
     agendamentos,
+    livres,
+    mostrarQuem,
     onDetalhe,
     onNovo,
     loading,
 }: {
     dia: Date;
     agendamentos: AgendamentoCalendario[];
+    livres: HorarioLivre[];
+    /** Na visão de todos, cada vaga diz de quem é. */
+    mostrarQuem: boolean;
     onDetalhe: (a: AgendamentoCalendario) => void;
-    onNovo: (hora: string) => void;
+    onNovo: (hora: string, entidadeId?: number) => void;
     loading: boolean;
 }) {
     const iso = toISO(dia);
@@ -701,11 +787,11 @@ function DayTimeline({
         );
     }
 
-    if (dayEvents.length === 0) {
+    if (dayEvents.length === 0 && livres.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center gap-3 px-6 pb-28 pt-16 text-center">
-                <p className="text-sm font-medium text-primary">Dia livre</p>
-                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Nenhum agendamento para este dia</p>
+                <p className="text-sm font-medium text-primary">Nenhum horário neste dia</p>
+                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Sem agendamentos e sem expediente livre. Dá para marcar fora do horário mesmo assim.</p>
                 <button onClick={() => onNovo('09:00')} className="btn-primary text-sm mt-1">
                     <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 5v14M5 12h14" />
@@ -716,9 +802,46 @@ function DayTimeline({
         );
     }
 
+    type Item = { tipo: 'evento'; inicio: number; evento: AgendamentoCalendario } | { tipo: 'livre'; inicio: number; livre: HorarioLivre };
+    const itens: Item[] = [
+        ...dayEvents.map(e => ({ tipo: 'evento' as const, inicio: getMinutosSP(e.start), evento: e })),
+        ...livres.map(l => ({ tipo: 'livre' as const, inicio: l.inicio, livre: l })),
+    ].sort((x, y) => x.inicio - y.inicio || (x.tipo === 'evento' ? -1 : 1));
+
     return (
         <div className="space-y-2 px-4 py-3 pb-28">
-            {dayEvents.map(a => {
+            {itens.map(item => {
+                if (item.tipo === 'livre') {
+                    const l = item.livre;
+                    const cor = corDaEquipe(l.entidadeId);
+                    return (
+                        <button
+                            key={`livre-${l.entidadeId}-${l.inicio}`}
+                            type="button"
+                            onClick={() => onNovo(paraHora(l.inicio), l.entidadeId)}
+                            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-(--bg-surface-2) active:scale-[0.99]"
+                            style={{ border: '1px dashed var(--border-strong)' }}
+                        >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--jade-light)', color: 'var(--jade)' }} aria-hidden>
+                                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium text-primary">
+                                    Livre · {paraHora(l.inicio)} – {paraHora(l.fim)}
+                                </span>
+                                {mostrarQuem && (
+                                    <span className="mt-0.5 flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: cor.accent }} />
+                                        {l.entidadeNome}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="shrink-0 text-xs font-semibold" style={{ color: 'var(--accent)' }}>Agendar</span>
+                        </button>
+                    );
+                }
+
+                const a = item.evento;
                 const { accent, bg, text } = slotColor(a);
                 const initials = a.title.trim().split(/\s+/).map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase();
                 return (
@@ -730,7 +853,7 @@ function DayTimeline({
                     >
                         <div
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                            style={{ background: accent + '30', color: accent }}
+                            style={{ background: `color-mix(in srgb, ${accent} 18%, transparent)`, color: accent }}
                         >
                             {a.tipo !== 'agendamento' ? (
                                 <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -743,7 +866,7 @@ function DayTimeline({
                                 {a.title}
                             </p>
                             <p className="text-xs opacity-80" style={{ color: text }}>
-                                {fmtHora(a.start)} – {fmtHora(a.end)}
+                                {fmtHora(a.start)} – {fmtHora(a.end)}{a.servico_nome ? ` · ${a.servico_nome}` : ''}
                             </p>
                             {a.profissional_nome && (
                                 <p className="mt-0.5 flex items-center gap-1 text-[11px] opacity-70" style={{ color: text }}>
@@ -973,7 +1096,7 @@ function DetalheModal({
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-export default function Agenda({ tenant, agenda, recursos, profissionais, servicos, faixa_horaria }: Props) {
+export default function Agenda({ tenant, agenda, recursos, profissionais, servicos, faixa_horaria, expediente = [] }: Props) {
     const usaRecursos = agenda.modo === 'recurso';
     const entidades = useMemo<EntidadeAgenda[]>(() =>
         usaRecursos
@@ -1082,6 +1205,14 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
         () => entidades.find(e => e.id === entidadeId)?.tipo ?? (usaRecursos ? 'recurso' : 'profissional'),
         [entidades, entidadeId, usaRecursos],
     );
+
+    // Vagas do dia para a lista do celular: da pessoa/espaço escolhido ou de todos.
+    const livresDoDia = useMemo(() => {
+        const alvo = entidadeId === ALL_PROFESSIONALS_ID ? entidades : entidades.filter(e => e.id === entidadeId);
+        const duracoes = servicos.map(s => s.duracao_minutos).filter(d => d > 0);
+        const duracaoMinima = duracoes.length > 0 ? Math.min(...duracoes) : 30;
+        return horariosLivres(diaAtivo, alvo, expediente, agendamentos, duracaoMinima);
+    }, [agendamentos, diaAtivo, entidadeId, entidades, expediente, servicos]);
 
     const servicosDisponiveis = useMemo(() => servicos.filter(servico =>
         (tipoEntidade === 'recurso' || servico.profissional_ids.length === 0 || servico.profissional_ids.includes(novoProfissionalId))
@@ -1398,7 +1529,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                     {entidades.length > 0 && (
                         <div className="flex items-center justify-between gap-3 px-4 pb-3">
                             <p className="min-w-0 flex-1 text-[11px] leading-relaxed" style={{ color: 'var(--text-3)' }}>
-                                Toque em um agendamento para ver, editar ou cancelar.
+                                Toque numa vaga para agendar ou num horário para ver detalhes.
                             </p>
                             <Link
                                 href={route(usaRecursos ? 'tenant.recursos.index' : 'tenant.profissionais.index')}
@@ -1459,8 +1590,14 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                     <DayTimeline
                         dia={diaAtivo}
                         agendamentos={agendamentos}
+                        livres={livresDoDia}
+                        mostrarQuem={entidadeId === ALL_PROFESSIONALS_ID}
                         onDetalhe={abrirDetalhe}
-                        onNovo={hora => setModalNova({ data: toISO(diaAtivo), hora })}
+                        onNovo={(hora, entidade) => setModalNova({
+                            data: toISO(diaAtivo),
+                            hora,
+                            profissionalId: tipoEntidade === 'profissional' ? entidade : undefined,
+                        })}
                         loading={loading}
                     />
                 )}

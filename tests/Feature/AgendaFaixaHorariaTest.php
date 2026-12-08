@@ -66,4 +66,36 @@ class AgendaFaixaHorariaTest extends TestCase
                 ->where('faixa_horaria.inicio', 9)
                 ->where('faixa_horaria.fim', 23));
     }
+
+    public function test_expediente_traz_turnos_e_pausa_dos_profissionais_ativos(): void
+    {
+        $tenant = $this->tenant();
+        $ana = Profissional::create(['tenant_id' => $tenant->id, 'nome' => 'Ana', 'ativo' => true]);
+        $ana->horarios()->create([
+            'dia_semana' => 2, 'hora_inicio' => '09:00:00', 'hora_fim' => '18:00:00',
+            'intervalo_inicio' => '12:00:00', 'intervalo_fim' => '13:00:00',
+        ]);
+        $ex = Profissional::create(['tenant_id' => $tenant->id, 'nome' => 'Ex', 'ativo' => false]);
+        $ex->horarios()->create(['dia_semana' => 2, 'hora_inicio' => '08:00', 'hora_fim' => '20:00']);
+
+        $this->assertSame([[
+            'tipo' => 'profissional', 'id' => $ana->id, 'dia_semana' => 2,
+            'inicio' => '09:00', 'fim' => '18:00', 'pausa_inicio' => '12:00', 'pausa_fim' => '13:00',
+        ]], AgendaController::expediente($tenant));
+    }
+
+    public function test_expediente_no_modo_por_espaco_usa_horario_dos_recursos(): void
+    {
+        $tenant = $this->tenant('quadra');
+        $tenant->update(['configuracoes' => ['agenda' => ['modo' => 'recurso']]]);
+        $quadra = Recurso::create(['tenant_id' => $tenant->id, 'nome' => 'Quadra 1', 'duracao_padrao_minutos' => 60, 'ativo' => true]);
+        $quadra->horariosFuncionamento()->create(['dia_semana' => 5, 'abertura' => '17:00', 'fechamento' => '00:00']);
+
+        $expediente = AgendaController::expediente($tenant->fresh());
+
+        $this->assertCount(1, $expediente);
+        $this->assertSame(['recurso', $quadra->id, '17:00', '00:00'], [
+            $expediente[0]['tipo'], $expediente[0]['id'], $expediente[0]['inicio'], $expediente[0]['fim'],
+        ]);
+    }
 }

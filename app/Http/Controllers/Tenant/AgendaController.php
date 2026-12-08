@@ -26,6 +26,7 @@ class AgendaController extends Controller
             'tenant' => $tenant,
             'agenda' => $tenant->agendaConfig(),
             'faixa_horaria' => self::faixaHoraria($tenant),
+            'expediente' => self::expediente($tenant),
             'recursos' => $tenant->agendaUsaRecursos() ? $tenant->recursos()->where('ativo', true)->get() : collect(),
             'profissionais' => ! $tenant->agendaUsaProfissionais()
                 ? collect()
@@ -91,6 +92,52 @@ class AgendaController extends Controller
             'inicio' => max(0, intdiv((int) $faixas->min(0), 60) - 1),
             'fim' => min(24, (int) ceil($faixas->max(1) / 60) + 1),
         ];
+    }
+
+    /**
+     * Horário de trabalho de cada profissional (ou espaço) por dia da semana, para
+     * a agenda do celular mostrar os horários livres entre os agendamentos.
+     *
+     * @return list<array{tipo: string, id: int, dia_semana: int, inicio: string, fim: string, pausa_inicio: ?string, pausa_fim: ?string}>
+     */
+    public static function expediente(Tenant $tenant): array
+    {
+        $hora = static fn (?string $h): ?string => $h ? substr($h, 0, 5) : null;
+
+        // Mesmo critério da tela: só o modo "recurso" mostra a agenda por espaço;
+        // no modo combinado as colunas são os profissionais.
+        if ($tenant->agendaConfig()['modo'] === 'recurso') {
+            return HorarioFuncionamento::query()
+                ->whereIn('recurso_id', $tenant->recursos()->where('ativo', true)->select('id'))
+                ->orderBy('dia_semana')
+                ->get()
+                ->map(fn ($h) => [
+                    'tipo' => 'recurso',
+                    'id' => (int) $h->recurso_id,
+                    'dia_semana' => (int) $h->dia_semana,
+                    'inicio' => $hora($h->abertura),
+                    'fim' => $hora($h->fechamento),
+                    'pausa_inicio' => null,
+                    'pausa_fim' => null,
+                ])->values()->all();
+        }
+
+        return HorarioProfissional::query()
+            ->whereIn('profissional_id', $tenant->profissionais()
+                ->where('ativo', true)
+                ->when(TenantAccess::profissionalId($tenant), fn ($q, $id) => $q->whereKey($id))
+                ->select('id'))
+            ->orderBy('dia_semana')
+            ->get()
+            ->map(fn ($h) => [
+                'tipo' => 'profissional',
+                'id' => (int) $h->profissional_id,
+                'dia_semana' => (int) $h->dia_semana,
+                'inicio' => $hora($h->hora_inicio),
+                'fim' => $hora($h->hora_fim),
+                'pausa_inicio' => $hora($h->intervalo_inicio),
+                'pausa_fim' => $hora($h->intervalo_fim),
+            ])->values()->all();
     }
 
     public function disponibilidade(Request $request): JsonResponse
