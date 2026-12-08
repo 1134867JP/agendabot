@@ -1,11 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import LandingLayout from '@/Layouts/LandingLayout';
+import { VERDE, VERDE_CLARO, TINTA_SOBRE_VERDE } from '@/lib/marca';
 
 // ── Paleta ────────────────────────────────────────────────────────────────────
-const INDIGO = '#14b8a6';
-const JADE   = '#5eead4';
-const DARK   = '#0d1012';
+const INDIGO = VERDE;
+const JADE = VERDE_CLARO;
 
 // ── Chat mockup ───────────────────────────────────────────────────────────────
 const chatMessages = [
@@ -27,7 +27,7 @@ function ChatMockup() {
     return (
         <div
             className="relative mx-auto w-64 overflow-hidden rounded-[28px] shadow-2xl"
-            style={{ background: '#ECE5DD', border: '7px solid #1a1a2e' }}
+            style={{ background: '#ECE5DD', border: '7px solid #2b3330' }}
         >
             {/* Status bar */}
             <div className="flex justify-between px-4 pt-2 text-[9px] font-medium text-white" style={{ background: '#075E54' }}>
@@ -94,7 +94,7 @@ function FloatCard({ text, sub, style, className = '' }: { text: string; sub: st
         <div
             className={`absolute flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-xl ${className}`}
             style={{
-                background: 'rgba(17,19,32,0.92)',
+                background: 'rgba(31,38,36,0.94)',
                 border: '1px solid rgba(255,255,255,0.1)',
                 backdropFilter: 'blur(12px)',
                 animation: 'floatCard 0.4s ease-out forwards',
@@ -136,7 +136,7 @@ const features = [
         icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
         title: 'Atendimento humano quando precisar',
         desc: 'Assuma a conversa com um clique. O bot reconhece quando passar para você e avisa na hora.',
-        color: '#f59e0b',
+        color: VERDE_CLARO,
     },
 ];
 
@@ -164,7 +164,7 @@ const steps = [
         n: '03',
         title: 'Clientes agendam sozinhos',
         desc: 'O bot conversa, entende e confirma automaticamente. Você só aparece no final.',
-        color: '#f59e0b',
+        color: VERDE_CLARO,
     },
 ];
 
@@ -198,58 +198,25 @@ export default function Home() {
 
             {/* ── Hero ──────────────────────────────────────────────────────── */}
             <section className="relative flex flex-col items-center justify-center overflow-hidden px-5 pb-14 pt-24 sm:min-h-screen sm:px-6 sm:pb-16">
-                {/* Background glows */}
-                <div className="pointer-events-none absolute left-1/3 top-1/4 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.07] blur-[80px]" style={{ background: INDIGO }} />
-                <div className="pointer-events-none absolute right-1/4 bottom-1/3 h-80 w-80 rounded-full opacity-[0.05] blur-[60px]" style={{ background: JADE }} />
 
                 <div className="relative z-10 mx-auto grid max-w-6xl gap-8 sm:gap-12 lg:grid-cols-2 lg:items-center">
                     {/* Copy */}
                     <div>
-                        {/* Eyebrow */}
-                        <div
-                            className="mb-6 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium"
-                            style={{ borderColor: `${JADE}40`, color: JADE }}
-                        >
-                            <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: JADE }} />
-                            Agendamento automático via WhatsApp
-                        </div>
-
-                        {/* Headline — risco: duas fontes na mesma frase */}
-                        <h1 className="text-[42px] leading-[1.08] tracking-tight sm:text-5xl sm:leading-none lg:text-[62px]">
-                            <span
-                                className="block font-bold"
-                                style={{ fontFamily: "'DM Sans', sans-serif", color: 'rgba(232,230,225,0.95)' }}
-                            >
-                                Seu WhatsApp
-                            </span>
-                            <span
-                                className="block italic"
-                                style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.95)' }}
-                            >
-                                agenda enquanto
-                            </span>
-                            <span
-                                className="block font-bold"
-                                style={{ fontFamily: "'DM Sans', sans-serif", color: JADE }}
-                            >
-                                você trabalha.
-                            </span>
+                        <h1 className="font-titulo text-[40px] leading-[1.04] sm:text-5xl lg:text-[60px]" style={{ color: 'rgba(238,241,237,0.97)', fontStretch: '118%', fontWeight: 700 }}>
+                            Seu WhatsApp agenda enquanto você trabalha.
                         </h1>
 
-                        <p className="mt-6 max-w-sm text-[17px] leading-relaxed" style={{ color: 'rgba(232,230,225,0.5)' }}>
-                            Clientes mandam mensagem, encontram um horário e recebem a confirmação — sem planilha, sem "anota aí".
+                        <p className="mt-6 max-w-md text-[17px] leading-relaxed" style={{ color: 'rgba(238,241,237,0.72)' }}>
+                            O cliente manda mensagem, o bot mostra os horários livres e confirma. Você só abre o caderno e vê quem vem.
                         </p>
 
                         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                             <Link
                                 href={route('onboarding.step1')}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition-all hover:brightness-110 hover:shadow-indigo-500/20 hover:-translate-y-0.5 sm:w-auto"
-                                style={{ background: INDIGO }}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-[15px] font-semibold transition-colors hover:brightness-105 sm:w-auto"
+                                style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                             >
-                                Começar 14 dias grátis
-                                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M5 12h14M12 5l7 7-7 7"/>
-                                </svg>
+                                Testar 14 dias grátis
                             </Link>
                             <a
                                 href="#como-funciona"
@@ -261,7 +228,7 @@ export default function Home() {
                         </div>
 
                         {/* Trust line */}
-                        <div className="mt-5 flex flex-col items-start gap-2 text-[12px] sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" style={{ color: 'rgba(232,230,225,0.3)' }}>
+                        <div className="mt-5 flex flex-col items-start gap-2 text-[13px] sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" style={{ color: 'rgba(238,241,237,0.6)' }}>
                             {['Sem cartão para começar', 'Setup em 5 minutos', 'Cancele quando quiser'].map((t, i) => (
                                 <span key={i} className="flex items-center gap-1.5">
                                     <svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: JADE }}>
@@ -276,14 +243,9 @@ export default function Home() {
                     {/* Mockup + floating cards */}
                     <div className="flex justify-center lg:justify-end">
                         <div className="relative px-3 py-8 sm:px-10 sm:py-12 sm:pr-[60px]">
-                            {/* Phone glow */}
-                            <div
-                                className="absolute inset-8 rounded-[40px] blur-3xl opacity-20"
-                                style={{ background: `radial-gradient(circle, ${INDIGO}, transparent)` }}
-                            />
 
                             {/* Phone with subtle float */}
-                            <div style={{ animation: 'float 6s ease-in-out infinite' }}>
+                            <div>
                                 <ChatMockup />
                             </div>
 
@@ -323,7 +285,7 @@ export default function Home() {
             </section>
 
             {/* ── Stats bar ─────────────────────────────────────────────────── */}
-            <div style={{ background: 'rgba(99,102,241,0.06)', borderTop: '1px solid rgba(99,102,241,0.12)', borderBottom: '1px solid rgba(99,102,241,0.12)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.025)', borderTop: '1px solid rgba(255,255,255,0.06)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-10 px-6 py-7">
                     {[
                         { n: '14 dias', label: 'trial sem cartão' },
@@ -334,7 +296,7 @@ export default function Home() {
                         <div key={s.n} className="flex flex-col items-center gap-0.5">
                             <span
                                 className="text-2xl font-bold"
-                                style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.9)' }}
+                                style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.9)' }}
                             >
                                 {s.n}
                             </span>
@@ -345,65 +307,46 @@ export default function Home() {
             </div>
 
             {/* ── Como funciona ─────────────────────────────────────────────── */}
-            <section data-reveal id="como-funciona" className="px-6 py-28">
+            <section id="como-funciona" className="px-6 py-28">
                 <div className="mx-auto max-w-4xl">
                     <div className="mb-16 text-center">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: INDIGO }}>Como funciona</p>
                         <h2
                             className="text-4xl leading-tight"
-                            style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.95)' }}
+                            style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.95)' }}
                         >
-                            Pronto para receber agendamentos<br />
-                            <span style={{ color: 'rgba(232,230,225,0.5)' }}>em menos de uma tarde.</span>
+                            Pronto para receber agendamentos em menos de uma tarde.
                         </h2>
                     </div>
 
-                    <div className="relative grid gap-0 md:grid-cols-3">
-                        {steps.map((s, i) => (
-                            <div key={s.n} className="relative flex flex-col items-center text-center px-6">
-                                {/* Connector line */}
-                                {i < steps.length - 1 && (
-                                    <div
-                                        className="absolute top-7 left-[calc(50%+32px)] right-0 hidden h-px md:block"
-                                        style={{ background: `linear-gradient(to right, ${s.color}50, transparent)` }}
-                                    />
-                                )}
-
-                                {/* Number circle */}
-                                <div
-                                    className="relative z-10 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl text-sm font-bold"
-                                    style={{
-                                        background: `${s.color}15`,
-                                        border: `1.5px solid ${s.color}40`,
-                                        color: s.color,
-                                        fontFamily: 'Instrument Serif, Georgia, serif',
-                                        fontSize: '20px',
-                                    }}
+                    <ol className="mx-auto grid max-w-3xl gap-10 md:grid-cols-3 md:gap-8">
+                        {steps.map(s => (
+                            <li key={s.n} className="border-t pt-5" style={{ borderColor: 'rgba(238,241,237,0.12)' }}>
+                                <span
+                                    className="block text-[28px] leading-none"
+                                    style={{ color: VERDE, fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}
                                 >
-                                    {s.n}
-                                </div>
-
-                                <h3 className="mb-2.5 text-[15px] font-semibold" style={{ color: 'rgba(232,230,225,0.9)' }}>
+                                    {Number(s.n)}
+                                </span>
+                                <h3 className="mt-4 mb-2 text-[16px] font-semibold" style={{ color: 'rgba(232,230,225,0.92)' }}>
                                     {s.title}
                                 </h3>
-                                <p className="text-sm leading-relaxed" style={{ color: 'rgba(232,230,225,0.45)' }}>
+                                <p className="text-sm leading-relaxed" style={{ color: 'rgba(232,230,225,0.55)' }}>
                                     {s.desc}
                                 </p>
-                            </div>
+                            </li>
                         ))}
-                    </div>
+                    </ol>
                 </div>
             </section>
 
             {/* ── Para quem ─────────────────────────────────────────────────── */}
-            <section data-reveal id="para-quem" className="px-6 py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+            <section id="para-quem" className="px-6 py-20" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <div className="mx-auto max-w-4xl">
                     <div className="mb-14 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: JADE }}>Para quem é</p>
                             <h2
                                 className="text-4xl"
-                                style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.9)' }}
+                                style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.9)' }}
                             >
                                 Qualquer negócio que agenda.
                             </h2>
@@ -427,13 +370,6 @@ export default function Home() {
                                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = `${JADE}07`; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.02)'; }}
                             >
-                                {/* Index marker */}
-                                <span
-                                    className="hidden sm:block shrink-0 text-[11px] font-semibold tabular-nums"
-                                    style={{ color: 'rgba(232,230,225,0.15)', fontFamily: 'Instrument Serif, Georgia, serif', fontSize: '13px', width: '20px' }}
-                                >
-                                    {String(i + 1).padStart(2, '0')}
-                                </span>
 
                                 {/* Title */}
                                 <h3
@@ -485,16 +421,14 @@ export default function Home() {
             </section>
 
             {/* ── Features ──────────────────────────────────────────────────── */}
-            <section data-reveal id="funcionalidades" className="px-6 py-24">
+            <section id="funcionalidades" className="px-6 py-24">
                 <div className="mx-auto max-w-4xl">
                     <div className="mb-14 text-center">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: INDIGO }}>Funcionalidades</p>
                         <h2
                             className="text-4xl"
-                            style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.9)' }}
+                            style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.9)' }}
                         >
-                            Tudo o que você precisa,<br />
-                            <span className="italic" style={{ color: 'rgba(232,230,225,0.45)' }}>nada do que não precisa.</span>
+                            Tudo o que você precisa, nada do que não precisa.
                         </h2>
                     </div>
 
@@ -506,7 +440,6 @@ export default function Home() {
                                 style={{
                                     background: 'rgba(255,255,255,0.03)',
                                     border: '1px solid rgba(255,255,255,0.07)',
-                                    borderTop: `2px solid ${f.color}`,
                                 }}
                                 onMouseEnter={e => {
                                     (e.currentTarget as HTMLElement).style.background = `${f.color}06`;
@@ -533,19 +466,13 @@ export default function Home() {
             </section>
 
             {/* ── CTA final ─────────────────────────────────────────────────── */}
-            <section data-reveal className="relative px-6 py-28 overflow-hidden" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                {/* Mesh gradient background */}
-                <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 60% 70% at 50% 50%, ${INDIGO}0d 0%, transparent 70%)` }} />
-                <div className="pointer-events-none absolute left-1/4 top-0 h-64 w-64 -translate-y-1/2 rounded-full blur-3xl" style={{ background: `${JADE}08` }} />
-                <div className="pointer-events-none absolute right-1/4 bottom-0 h-48 w-48 translate-y-1/2 rounded-full blur-3xl" style={{ background: `${INDIGO}0a` }} />
+            <section className="relative px-6 py-28 overflow-hidden" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <div className="relative mx-auto max-w-2xl text-center">
-                    <p className="mb-4 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: JADE }}>Comece hoje</p>
                     <h2
                         className="mb-4 text-4xl leading-tight sm:text-5xl sm:leading-none"
-                        style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.95)' }}
+                        style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.95)' }}
                     >
-                        Chega de anotar horário<br />
-                        <span className="italic" style={{ color: 'rgba(232,230,225,0.5)' }}>no bloco de notas.</span>
+                        Chega de anotar horário no bloco de notas.
                     </h2>
                     <p className="mb-10 text-base" style={{ color: 'rgba(232,230,225,0.45)' }}>
                         14 dias gratuitos. Sem cartão. Cancele quando quiser.
@@ -553,13 +480,10 @@ export default function Home() {
 
                     <Link
                         href={route('onboarding.step1')}
-                        className="inline-flex items-center gap-2.5 rounded-2xl px-8 py-4 text-base font-semibold text-white transition-all hover:brightness-110 hover:-translate-y-0.5"
-                        style={{ background: INDIGO, boxShadow: `0 18px 36px -12px ${INDIGO}55` }}
+                        className="inline-flex items-center gap-2.5 rounded-2xl px-8 py-4 text-base font-semibold transition-all hover:brightness-110 hover:-translate-y-0.5"
+                        style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                     >
                         Criar minha conta grátis
-                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M5 12h14M12 5l7 7-7 7"/>
-                        </svg>
                     </Link>
 
                     <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-[12px]" style={{ color: 'rgba(232,230,225,0.3)' }}>

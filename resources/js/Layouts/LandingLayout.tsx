@@ -1,10 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import ForceDark from '@/Components/ForceDark';
-import { useRevelarAoRolar } from '@/hooks/useRevelarAoRolar';
+import { VERDE, TINTA_SOBRE_VERDE } from '@/lib/marca';
 
-const DARK  = '#0d1012';
-const INDIGO = '#14b8a6';
+const DARK  = '#171c1a';
+const INDIGO = VERDE;
 
 interface Props {
     children: React.ReactNode;
@@ -16,7 +16,7 @@ function LandingNavbar({ currentPage, scrolled }: { currentPage?: string; scroll
         <header
             className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
             style={{
-                background:    scrolled ? 'rgba(13,16,18,0.92)' : 'transparent',
+                background:    scrolled ? 'rgba(23,28,26,0.94)' : 'transparent',
                 backdropFilter: scrolled ? 'blur(12px)' : 'none',
                 borderBottom:  scrolled ? '1px solid rgba(110,215,189,0.14)' : 'none',
             }}
@@ -25,7 +25,7 @@ function LandingNavbar({ currentPage, scrolled }: { currentPage?: string; scroll
                 <Link
                     href={route('home')}
                     className="inline-flex min-h-11 shrink-0 items-center text-xl italic"
-                    style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.95)' }}
+                    style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.95)' }}
                 >
                     Agendabot
                 </Link>
@@ -82,18 +82,15 @@ function LandingNavbar({ currentPage, scrolled }: { currentPage?: string; scroll
 
                 <Link
                     href={route('onboarding.step1')}
-                    className="hidden min-h-11 md:inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition-all hover:brightness-110 hover:-translate-y-px"
-                    style={{ background: INDIGO, boxShadow: '0 4px 14px rgba(45,157,130,0.22)' }}
+                    className="hidden min-h-11 md:inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-semibold transition-all hover:brightness-110 hover:-translate-y-px"
+                    style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                 >
                     Começar grátis
-                    <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M5 12h14M12 5l7 7-7 7"/>
-                    </svg>
                 </Link>
                 <Link
                     href={route('onboarding.step1')}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 py-1.5 text-[12px] font-semibold text-white transition-all md:hidden"
-                    style={{ background: INDIGO }}
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-all md:hidden"
+                    style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                 >
                     Começar
                 </Link>
@@ -108,7 +105,7 @@ function LandingFooter() {
             <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center sm:flex-row sm:justify-between sm:text-left">
                 <span
                     className="text-lg font-semibold italic"
-                    style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(255,255,255,0.6)' }}
+                    style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(255,255,255,0.6)' }}
                 >
                     Agendabot
                 </span>
@@ -129,7 +126,6 @@ function LandingFooter() {
 
 export default function LandingLayout({ children, currentPage }: Props) {
     const [scrolled, setScrolled] = useState(false);
-    useRevelarAoRolar();
 
     useEffect(() => {
         const handler = () => setScrolled(window.scrollY > 20);
@@ -139,7 +135,7 @@ export default function LandingLayout({ children, currentPage }: Props) {
 
     return (
         <ForceDark>
-            <div style={{ background: DARK, color: 'white', fontFamily: "'DM Sans', sans-serif", minHeight: '100vh' }}>
+            <div style={{ background: DARK, color: 'white', minHeight: '100vh' }}>
                 <LandingNavbar currentPage={currentPage} scrolled={scrolled} />
                 {children}
                 <LandingFooter />

@@ -15,7 +15,7 @@ export default function EstabelecimentoCreate(_: PageProps) {
                     >
                         🏢
                     </div>
-                    <h1 className="text-2xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>
+                    <h1 className="text-2xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>
                         Novo estabelecimento
                     </h1>
                     <p className="mt-2 text-sm" style={{ color: 'var(--text-3)' }}>

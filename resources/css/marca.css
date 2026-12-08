@@ -1,5 +1,5 @@
 /*
-  Identidade do painel (área logada).
+  Identidade do Agendabot (painel, site, login e página de agendamento).
 
   O painel é usado no celular, entre um cliente e outro, para responder a
   uma pergunta: quem vem agora e o que falta fazer. A referência visual é o
@@ -15,11 +15,10 @@
     linhas finas organizam a tela.
 
   Fica fora de @layer de propósito: precisa vencer os tokens de app.css e
-  ui.css. Só vale com a classe .painel no <html>, posta pelo AppLayout, para
-  não mudar o site público.
+  ui.css. Vale com a classe .marca no <html>, posta em app.blade.php.
 */
 
-html.painel {
+html.marca {
     --font-sans: Archivo, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
     --font-titulo: Archivo, ui-sans-serif, system-ui, sans-serif;
 
@@ -54,7 +53,7 @@ html.painel {
     --aurora-b:        transparent;
 }
 
-html.painel.light {
+html.marca.light {
     --bg-app:        #f3f4f1;
     --bg-sidebar:    #eceee9;
     --bg-surface:    #ffffff;
@@ -82,26 +81,26 @@ html.painel.light {
 }
 
 /* Números de horário e valores alinham em coluna. */
-html.painel body {
+html.marca body {
     font-feature-settings: 'tnum' 1;
 }
 
 /* Títulos: mesma família, mais larga e pesada. */
-html.painel .font-titulo,
-html.painel .page-title {
+html.marca .font-titulo,
+html.marca .page-title {
     font-family: var(--font-titulo);
     font-stretch: 112%;
     font-weight: 650;
     letter-spacing: -0.02em;
 }
 
-html.painel .page-title {
+html.marca .page-title {
     font-size: 1.625rem;
     line-height: 1.15;
 }
 
 /* Rótulos de formulário em frase normal, não em caixa alta espaçada. */
-html.painel .label {
+html.marca .label {
     font-size: 0.8125rem;
     font-weight: 500;
     letter-spacing: 0;
@@ -110,7 +109,7 @@ html.painel .label {
 }
 
 /* Botão principal liso: sem reflexo nem sombra colorida. */
-html.painel .btn-primary {
+html.marca .btn-primary {
     background: var(--accent);
     box-shadow: none;
     font-weight: 600;
@@ -121,17 +120,17 @@ html.painel .btn-primary {
     }
 }
 
-html.painel .btn-secondary {
+html.marca .btn-secondary {
     background: transparent;
     box-shadow: none;
 }
 
-html.painel .card-hover:hover {
+html.marca .card-hover:hover {
     transform: none;
     box-shadow: none;
 }
 
-html.painel .nav-item.active,
-html.painel .active.nav-item {
+html.marca .nav-item.active,
+html.marca .active.nav-item {
     border-color: transparent;
 }

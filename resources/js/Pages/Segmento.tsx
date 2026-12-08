@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
 import LandingLayout from '@/Layouts/LandingLayout';
 import { TipoServico } from '@/types';
+import { VERDE, VERDE_CLARO, TINTA_SOBRE_VERDE } from '@/lib/marca';
 
-const TEAL = '#14b8a6';
-const JADE = '#5eead4';
+const TEAL = VERDE;
+const JADE = VERDE_CLARO;
 const TEXTO = 'rgba(232,230,225,0.92)';
 const TEXTO_SUAVE = 'rgba(232,230,225,0.5)';
 
@@ -155,7 +156,7 @@ function Conversa({ mensagens }: { mensagens: Mensagem[] }) {
     return (
         <div
             className="mx-auto w-full max-w-xs overflow-hidden rounded-[28px] shadow-2xl"
-            style={{ background: '#ECE5DD', border: '7px solid #1a1a2e' }}
+            style={{ background: '#ECE5DD', border: '7px solid #2b3330' }}
             aria-label="Exemplo de conversa no WhatsApp"
         >
             <div className="flex items-center gap-2 px-4 py-3" style={{ background: '#075E54' }}>
@@ -181,8 +182,8 @@ function BotaoComecar({ tipoServico, trialDias, texto }: { tipoServico: TipoServ
     return (
         <Link
             href={route('onboarding.step1', { tipo: tipoServico })}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition-all hover:brightness-110 sm:w-auto"
-            style={{ background: TEAL }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold shadow-lg transition-all hover:brightness-110 sm:w-auto"
+            style={{ background: TEAL, color: TINTA_SOBRE_VERDE }}
         >
             {texto ?? `Testar ${trialDias} dias grátis`}
         </Link>
@@ -237,7 +238,7 @@ export default function Segmento({ segmento, tipoServico, trialDias }: Props) {
                     <h2 className="mb-10 text-3xl font-bold" style={{ color: TEXTO }}>O que deixa de dar dor de cabeça</h2>
                     <div className="grid gap-4 md:grid-cols-3">
                         {c.dores.map(d => (
-                            <div key={d.titulo} className="rounded-2xl p-6" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderTop: `2px solid ${TEAL}` }}>
+                            <div key={d.titulo} className="rounded-2xl p-6" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
                                 <h3 className="mb-2 text-[15px] font-semibold" style={{ color: TEXTO }}>{d.titulo}</h3>
                                 <p className="text-sm leading-relaxed" style={{ color: TEXTO_SUAVE }}>{d.texto}</p>
                             </div>

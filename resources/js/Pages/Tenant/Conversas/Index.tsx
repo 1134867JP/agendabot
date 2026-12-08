@@ -138,18 +138,11 @@ function nomeDe(c: Conversa): string {
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
 
-const AVATAR_PALETTES = [
-    { bg: 'rgba(99,102,241,0.22)',  color: 'var(--tone-indigo-fg)' },
-    { bg: 'rgba(0,168,132,0.20)',   color: 'var(--tone-green)' },
-    { bg: 'rgba(251,191,36,0.20)',  color: 'var(--tone-amber-fg)' },
-    { bg: 'rgba(239,68,68,0.18)',   color: 'var(--danger-text)' },
-    { bg: 'rgba(168,85,247,0.20)',  color: 'var(--tone-purple-fg)' },
-    { bg: 'rgba(59,130,246,0.20)',  color: 'var(--tone-blue-fg)' },
-];
 
 function Avatar({ name, size = 'md', placeholder = false }: { name: string; size?: 'sm' | 'md' | 'lg'; placeholder?: boolean }) {
     const letter = name.charAt(0).toUpperCase() || '?';
-    const palette = AVATAR_PALETTES[(name.charCodeAt(0) || 0) % AVATAR_PALETTES.length];
+    // Tom neutro: a cor fica para o que tem significado (status da conversa).
+    const palette = { bg: 'var(--bg-surface-2)', color: 'var(--text-2)' };
     const dim = size === 'sm' ? 'h-8 w-8 text-[12px]' : size === 'lg' ? 'h-11 w-11 text-base' : 'h-10 w-10 text-sm';
     return (
         <div
@@ -167,11 +160,11 @@ function Avatar({ name, size = 'md', placeholder = false }: { name: string; size
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 
+/** Situação escrita, sem selo. Conversa encerrada é o normal e não ganha rótulo. */
 function StatusBadge({ status }: { status: string }) {
-    const dot = STATUS_DOT[status] ?? 'var(--text-3)';
+    if (status === 'encerrada') return null;
     return (
-        <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap" style={{ background: 'var(--bg-surface-2)', color: dot }}>
-            <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: dot }} />
+        <span className="shrink-0 whitespace-nowrap text-xs font-medium" style={{ color: STATUS_DOT[status] ?? 'var(--text-3)' }}>
             {STATUS_LABEL[status] ?? status}
         </span>
     );
@@ -794,18 +787,18 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
             <div
                 className={conversaNoCelular
                     ? 'flex flex-1 min-h-0 overflow-hidden'
-                    : telaFixa ? 'flex flex-1 min-h-0 overflow-hidden rounded-xl mx-3 mb-3 md:mx-4 md:mb-4' : 'flex overflow-hidden rounded-xl'}
-                style={{ border: conversaNoCelular ? undefined : '1px solid var(--border)', background: 'var(--bg-surface)' }}
+                    : telaFixa ? 'flex flex-1 min-h-0 overflow-hidden rounded-xl mx-3 mb-3 md:mx-4 md:mb-4' : '-mx-4 -mt-4 flex sm:-mx-6 sm:-mt-6'}
+                style={telaFixa ? { border: conversaNoCelular ? undefined : '1px solid var(--border)', background: 'var(--bg-surface)' } : undefined}
             >
                 {/* ── Painel esquerdo — lista de conversas ────────────────── */}
                 <div
                     className={`flex flex-col shrink-0 w-full md:w-72 ${showChat ? 'hidden md:flex' : 'flex'}`}
-                    style={{ borderRight: '1px solid var(--border)' }}
+                    style={{ borderRight: telaFixa ? '1px solid var(--border)' : undefined }}
                 >
                     {/* Header */}
                     <div className="px-4 pt-3.5 pb-2" style={{ borderBottom: '1px solid var(--border)' }}>
                         <div className="flex items-center justify-between gap-2 mb-2.5">
-                            <h2 className="text-[15px] font-semibold text-primary font-titulo">
+                            <h2 className={`font-titulo text-primary ${telaFixa ? 'text-[17px]' : 'text-[28px] leading-tight'}`}>
                                 Conversas
                             </h2>
                             <div className="flex items-center gap-1.5">
@@ -958,24 +951,26 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                             )}
                         </div>
 
-                        <div className="flex flex-wrap gap-1">
+                        <nav className="scroll-hidden -mb-2 flex gap-4 overflow-x-auto" aria-label="Filtrar conversas">
                             {statusFiltros.map(f => {
                                 const ativo = (filtros.status_v2 ?? '') === f.value;
                                 return (
                                     <button
                                         key={f.value}
                                         onClick={() => filtrarStatus(f.value)}
-                                        className="rounded-full px-2.5 py-1 text-[10px] font-medium transition-colors"
-                                        style={ativo
-                                            ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                                            : { background: 'var(--bg-surface-2)', color: 'var(--text-3)' }
-                                        }
+                                        aria-current={ativo ? 'page' : undefined}
+                                        className="flex min-h-10 shrink-0 items-center text-[13px] transition-colors"
+                                        style={{
+                                            color: ativo ? 'var(--text-1)' : 'var(--text-3)',
+                                            fontWeight: ativo ? 600 : 500,
+                                            borderBottom: `2px solid ${ativo ? 'var(--accent)' : 'transparent'}`,
+                                        }}
                                     >
                                         {f.label}
                                     </button>
                                 );
                             })}
-                        </div>
+                        </nav>
                     </div>
 
                     {/* Lista */}
@@ -1015,7 +1010,7 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                         <button
                                             key={c.id}
                                             onClick={() => selecionar(c)}
-                                            className="table-row-hover w-full px-3 py-3 text-left"
+                                            className="table-row-hover w-full py-3 pl-[13px] pr-4 text-left"
                                             style={{
                                                 borderBottom: '1px solid var(--border)',
                                                 background: ativo ? 'var(--accent-light)' : 'transparent',
@@ -1026,13 +1021,13 @@ export default function ConversasIndex({ conversas, filtros }: Props) {
                                                 <Avatar name={nomeDe(c)} placeholder={!nomeRealDe(c)} />
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex items-center justify-between gap-1">
-                                                        <p className="truncate text-[13px] font-semibold text-primary">{nomeDe(c)}</p>
-                                                        <span className="shrink-0 text-[10px]" style={{ color: 'var(--text-3)' }}>
+                                                        <p className="truncate text-[15px] font-medium text-primary">{nomeDe(c)}</p>
+                                                        <span className="shrink-0 text-xs tabular-nums" style={{ color: 'var(--text-3)' }}>
                                                             {fmtRelativo(c.ultima_mensagem_em)}
                                                         </span>
                                                     </div>
                                                     <div className="mt-0.5 flex items-center justify-between gap-1">
-                                                        <p className="truncate text-[11px]" style={{ color: 'var(--text-3)' }}>
+                                                        <p className="truncate text-[13px]" style={{ color: 'var(--text-3)' }}>
                                                             {previewDe(c)}
                                                         </p>
                                                         <StatusBadge status={c.status_v2} />
