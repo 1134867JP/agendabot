@@ -7,6 +7,7 @@ import './bootstrap';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { iniciarAppInstalavel } from './lib/instalarApp';
 import { iniciarTecladoVirtual } from './lib/tecladoVirtual';
+import { iniciarPuxarParaAtualizar } from './lib/puxarParaAtualizar';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from '@/Components/ThemeProvider';
@@ -28,6 +29,7 @@ router.on('error', () => {
 
 iniciarAppInstalavel();
 iniciarTecladoVirtual();
+iniciarPuxarParaAtualizar();
 
 createInertiaApp({
     title: tituloDaAba,

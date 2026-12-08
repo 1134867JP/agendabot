@@ -4,7 +4,8 @@ import {
     Transition,
     TransitionChild,
 } from '@headlessui/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, useState } from 'react';
+import { useArrastarParaFechar } from '@/hooks/useArrastarParaFechar';
 
 export default function Modal({
     children,
@@ -21,6 +22,8 @@ export default function Modal({
     const close = () => {
         if (closeable) onClose();
     };
+    const [painel, setPainel] = useState<HTMLElement | null>(null);
+    useArrastarParaFechar(painel, close, show && closeable);
 
     const maxWidthClass = {
         sm: 'sm:max-w-sm',
@@ -58,6 +61,7 @@ export default function Modal({
                     leaveTo="translate-y-full sm:translate-y-0 sm:scale-95 sm:opacity-0"
                 >
                     <DialogPanel
+                        ref={setPainel}
                         className={`glass-pop relative max-h-[92dvh] w-full transform overflow-y-auto rounded-t-3xl transition-all sm:mx-auto sm:mb-6 sm:w-full sm:rounded-2xl ${maxWidthClass}`}
                         style={{
                             color: 'var(--text-1)',

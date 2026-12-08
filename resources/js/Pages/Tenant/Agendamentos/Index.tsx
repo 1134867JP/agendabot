@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from "@inertiajs/react";
+import { useArrastarParaFechar } from "@/hooks/useArrastarParaFechar";
 import { corDaEquipe } from "@/lib/coresEquipe";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -334,6 +335,9 @@ function EditarReservaModal({
         });
     };
 
+    const [painel, setPainel] = useState<HTMLDivElement | null>(null);
+    useArrastarParaFechar(painel, onClose);
+
     return (
         <div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs sm:items-center sm:px-4"
@@ -342,12 +346,16 @@ function EditarReservaModal({
             aria-labelledby="modal-editar-reserva"
         >
             <div
-                className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-7"
+                ref={setPainel}
+                className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-7"
                 style={{
                     background: "var(--bg-surface)",
                     border: "1px solid var(--border-strong)",
                 }}
             >
+                <div className="-mt-2 mb-2 flex justify-center sm:hidden" aria-hidden>
+                    <span className="h-1 w-10 rounded-full" style={{ background: "var(--border-strong)" }} />
+                </div>
                 <div className="mb-5 flex items-start justify-between">
                     <h3
                         id="modal-editar-reserva"
@@ -660,6 +668,9 @@ function NovaReservaModal({
     const datePart = (iso: string) => iso?.split("T")[0] ?? "";
     const timePart = (iso: string) => iso?.split("T")[1]?.slice(0, 5) ?? "";
 
+    const [painel, setPainel] = useState<HTMLDivElement | null>(null);
+    useArrastarParaFechar(painel, onClose);
+
     return (
         <div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs sm:items-center sm:px-4"
@@ -668,12 +679,16 @@ function NovaReservaModal({
             aria-labelledby="modal-nova-reserva"
         >
             <div
-                className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-7"
+                ref={setPainel}
+                className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-7"
                 style={{
                     background: "var(--bg-surface)",
                     border: "1px solid var(--border-strong)",
                 }}
             >
+                <div className="-mt-2 mb-2 flex justify-center sm:hidden" aria-hidden>
+                    <span className="h-1 w-10 rounded-full" style={{ background: "var(--border-strong)" }} />
+                </div>
                 <div className="mb-5 flex items-start justify-between">
                     <h3
                         id="modal-nova-reserva"

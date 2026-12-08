@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useArrastarParaFechar } from '@/hooks/useArrastarParaFechar';
 
 interface Props {
     open: boolean;
@@ -18,6 +19,8 @@ export default function ConfirmModal({
     const confirmRef = useRef<HTMLButtonElement>(null);
     const titleId = useId();
     const descriptionId = useId();
+    const [painel, setPainel] = useState<HTMLDivElement | null>(null);
+    useArrastarParaFechar(painel, onCancel, open);
 
     useEffect(() => {
         if (!open) return;
@@ -53,6 +56,7 @@ export default function ConfirmModal({
             aria-describedby={descriptionId}
         >
             <div
+                ref={setPainel}
                 className="glass-pop max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
                 style={{ border: '1px solid var(--border-strong)' }}
             >
