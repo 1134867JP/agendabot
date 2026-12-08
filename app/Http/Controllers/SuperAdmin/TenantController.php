@@ -105,12 +105,31 @@ class TenantController extends Controller
             ->with('success', 'Tenant atualizado.');
     }
 
+    /**
+     * Remove o estabelecimento e tudo dele. Agendamentos e conversas não caem
+     * em cascata no banco (de propósito, para nada sumir por engano), então
+     * saem primeiro, na mesma transação. Logins que só pertenciam a este
+     * estabelecimento também saem: sem isso o e-mail do dono fica preso e não
+     * dá para recriar a conta com ele.
+     */
     public function destroy(Tenant $tenant): RedirectResponse
     {
-        $tenant->delete();
+        $nome = $tenant->nome;
+
+        DB::transaction(function () use ($tenant): void {
+            $usuarios = $tenant->users()->where('is_super_admin', false)->pluck('users.id');
+
+            DB::table('agendamentos')->where('tenant_id', $tenant->id)->delete();
+            DB::table('conversas')->where('tenant_id', $tenant->id)->delete();
+            $tenant->delete();
+
+            User::whereIn('id', $usuarios)
+                ->whereDoesntHave('tenants')
+                ->delete();
+        });
 
         return redirect()->route('superadmin.tenants.index')
-            ->with('success', 'Tenant removido.');
+            ->with('success', "\"{$nome}\" foi excluído com todos os dados.");
     }
 
     public function toggleAtivo(Tenant $tenant): RedirectResponse

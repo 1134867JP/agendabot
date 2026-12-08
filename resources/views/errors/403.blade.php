@@ -15,9 +15,9 @@
             {{ $exception->getMessage() ?: 'Entre em contato com o administrador se acredita que isso é um erro.' }}
         </p>
         <div class="actions">
-            <a href="javascript:history.back()" class="btn-primary">← Voltar</a>
+            <a href="{{ url()->previous() }}" target="_top" class="btn-primary">← Voltar</a>
             @auth
-            <a href="{{ url('/dashboard') }}" class="btn-secondary">Meu painel</a>
+            <a href="{{ url('/dashboard') }}" target="_top" class="btn-secondary">Meu painel</a>
             @endauth
         </div>
     @endslot

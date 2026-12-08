@@ -16,8 +16,8 @@
             Nossa equipe já foi notificada. Tente novamente em alguns instantes.
         </p>
         <div class="actions">
-            <a href="javascript:location.reload()" class="btn-primary">↺ Tentar novamente</a>
-            <a href="{{ url('/') }}" class="btn-secondary">Ir para o início</a>
+            <a href="{{ request()->isMethod('GET') ? url()->full() : url()->previous() }}" target="_top" class="btn-primary">↺ Tentar novamente</a>
+            <a href="{{ url('/') }}" target="_top" class="btn-secondary">Ir para o início</a>
         </div>
     @endslot
 @endcomponent

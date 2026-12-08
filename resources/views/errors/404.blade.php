@@ -15,9 +15,9 @@
             Verifique a URL ou volte para o início.
         </p>
         <div class="actions">
-            <a href="{{ url('/') }}" class="btn-primary">← Ir para o início</a>
+            <a href="{{ url('/') }}" target="_top" class="btn-primary">← Ir para o início</a>
             @auth
-            <a href="{{ url('/dashboard') }}" class="btn-secondary">Meu painel</a>
+            <a href="{{ url('/dashboard') }}" target="_top" class="btn-secondary">Meu painel</a>
             @endauth
         </div>
     @endslot

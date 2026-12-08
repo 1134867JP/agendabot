@@ -15,7 +15,7 @@
             Voltaremos em breve. Obrigado pela paciência!
         </p>
         <div class="actions">
-            <a href="javascript:location.reload()" class="btn-primary">↺ Tentar novamente</a>
+            <a href="{{ request()->isMethod('GET') ? url()->full() : url()->previous() }}" target="_top" class="btn-primary">↺ Tentar novamente</a>
         </div>
     @endslot
 @endcomponent

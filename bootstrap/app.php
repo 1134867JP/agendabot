@@ -17,8 +17,10 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -85,5 +87,35 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             ErrorAlerter::avisar($e);
+        });
+
+        // Erro num clique dentro do painel (visita Inertia): o Inertia mostraria a
+        // página de erro dentro de uma janela sobreposta, onde os botões não
+        // funcionam. Volta para a tela de onde a pessoa veio, com um aviso.
+        // Fora de produção (debug ligado) a tela de erro detalhada continua.
+        $exceptions->respond(function (SymfonyResponse $response, Throwable $e, Request $request) {
+            $status = $response->getStatusCode();
+            if (! $request->header('X-Inertia') || config('app.debug') || ! in_array($status, [403, 404, 419, 500, 503], true)) {
+                return $response;
+            }
+
+            $mensagem = match ($status) {
+                403 => 'Você não tem permissão para fazer isso.',
+                404 => 'Não encontramos o que você procurava. Pode ter sido removido.',
+                419 => 'A página ficou aberta muito tempo. Tente de novo.',
+                503 => 'O sistema está em manutenção. Tente de novo em alguns minutos.',
+                default => 'Algo deu errado e não foi possível concluir. Nossa equipe já foi avisada.',
+            };
+
+            // Só volta para uma página do próprio site; se a anterior é a própria
+            // que quebrou, voltar para ela daria laço.
+            $anterior = $request->headers->get('referer')
+                ?? ($request->hasSession() ? $request->session()->previousUrl() : null);
+            $doSite = $anterior && ($anterior === url('/') || str_starts_with($anterior, url('/').'/'));
+            $destino = $doSite && $anterior !== $request->fullUrl()
+                ? $anterior
+                : ($request->user()?->is_super_admin ? route('superadmin.dashboard') : url('/dashboard'));
+
+            return redirect()->to($destino)->with('erro', $mensagem);
         });
     })->create();

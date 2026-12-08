@@ -49,7 +49,7 @@ export default function TenantsIndex({ tenants }: Props) {
     const excluir = async (t: TenantWithCounts) => {
         if (await confirm({
             title: 'Excluir tenant',
-            message: `Excluir "${t.nome}"? Todos os dados serão removidos e esta ação não pode ser desfeita.`,
+            message: `Excluir "${t.nome}"? Agendamentos, clientes, conversas e o login de quem só usa este estabelecimento serão apagados. Não dá para desfazer.`,
             confirmLabel: 'Excluir tenant',
             variant: 'danger',
         })) {

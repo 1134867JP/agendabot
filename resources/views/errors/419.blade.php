@@ -15,7 +15,7 @@
             Volte à página anterior e tente novamente.
         </p>
         <div class="actions">
-            <a href="javascript:history.back()" class="btn-primary">← Voltar e tentar novamente</a>
+            <a href="{{ url()->previous() }}" target="_top" class="btn-primary">← Voltar e tentar novamente</a>
         </div>
     @endslot
 @endcomponent

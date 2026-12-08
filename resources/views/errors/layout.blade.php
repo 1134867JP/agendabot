@@ -146,7 +146,7 @@
     </style>
 </head>
 <body>
-    <a href="{{ url('/') }}" class="logo">
+    <a href="{{ url('/') }}" target="_top" class="logo">
         <span class="logo-icon">A</span>
         <span class="logo-name">Agendabot</span>
     </a>
