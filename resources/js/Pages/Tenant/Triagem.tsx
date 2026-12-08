@@ -98,7 +98,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                             </p>
                         </div>
                     </div>
-                    <div className="flex justify-end px-4 py-3 sm:px-6" style={{ background: 'var(--bg-card)', borderTop: '1px solid var(--border)' }}>
+                    <div className="flex justify-end px-4 py-3 sm:px-6" style={{ background: 'var(--bg-surface-2)', borderTop: '1px solid var(--border)' }}>
                         <Link href={route('tenant.configuracoes.index')} className="btn-secondary min-h-10 text-xs">
                             Alterar horário do estabelecimento
                         </Link>
@@ -159,7 +159,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                             {errors.palavras_chave_humano && <p className="mt-2 text-xs text-red-400">{errors.palavras_chave_humano}</p>}
                         </div>
 
-                        <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+                        <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
                             <div className="flex items-center justify-between gap-4">
                                 <div>
                                     <p className="text-sm font-medium text-primary">Transferir quando estiver fechado</p>
