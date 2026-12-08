@@ -185,23 +185,6 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Site público: blocos que aparecem ao rolar ([data-reveal])          */
-/* ------------------------------------------------------------------ */
-
-.js-reveal [data-reveal] {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0);
-    transition:
-        opacity 700ms var(--ease-out),
-        transform 700ms var(--ease-out);
-}
-
-.js-reveal [data-reveal].is-visible {
-    opacity: 1;
-    transform: none;
-}
-
-/* ------------------------------------------------------------------ */
 /* Menos movimento                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -230,11 +213,5 @@
 
     .pressable:active:not(:disabled) {
         transform: none;
-    }
-
-    .js-reveal [data-reveal] {
-        opacity: 1;
-        transform: none;
-        transition: none;
     }
 }

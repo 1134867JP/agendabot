@@ -43,7 +43,7 @@ export default function Legal({ kind, legal }: Props) {
             <Head title={title} />
             <main className="mx-auto max-w-3xl px-5 pb-20 pt-28 sm:px-6 sm:pt-32">
                 <Link href={route('home')} className="text-sm" style={{ color: '#6ed7bd' }}>← Voltar ao início</Link>
-                <h1 className="mt-6 text-4xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>{title}</h1>
+                <h1 className="mt-6 text-4xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>{title}</h1>
                 <p className="mt-3 text-sm text-white/50">Versão {legal.version} · última atualização em 28 de agosto de 2026</p>
 
                 <div className="mt-10 space-y-8 text-sm leading-7 text-white/70">

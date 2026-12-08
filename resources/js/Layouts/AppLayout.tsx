@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageProps, SubscriptionInfo } from '@/types';
 import Sidebar from '@/Components/Layout/Sidebar';
 import SubscriptionBanner from '@/Components/Layout/SubscriptionBanner';
@@ -54,17 +54,8 @@ const MenuIcon = () => (
     </svg>
 );
 
-/** Liga a identidade do painel (painel.css) enquanto uma tela logada estiver aberta. */
-function usePainelTheme() {
-    useLayoutEffect(() => {
-        document.documentElement.classList.add('painel');
-        return () => document.documentElement.classList.remove('painel');
-    }, []);
-}
-
 export default function AppLayout({ children, title, subtitle, headerActions, fullHeight, immersiveMobile = false }: Props) {
     useAppHeight();
-    usePainelTheme();
 
     const page = usePage<PageProps<{
         currentTenant?: { id: number; nome: string; slug: string; modo_bot?: 'agendamento' | 'triagem' | null } | null;

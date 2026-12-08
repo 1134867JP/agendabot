@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { PageProps, PlanoPublico } from '@/types';
 import LandingLayout from '@/Layouts/LandingLayout';
 import { algumPlanoTemTaxa, formatarReais, formatarValor, listaTaxas, textoLimiteBot, textoTaxaBot } from '@/lib/planos';
+import { VERDE, VERDE_CLARO, TINTA_SOBRE_VERDE } from '@/lib/marca';
 
-const INDIGO = '#14b8a6';
-const JADE   = '#5eead4';
+const INDIGO = VERDE;
+const JADE = VERDE_CLARO;
 
 interface Props extends PageProps {
     planos: Record<string, PlanoPublico>;
@@ -75,17 +76,11 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
 
             {/* ── Hero ────────────────────────────────────────────────────────── */}
             <div className="px-5 pb-4 pt-24 text-center sm:px-6 sm:pt-28">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: JADE }}>
-                    Planos e preços
-                </p>
                 <h1
                     className="mb-3 text-4xl leading-tight sm:text-5xl sm:leading-none"
-                    style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.95)' }}
+                    style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.95)' }}
                 >
-                    Um preço claro,<br />
-                    <span className="italic" style={{ color: 'rgba(232,230,225,0.45)' }}>
-                        {temTaxa ? 'tudo à vista.' : 'sem taxas escondidas.'}
-                    </span>
+                    Um preço claro, {temTaxa ? 'tudo à vista.' : 'sem taxas escondidas.'}
                 </h1>
                 <p className="mx-auto mt-4 max-w-md text-[16px]" style={{ color: 'rgba(232,230,225,0.45)' }}>
                     {temTaxa
@@ -143,8 +138,8 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                         >
                             {plano.destaque && (
                                 <div
-                                    className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-[11px] font-semibold text-white"
-                                    style={{ background: INDIGO, boxShadow: `0 4px 14px ${INDIGO}35` }}
+                                    className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-[11px] font-semibold"
+                                    style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                                 >
                                     Mais popular
                                 </div>
@@ -166,7 +161,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                                 <span
                                     className="text-4xl font-bold leading-none"
                                     style={{
-                                        fontFamily: 'Instrument Serif, Georgia, serif',
+                                        fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650,
                                         color: plano.destaque ? 'white' : 'rgba(232,230,225,0.9)',
                                     }}
                                 >
@@ -219,7 +214,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                                 className="block w-full rounded-xl py-3 text-center text-[13px] font-semibold transition-all hover:brightness-110 hover:-translate-y-0.5"
                                 style={
                                     plano.destaque
-                                        ? { background: INDIGO, color: 'white', boxShadow: `0 6px 18px ${INDIGO}28` }
+                                        ? { background: INDIGO, color: TINTA_SOBRE_VERDE }
                                         : { background: 'rgba(255,255,255,0.07)', color: 'rgba(232,230,225,0.75)', border: '1px solid rgba(255,255,255,0.1)' }
                                 }
                             >
@@ -230,7 +225,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                 </div>
 
                 <div
-                    data-reveal
+                   
                     className="mx-auto mt-8 max-w-4xl rounded-2xl p-6 text-center"
                     style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}
                 >
@@ -257,10 +252,9 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
 
             {/* ── FAQ ─────────────────────────────────────────────────────────── */}
             <div className="px-5 py-14 sm:px-6 sm:py-16" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                <div data-reveal className="mx-auto max-w-2xl">
+                <div className="mx-auto max-w-2xl">
                     <div className="mb-10 text-center">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em]" style={{ color: INDIGO }}>FAQ</p>
-                        <h2 className="text-3xl sm:text-4xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'rgba(232,230,225,0.9)' }}>
+                        <h2 className="text-3xl sm:text-4xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'rgba(232,230,225,0.9)' }}>
                             Perguntas frequentes
                         </h2>
                     </div>
@@ -306,13 +300,10 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                         </p>
                         <Link
                             href={route('onboarding.step1')}
-                            className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white transition-all hover:brightness-110"
-                            style={{ background: INDIGO }}
+                            className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-all hover:brightness-110"
+                            style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                         >
                             Criar conta grátis
-                            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M5 12h14M12 5l7 7-7 7"/>
-                            </svg>
                         </Link>
                     </div>
                 </div>

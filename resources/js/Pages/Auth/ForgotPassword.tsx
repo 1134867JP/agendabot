@@ -1,9 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 import ForceDark from '@/Components/ForceDark';
+import { VERDE, VERDE_CLARO, TINTA_SOBRE_VERDE } from '@/lib/marca';
 
-const INDIGO = '#6366F1';
-const JADE   = '#00a884';
+const INDIGO = VERDE;
+const JADE = VERDE_CLARO;
 
 export default function ForgotPassword({ status }: { status?: string }) {
     const { data, setData, post, processing, errors } = useForm({ email: '' });
@@ -23,12 +24,10 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 className="relative hidden flex-1 flex-col justify-between overflow-hidden p-10 lg:flex"
                 style={{ background: 'var(--bg-sidebar)', borderRight: '1px solid var(--border)' }}
             >
-                <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full opacity-20 blur-3xl" style={{ background: INDIGO }} />
-                <div className="pointer-events-none absolute bottom-10 right-0 h-48 w-48 rounded-full opacity-10 blur-3xl" style={{ background: JADE }} />
 
                 <Link href={route('home')} className="relative flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE }}>A</span>
-                    <span className="text-xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>Agendabot</span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE, color: TINTA_SOBRE_VERDE }}>A</span>
+                    <span className="text-xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>Agendabot</span>
                 </Link>
 
                 <div className="relative">
@@ -43,9 +42,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         </div>
                     </div>
 
-                    <h2 className="text-4xl leading-tight" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>
-                        Esqueceu<br />
-                        <span className="italic" style={{ color: 'var(--text-2)' }}>a senha?</span>
+                    <h2 className="text-4xl leading-tight" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>
+                        Esqueceu a senha?
                     </h2>
                     <p className="mt-4 text-sm leading-relaxed" style={{ color: 'var(--text-3)' }}>
                         Sem problema. Informe seu e-mail e enviaremos um link para você criar uma nova senha.
@@ -67,8 +65,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     {/* Header mobile */}
                     <div className="mb-8 lg:hidden text-center">
                         <div className="mb-3 flex items-center justify-center gap-2">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE }}>A</span>
-                            <span className="text-xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>Agendabot</span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE, color: TINTA_SOBRE_VERDE }}>A</span>
+                            <span className="text-xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>Agendabot</span>
                         </div>
                     </div>
 
@@ -108,8 +106,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         <button
                             type="submit"
                             disabled={processing}
-                            className="relative w-full overflow-hidden rounded-xl py-3 text-sm font-semibold text-white transition-all hover:brightness-110 disabled:opacity-60"
-                            style={{ background: INDIGO }}
+                            className="relative w-full overflow-hidden rounded-xl py-3 text-sm font-semibold transition-all hover:brightness-110 disabled:opacity-60"
+                            style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                         >
                             {processing ? (
                                 <span className="flex items-center justify-center gap-2">
@@ -126,7 +124,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     <p className="mt-6 text-center text-sm" style={{ color: 'var(--text-3)' }}>
                         Lembrou a senha?{' '}
                         <Link href={route('login')} className="font-medium transition-colors hover:brightness-125" style={{ color: 'var(--accent)' }}>
-                            Voltar ao login →
+                            Voltar ao login
                         </Link>
                     </p>
                 </div>

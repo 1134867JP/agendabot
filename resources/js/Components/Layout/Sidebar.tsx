@@ -235,8 +235,8 @@ export default function Sidebar({
                                             <span className="flex-1">{item.label}</span>
                                             {item.routeName === 'tenant.conversas.index' && conversasNaoLidas > 0 && (
                                                 <span
-                                                    className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                                                    style={{ background: '#00a884' }}
+                                                    className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                 >
                                                     {conversasNaoLidas > 99 ? '99+' : conversasNaoLidas}
                                                 </span>

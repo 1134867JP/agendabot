@@ -52,7 +52,7 @@ export default function OnboardingStep2({ planos, trialDias, valorMinimoCobranca
 
             <div className="flex flex-1 flex-col items-center px-4 py-6 sm:py-10">
                 <div className="mb-7 text-center sm:mb-10">
-                    <h1 className="text-2xl text-primary sm:text-3xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                    <h1 className="text-2xl text-primary sm:text-3xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                         Comece seu teste grátis
                     </h1>
                     <p className="mt-1 text-sm" style={{ color: 'var(--text-3)' }}>Use todos os recursos essenciais por {trialDias} dias, sem informar cartão.</p>
@@ -97,7 +97,7 @@ export default function OnboardingStep2({ planos, trialDias, valorMinimoCobranca
                                     Mais popular
                                 </div>
                             )}
-                            <h2 className="text-lg text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                            <h2 className="text-lg text-primary" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                                 {plano.nome}
                             </h2>
                             <div className="mt-2 mb-5">

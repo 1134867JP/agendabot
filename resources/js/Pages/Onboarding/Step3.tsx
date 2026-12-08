@@ -82,7 +82,7 @@ export default function OnboardingStep3({ tenant, defaults }: Props) {
 
                 <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-6 sm:px-6 sm:py-10">
                     <div className="mb-8 flex items-center justify-between gap-3">
-                        <span className="text-lg text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <span className="text-lg text-primary" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                             Agendabot
                         </span>
                         <span className="shrink-0 rounded-full px-3 py-1 text-xs" style={{ background: 'var(--jade-light)', color: 'var(--jade)' }}>
@@ -93,10 +93,10 @@ export default function OnboardingStep3({ tenant, defaults }: Props) {
                     <div className="grid flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
                         <main className="anim-page min-w-0">
                             <div className="mb-6">
-                                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--jade)' }}>
+                                <p className="mb-2 text-sm font-semibold" style={{ color: 'var(--jade)' }}>
                                     Vamos deixar tudo pronto
                                 </p>
-                                <h1 className="text-3xl text-primary sm:text-4xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                                <h1 className="text-3xl text-primary sm:text-4xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                                     Como funciona a agenda da {tenant.nome}?
                                 </h1>
                                 <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: 'var(--text-3)' }}>
@@ -253,7 +253,7 @@ export default function OnboardingStep3({ tenant, defaults }: Props) {
                                 </section>
 
                                 <button type="submit" disabled={processing} className="btn-primary w-full justify-center py-3 text-base">
-                                    {processing ? 'Preparando seu Agendabot…' : 'Criar minha agenda →'}
+                                    {processing ? 'Preparando seu Agendabot…' : 'Criar minha agenda'}
                                 </button>
                             </form>
                         </main>

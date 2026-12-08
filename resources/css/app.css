@@ -20,10 +20,9 @@
   --text-4xl--line-height: 2.5rem;
 
   --font-sans:
-    DM Sans, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    Archivo, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-  --font-display: Instrument Serif, Georgia, serif;
-  --font-syne: Syne, sans-serif;
+  --font-display: Archivo, ui-sans-serif, system-ui, sans-serif;
 
   --color-app-bg: #050707;
   --color-app-sidebar: #090c0c;
@@ -498,7 +497,7 @@
     }
 
     .page-title {
-      font-family: 'Instrument Serif', Georgia, serif;
+      font-family: Archivo, ui-sans-serif, system-ui, sans-serif;
       color: var(--text-1);
       letter-spacing: -0.015em;
       @apply text-2xl;

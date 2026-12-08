@@ -39,7 +39,7 @@ export default function Renovar({ planos, planoAtual, mesesPagosNoAnual }: Props
                     <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl" style={{ background: 'rgba(99,102,241,.12)', border: '1px solid rgba(99,102,241,.25)' }}>
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-indigo-400"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h2"/></svg>
                     </div>
-                    <h1 className="text-4xl text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>Ative sua assinatura</h1>
+                    <h1 className="text-4xl text-primary" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>Ative sua assinatura</h1>
                     <p className="mt-2 text-sm" style={{ color: 'var(--text-3)' }}>{temTaxa ? 'Mensalidade fixa + taxa só pelos agendamentos que o bot marca.' : 'Planos fixos, sem taxa por agendamento.'} Pague com cartão ou Pix.</p>
                 </div>
 
