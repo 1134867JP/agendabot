@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\Agendamento;
 use App\Models\BloqueioAgenda;
+use App\Models\HorarioFuncionamento;
+use App\Models\HorarioProfissional;
+use App\Models\Tenant;
 use App\Support\TenantAccess;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +25,7 @@ class AgendaController extends Controller
         return Inertia::render('Tenant/Agenda', [
             'tenant' => $tenant,
             'agenda' => $tenant->agendaConfig(),
+            'faixa_horaria' => self::faixaHoraria($tenant),
             'recursos' => $tenant->agendaUsaRecursos() ? $tenant->recursos()->where('ativo', true)->get() : collect(),
             'profissionais' => ! $tenant->agendaUsaProfissionais()
                 ? collect()
@@ -48,6 +52,45 @@ class AgendaController extends Controller
                     'requer_recurso' => $servico->requer_recurso,
                 ]),
         ]);
+    }
+
+    /**
+     * Horas que o calendário mostra: do primeiro horário de abertura ao último de
+     * fechamento (profissionais e espaços ativos), com uma hora de folga de cada
+     * lado. Sem horários cadastrados, 7h às 21h.
+     *
+     * @return array{inicio: int, fim: int}
+     */
+    public static function faixaHoraria(Tenant $tenant): array
+    {
+        $minutos = static function (?string $hora): ?int {
+            if (! $hora || ! preg_match('/^(\d{1,2}):(\d{2})/', $hora, $m)) {
+                return null;
+            }
+
+            return (int) $m[1] * 60 + (int) $m[2];
+        };
+
+        $faixas = HorarioProfissional::query()
+            ->whereIn('profissional_id', $tenant->profissionais()->where('ativo', true)->select('id'))
+            ->get(['hora_inicio', 'hora_fim'])
+            ->map(fn ($h) => [$minutos($h->hora_inicio), $minutos($h->hora_fim)])
+            ->concat(HorarioFuncionamento::query()
+                ->whereIn('recurso_id', $tenant->recursos()->where('ativo', true)->select('id'))
+                ->get(['abertura', 'fechamento'])
+                ->map(fn ($h) => [$minutos($h->abertura), $minutos($h->fechamento)]))
+            ->filter(fn ($f) => $f[0] !== null && $f[1] !== null)
+            // Fechamento à meia-noite (00:00) ou antes da abertura vira fim do dia.
+            ->map(fn ($f) => [$f[0], $f[1] <= $f[0] ? 24 * 60 : $f[1]]);
+
+        if ($faixas->isEmpty()) {
+            return ['inicio' => 7, 'fim' => 21];
+        }
+
+        return [
+            'inicio' => max(0, intdiv((int) $faixas->min(0), 60) - 1),
+            'fim' => min(24, (int) ceil($faixas->max(1) / 60) + 1),
+        ];
     }
 
     public function disponibilidade(Request $request): JsonResponse

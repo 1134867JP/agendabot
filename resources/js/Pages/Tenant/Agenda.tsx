@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import ServicosCombo, { ServicoComboOpcao, resumoServicos } from '@/Components/ServicosCombo';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createContext, useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import AgendaViewTabs from '@/Components/AgendaViewTabs';
 import Modal from '@/Components/Modal';
@@ -40,6 +40,8 @@ interface Props extends PageProps {
     recursos: Recurso[];
     profissionais: { id: number; nome: string }[];
     servicos: ServicoAgenda[];
+    /** Horas mostradas no calendário (abertura/fechamento do estabelecimento com folga). */
+    faixa_horaria?: Faixa;
 }
 
 interface ServicoAgenda extends ServicoComboOpcao {
@@ -64,11 +66,34 @@ interface ClienteBusca {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const PX_PER_HOUR = 64;
-const HOUR_START  = 7;
-const HOUR_END    = 21;
-const TOTAL_HOURS  = HOUR_END - HOUR_START;
-const TOTAL_HEIGHT = TOTAL_HOURS * PX_PER_HOUR; // 896px
-const HOURS = Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => i + HOUR_START);
+
+/** Faixa de horas visível no calendário (inicio inclusive, fim exclusive, 0–24). */
+interface Faixa { inicio: number; fim: number }
+const FAIXA_PADRAO: Faixa = { inicio: 7, fim: 21 };
+const FaixaContext = createContext<Faixa>(FAIXA_PADRAO);
+const alturaDaFaixa = (f: Faixa) => (f.fim - f.inicio) * PX_PER_HOUR;
+const horasDaFaixa = (f: Faixa) => Array.from({ length: f.fim - f.inicio + 1 }, (_, i) => i + f.inicio);
+
+/** Minuto de término no dia; término à meia-noite (ou no dia seguinte) vira 24:00. */
+function minutoFim(a: AgendamentoCalendario): number {
+    const ini = getMinutosSP(a.start);
+    const fim = getMinutosSP(a.end);
+    return fim <= ini ? 24 * 60 : fim;
+}
+
+/**
+ * Onde a grade abre: hoje, um pouco antes da hora atual; em outro dia, um pouco
+ * antes do primeiro horário marcado; sem nada marcado, no início do expediente.
+ */
+function rolagemInicial(faixa: Faixa, eventos: AgendamentoCalendario[], contemHoje: boolean): number {
+    let alvo = (faixa.inicio + 1) * 60;
+    if (contemHoje) {
+        alvo = getMinutosSP(new Date().toISOString()) - 60;
+    } else if (eventos.length > 0) {
+        alvo = Math.min(...eventos.map(e => getMinutosSP(e.start))) - 30;
+    }
+    return Math.max(0, (alvo - faixa.inicio * 60) * PX_PER_HOUR / 60);
+}
 const ALL_PROFESSIONALS_ID = 0;
 const PROFESSIONAL_COLORS = [
     { accent: 'var(--tone-green)', bg: 'rgba(52,211,153,0.10)', text: 'var(--tone-green-fg)' },
@@ -287,20 +312,21 @@ function MiniCalendar({
 // ─── Now Indicator ────────────────────────────────────────────────────────────
 
 function NowIndicator() {
+    const faixa = useContext(FaixaContext);
     const [top, setTop] = useState<number | null>(null);
 
     useEffect(() => {
         const calc = () => {
             const min  = getMinutosSP(new Date().toISOString());
-            const base = HOUR_START * 60;
-            const end  = HOUR_END * 60;
+            const base = faixa.inicio * 60;
+            const end  = faixa.fim * 60;
             if (min < base || min > end) { setTop(null); return; }
             setTop((min - base) * PX_PER_HOUR / 60);
         };
         calc();
         const id = setInterval(calc, 30_000);
         return () => clearInterval(id);
-    }, []);
+    }, [faixa.inicio, faixa.fim]);
 
     if (top === null) return null;
 
@@ -320,11 +346,11 @@ function NowIndicator() {
 
 // ─── Event Block (desktop proportional) ──────────────────────────────────────
 
-function eventPosition(a: AgendamentoCalendario): { top: number; height: number } {
-    const startMin = getMinutosSP(a.start);
-    const endMin   = getMinutosSP(a.end);
-    const base     = HOUR_START * 60;
-    const top      = Math.max(0, (startMin - base)) * PX_PER_HOUR / 60;
+function eventPosition(a: AgendamentoCalendario, faixa: Faixa): { top: number; height: number } {
+    const base     = faixa.inicio * 60;
+    const startMin = Math.max(getMinutosSP(a.start), base);
+    const endMin   = Math.min(minutoFim(a), faixa.fim * 60);
+    const top      = (startMin - base) * PX_PER_HOUR / 60;
     const height   = Math.max(16, (endMin - startMin) * PX_PER_HOUR / 60);
     return { top, height };
 }
@@ -355,7 +381,8 @@ function EventBlock({
     dayEvents: AgendamentoCalendario[];
     onClick: (a: AgendamentoCalendario) => void;
 }) {
-    const { top, height }      = eventPosition(event);
+    const faixa = useContext(FaixaContext);
+    const { top, height }      = eventPosition(event, faixa);
     const lane = eventLane(event, dayEvents);
     const { accent, bg, text } = slotColor(event);
     const compact = height < 40;
@@ -410,11 +437,20 @@ function WeekGrid({
 }) {
     const hoje   = toISO(new Date());
     const bodyRef = useRef<HTMLDivElement>(null);
+    const faixa = useContext(FaixaContext);
+    const HOURS = horasDaFaixa(faixa);
+    const TOTAL_HEIGHT = alturaDaFaixa(faixa);
+    const isosDaSemana = dias.map(toISO);
+    const eventosDaSemana = agendamentos.filter(a => isosDaSemana.includes(getDateSP(a.start)));
+    const primeiroEvento = eventosDaSemana.reduce<string>((m, a) => (m === '' || a.start < m ? a.start : m), '');
 
+    // Abre perto da hora atual (semana de hoje) ou do primeiro horário marcado.
     useEffect(() => {
-        // Scroll to 8am on mount
-        if (bodyRef.current) bodyRef.current.scrollTop = PX_PER_HOUR;
-    }, []);
+        if (bodyRef.current) {
+            bodyRef.current.scrollTop = rolagemInicial(faixa, eventosDaSemana, isosDaSemana.includes(hoje));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isosDaSemana[0], primeiroEvento, faixa.inicio]);
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -453,7 +489,7 @@ function WeekGrid({
             </div>
 
             {/* Scrollable body */}
-            <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain scroll-hidden">
+            <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain">
                 {loading ? (
                     <div className="flex items-center justify-center" style={{ height: TOTAL_HEIGHT }}>
                         <svg className="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24" style={{ color: 'var(--text-3)' }}>
@@ -470,7 +506,7 @@ function WeekGrid({
                                     key={h}
                                     className="absolute right-2 font-mono"
                                     style={{
-                                        top: (h - HOUR_START) * PX_PER_HOUR - 7,
+                                        top: Math.max(2, (h - faixa.inicio) * PX_PER_HOUR - 7),
                                         fontSize: 10,
                                         color: 'var(--text-3)',
                                     }}
@@ -502,7 +538,7 @@ function WeekGrid({
                                             onClick={() => onSlotClick(iso, `${String(h).padStart(2, '0')}:00`)}
                                             className="absolute left-0 right-0 cursor-pointer transition-colors hover:bg-(--accent-light)"
                                             style={{
-                                                top: (h - HOUR_START) * PX_PER_HOUR,
+                                                top: (h - faixa.inicio) * PX_PER_HOUR,
                                                 height: PX_PER_HOUR,
                                                 borderTop: '1px solid var(--border)',
                                             }}
@@ -554,10 +590,16 @@ function DayByProfessionalGrid({
     const isHoje = iso === toISO(new Date());
     const bodyRef = useRef<HTMLDivElement>(null);
     const eventosDoDia = agendamentos.filter(a => getDateSP(a.start) === iso);
+    const faixa = useContext(FaixaContext);
+    const HOURS = horasDaFaixa(faixa);
+    const TOTAL_HEIGHT = alturaDaFaixa(faixa);
+    const primeiroEvento = eventosDoDia.reduce<string>((m, a) => (m === '' || a.start < m ? a.start : m), '');
 
+    // Abre perto da hora atual (hoje) ou do primeiro horário marcado no dia.
     useEffect(() => {
-        if (bodyRef.current) bodyRef.current.scrollTop = PX_PER_HOUR;
-    }, []);
+        if (bodyRef.current) bodyRef.current.scrollTop = rolagemInicial(faixa, eventosDoDia, isHoje);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [iso, primeiroEvento, faixa.inicio]);
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -576,11 +618,11 @@ function DayByProfessionalGrid({
                 })}
             </div>
 
-            <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain scroll-hidden">
+            <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain">
                 <div className="flex" style={{ height: TOTAL_HEIGHT }}>
                     <div style={{ width: 52, flexShrink: 0, position: 'relative' }}>
                         {HOURS.slice(0, -1).map(h => (
-                            <div key={h} className="absolute right-2 font-mono" style={{ top: (h - HOUR_START) * PX_PER_HOUR - 7, fontSize: 10, color: 'var(--text-3)' }}>
+                            <div key={h} className="absolute right-2 font-mono" style={{ top: Math.max(2, (h - faixa.inicio) * PX_PER_HOUR - 7), fontSize: 10, color: 'var(--text-3)' }}>
                                 {String(h).padStart(2, '0')}:00
                             </div>
                         ))}
@@ -606,7 +648,7 @@ function DayByProfessionalGrid({
                                         onClick={() => onSlotClick(iso, `${String(h).padStart(2, '0')}:00`, coluna.id)}
                                         className="absolute left-0 right-0 cursor-pointer transition-colors hover:bg-(--accent-light)"
                                         title={`Agendar com ${coluna.nome} às ${String(h).padStart(2, '0')}:00`}
-                                        style={{ top: (h - HOUR_START) * PX_PER_HOUR, height: PX_PER_HOUR, borderTop: '1px solid var(--border)' }}
+                                        style={{ top: (h - faixa.inicio) * PX_PER_HOUR, height: PX_PER_HOUR, borderTop: '1px solid var(--border)' }}
                                     />
                                 ))}
                                 {eventos.map(a => (
@@ -644,7 +686,7 @@ function DayTimeline({
 
     if (loading) {
         return (
-            <div className="flex flex-1 items-center justify-center">
+            <div className="flex items-center justify-center py-16">
                 <svg className="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24" style={{ color: 'var(--text-3)' }}>
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -655,7 +697,7 @@ function DayTimeline({
 
     if (dayEvents.length === 0) {
         return (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 pb-20">
+            <div className="flex flex-col items-center justify-center gap-3 px-6 pb-28 pt-16 text-center">
                 <p className="text-sm font-medium text-primary">Dia livre</p>
                 <p className="text-xs" style={{ color: 'var(--text-3)' }}>Nenhum agendamento para este dia</p>
                 <button onClick={() => onNovo('09:00')} className="btn-primary text-sm mt-1">
@@ -669,7 +711,7 @@ function DayTimeline({
     }
 
     return (
-        <div className="flex-1 overflow-y-auto overscroll-contain scroll-hidden px-4 py-3 pb-24 space-y-2">
+        <div className="space-y-2 px-4 py-3 pb-28">
             {dayEvents.map(a => {
                 const { accent, bg, text } = slotColor(a);
                 const initials = a.title.trim().split(/\s+/).map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase();
@@ -925,7 +967,7 @@ function DetalheModal({
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-export default function Agenda({ tenant, agenda, recursos, profissionais, servicos }: Props) {
+export default function Agenda({ tenant, agenda, recursos, profissionais, servicos, faixa_horaria }: Props) {
     const usaRecursos = agenda.modo === 'recurso';
     const entidades = useMemo<EntidadeAgenda[]>(() =>
         usaRecursos
@@ -951,6 +993,19 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     const [calendarioMobileAberto, setCalendarioMobileAberto] = useState(false);
     const [entidadeId, setEntidadeId] = useState<number>(() => temVisaoGeral ? ALL_PROFESSIONALS_ID : (entidades[0]?.id ?? 0));
     const [agendamentos, setAgs]      = useState<AgendamentoCalendario[]>([]);
+
+    // Horas do expediente, ampliadas se algum horário marcado cair fora delas
+    // (ex.: reserva às 22h numa quadra), para nada ficar escondido.
+    const faixa = useMemo<Faixa>(() => {
+        const base = faixa_horaria ?? FAIXA_PADRAO;
+        let inicio = base.inicio;
+        let fim = base.fim;
+        for (const a of agendamentos) {
+            inicio = Math.min(inicio, Math.floor(getMinutosSP(a.start) / 60));
+            fim = Math.max(fim, Math.ceil(minutoFim(a) / 60));
+        }
+        return { inicio: Math.max(0, inicio), fim: Math.min(24, Math.max(fim, inicio + 1)) };
+    }, [faixa_horaria, agendamentos]);
     const [loading, setLoading]       = useState(false);
     const [detalhe, setDetalhe]       = useState<AgendamentoCalendario | null>(null);
     const [detalheBloqueio, setDetalheBloqueio] = useState<AgendamentoCalendario | null>(null);
@@ -1124,7 +1179,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
 
         const agora = getMinutosSP(new Date().toISOString());
         const proximoIntervalo = Math.ceil(agora / 30) * 30;
-        const minutos = Math.min(Math.max(proximoIntervalo, HOUR_START * 60), (HOUR_END - 1) * 60);
+        const minutos = Math.min(Math.max(proximoIntervalo, faixa.inicio * 60), (faixa.fim - 1) * 60);
 
         return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
     };
@@ -1254,19 +1309,20 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     };
 
     return (
+        <FaixaContext.Provider value={faixa}>
         <AppLayout fullHeight>
             <Head title="Agenda" />
             <AgendaViewTabs active="calendar" />
 
             {/* ───────────── Mobile ───────────── */}
-            <div className="flex flex-1 flex-col overflow-hidden lg:hidden">
-                {/* Top panel: mini calendar + day nav + entity pills */}
+            {/* Uma rolagem só: ações e filtros sobem junto com a lista e a barra do
+                dia fica presa no topo, em vez de a lista rolar numa caixa espremida. */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:hidden">
+                {/* Day navigation row (fixa no topo ao rolar) */}
                 <div
-                    className="shrink-0"
-                    style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}
+                    className="sticky top-0 z-10 flex items-center gap-2 px-4 py-3"
+                    style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}
                 >
-                    {/* Day navigation row */}
-                    <div className="flex items-center gap-2 px-4 py-3">
                         <button
                             onClick={() => navegarDia(addDays(diaAtivo, -1))}
                             aria-label="Dia anterior"
@@ -1298,16 +1354,18 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                 <path d="M9 18l6-6-6-6" />
                             </svg>
                         </button>
-                    </div>
+                </div>
 
+                {/* Top panel: mini calendar + actions + entity pills */}
+                <div style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-sidebar)' }}>
                     {calendarioMobileAberto && (
-                        <div style={{ borderTop: '1px solid var(--border)' }}>
+                        <div style={{ borderBottom: '1px solid var(--border)' }}>
                             <MiniCalendar selected={diaAtivo} onSelect={navegarDia} dotDates={dotDates} />
                         </div>
                     )}
 
                     {entidades.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 px-4 pb-2">
+                        <div className="grid grid-cols-2 gap-2 px-4 pb-2 pt-3">
                             <button
                                 type="button"
                                 onClick={() => setModalNova({ data: toISO(diaAtivo), hora: horaInicialReserva() })}
@@ -1334,7 +1392,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                     {entidades.length > 0 && (
                         <div className="flex items-center justify-between gap-3 px-4 pb-3">
                             <p className="min-w-0 flex-1 text-[11px] leading-relaxed" style={{ color: 'var(--text-3)' }}>
-                                Toque em um horário livre para agendar.
+                                Toque em um agendamento para ver, editar ou cancelar.
                             </p>
                             <Link
                                 href={route(usaRecursos ? 'tenant.recursos.index' : 'tenant.profissionais.index')}
@@ -1380,7 +1438,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                 </div>
 
                 {entidades.length === 0 ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+                    <div className="flex flex-col items-center justify-center gap-3 px-6 pb-28 pt-16 text-center">
                         <p className="font-medium text-primary">{usaRecursos ? 'Cadastre sua primeira quadra' : 'Prepare a agenda'}</p>
                         <p className="text-sm" style={{ color: 'var(--text-3)' }}>
                             {usaRecursos
@@ -1933,5 +1991,6 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                 </Modal>
             )}
         </AppLayout>
+        </FaixaContext.Provider>
     );
 }
