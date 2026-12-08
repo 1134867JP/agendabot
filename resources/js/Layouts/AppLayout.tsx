@@ -40,8 +40,12 @@ interface Props {
     subtitle?: string;
     headerActions?: React.ReactNode;
     fullHeight?: boolean;
-    /** Esconde a navegação inferior do celular (ex.: conversa aberta, que tem o próprio campo de mensagem embaixo). */
-    hideBottomNav?: boolean;
+    /**
+     * Tela cheia no celular (ex.: conversa aberta): esconde o cabeçalho, o aviso
+     * do plano e a navegação inferior, porque a própria tela tem topo e campo de
+     * mensagem embaixo, como num app de mensagens.
+     */
+    immersiveMobile?: boolean;
 }
 
 const MenuIcon = () => (
@@ -50,7 +54,7 @@ const MenuIcon = () => (
     </svg>
 );
 
-export default function AppLayout({ children, title, subtitle, headerActions, fullHeight, hideBottomNav = false }: Props) {
+export default function AppLayout({ children, title, subtitle, headerActions, fullHeight, immersiveMobile = false }: Props) {
     useAppHeight();
 
     const page = usePage<PageProps<{
@@ -63,7 +67,7 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
     // Antes dos efeitos do <Head> da página: a aba mostra o nome do estabelecimento.
     definirNomeDaAba(currentTenant?.nome);
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const mostrarBottomNav = !!currentTenant && !hideBottomNav;
+    const mostrarBottomNav = !!currentTenant && !immersiveMobile;
     const conversasGerenciamAtualizacao = page.url.startsWith('/painel/conversas');
     const {
         conversasNaoLidas,
@@ -91,12 +95,12 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
             <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-100 focus:rounded-lg focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white" style={{ background: 'var(--accent)' }}>Pular para o conteúdo</a>
             <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} conversasNaoLidas={conversasNaoLidas} novaMensagem={novaMensagem} resetarNovaMensagem={resetarNovaMensagem} />
             <div className={`flex min-w-0 flex-1 flex-col ${fullHeight ? 'overflow-hidden' : 'lg:overflow-hidden'}`}>
-                <header className="glass-bar sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:hidden" style={{ borderBottom: '1px solid var(--glass-border)' }}>
+                <header className={`glass-bar sticky top-0 z-10 h-14 shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:hidden ${immersiveMobile ? 'hidden' : 'flex'}`} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                     <button onClick={() => setSidebarOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-2)' }} aria-label="Abrir menu"><MenuIcon /></button>
                     <span className="min-w-0 flex-1 truncate text-base text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>{currentTenant?.nome ?? 'Painel'}</span>
                     {currentTenant && <div className="ml-auto"><NotificacoesBell count={conversasNaoLidas} preview={conversasPreview} semConfirmacao={semConfirmacao} size="md" align="right" /></div>}
                 </header>
-                {subscription && <SubscriptionBanner subscription={subscription} />}
+                {subscription && !immersiveMobile && <SubscriptionBanner subscription={subscription} />}
                 {flash?.success && <FlashMessage key={`success-${flash.success}`} message={flash.success} tone="success" />}
                 {flash?.erro && <FlashMessage key={`error-${flash.erro}`} message={flash.erro} tone="error" duration={8000} />}
                 <main id="main-content" {...(fullHeight ? {} : { 'scroll-region': '' })} className={fullHeight ? `flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${mostrarBottomNav ? 'app-full-height-with-bottom-nav' : ''}` : `relative min-w-0 max-w-full p-4 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${mostrarBottomNav ? 'app-content-with-bottom-nav' : ''}`}>
