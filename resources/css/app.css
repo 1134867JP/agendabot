@@ -694,3 +694,30 @@
       }
     }
 }
+
+/*
+ * Comportamento de app no celular, não de site:
+ * - sem zoom de toque duplo e sem o flash cinza ao tocar;
+ * - todo campo de texto com 16px no iPhone (abaixo disso o Safari dá zoom
+ *   na tela inteira ao focar o campo);
+ * - com o teclado aberto, a barra de navegação e os botões flutuantes somem
+ *   para não ficarem entre o campo e o teclado.
+ */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+html.teclado-aberto [data-esconde-com-teclado] {
+  display: none !important;
+}

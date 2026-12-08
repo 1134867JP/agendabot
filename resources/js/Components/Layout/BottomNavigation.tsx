@@ -72,11 +72,13 @@ export default function BottomNavigation({ conversasNaoLidas = 0 }: { conversasN
         <>
             <div
                 aria-hidden
+                data-esconde-com-teclado
                 className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-28 lg:hidden print:hidden"
                 style={{ background: 'linear-gradient(to top, var(--bg-app) 15%, color-mix(in srgb, var(--bg-app) 80%, transparent) 55%, transparent)' }}
             />
             <nav
                 aria-label="Navegação principal"
+                data-esconde-com-teclado
                 className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden print:hidden"
             >
                 <div className="nav-glass pointer-events-auto flex h-16 w-full max-w-lg items-stretch gap-1.5 rounded-[24px] p-1.5">
