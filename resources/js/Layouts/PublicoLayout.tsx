@@ -1,7 +1,6 @@
 import { PropsWithChildren, useEffect } from 'react';
 import { definirNomeDaAba } from '@/lib/tituloAba';
 import { EstabelecimentoPublico } from '@/types/publico';
-import { iniciais } from '@/lib/iniciais';
 
 /**
  * Layout da página pública de agendamento: sem menu do painel, tema claro,
@@ -36,23 +35,23 @@ export default function PublicoLayout({ estabelecimento, children }: PropsWithCh
     const hoje = estabelecimento.hoje;
     const corHoje = hoje?.status === 'aberto' ? 'var(--jade)' : hoje?.status === 'abre' ? 'var(--amber-text)' : 'var(--text-3)';
 
+    const inicial = estabelecimento.nome.trim().charAt(0).toUpperCase() || 'A';
+
     return (
-        <div className="min-h-dvh" style={{ background: 'var(--bg-app)', color: 'var(--text-1)' }}>
-            <header
-                className="border-b px-4 pt-7 pb-5"
-                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
-            >
-                <div className="mx-auto max-w-md">
-                    <div className="flex items-start gap-3.5">
+        <div className="min-h-dvh" style={{ color: 'var(--text-1)' }}>
+            <header className="px-4 pt-5">
+                <div className="mx-auto max-w-md border-b pb-5" style={{ borderColor: 'var(--border)' }}>
+                    <div className="flex items-center gap-4">
                         <span
-                            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold text-white"
-                            style={{ background: 'var(--accent)', boxShadow: '0 6px 16px -6px color-mix(in srgb, var(--accent) 60%, transparent)' }}
                             aria-hidden
+                            className="font-titulo grid h-14 w-14 shrink-0 place-items-center rounded-xl text-2xl"
+                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                         >
-                            {iniciais(estabelecimento.nome)}
+                            {inicial}
                         </span>
-                        <div className="min-w-0 flex-1">
-                            <h1 className="text-[24px] leading-tight font-semibold break-words" style={{ letterSpacing: '-0.02em' }}>
+                        <div className="min-w-0">
+                            <p className="text-xs font-medium" style={{ color: 'var(--accent)' }}>Agendamento online</p>
+                            <h1 className="font-titulo text-2xl leading-tight break-words">
                                 {estabelecimento.nome}
                             </h1>
                             {hoje && (

@@ -14,7 +14,7 @@ export default function PageHeader({ title, subtitle, eyebrow, actions }: PageHe
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div className="min-w-0 flex-1 basis-56">
                 {eyebrow && (
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest" style={{ color: 'var(--accent)' }}>
+                    <p className="mb-1 text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
                         {eyebrow}
                     </p>
                 )}

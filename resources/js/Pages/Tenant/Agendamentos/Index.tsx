@@ -66,6 +66,14 @@ function duracaoMin(a: string, b: string) {
     return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
 }
 
+const RECURSO_CORES = [
+    "#5cc98f",
+    "#818cf8",
+    "#f59e0b",
+    "#f472b6",
+    "#38bdf8",
+    "#a3e635",
+];
 
 function nomeRecurso(a: Agendamento) {
     return a.recurso?.nome ?? a.profissional?.nome ?? "Sem profissional";
@@ -344,7 +352,7 @@ function EditarReservaModal({
                     <h3
                         id="modal-editar-reserva"
                         style={{
-                            fontFamily: "Instrument Serif, Georgia, serif",
+                            fontFamily: "var(--font-titulo)", fontStretch: "112%",
                         }}
                         className="text-xl font-semibold text-primary"
                     >
@@ -670,7 +678,7 @@ function NovaReservaModal({
                     <h3
                         id="modal-nova-reserva"
                         style={{
-                            fontFamily: "Instrument Serif, Georgia, serif",
+                            fontFamily: "var(--font-titulo)", fontStretch: "112%",
                         }}
                         className="text-xl font-semibold text-primary"
                     >
@@ -1243,7 +1251,7 @@ export default function AgendamentosIndex({
                                 ].map((h) => (
                                     <th
                                         key={h}
-                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${h === "Ações" ? "text-right" : "text-left"}`}
+                                        className={`px-4 py-3 text-xs font-semibold ${h === "Ações" ? "text-right" : "text-left"}`}
                                         style={{ color: "var(--text-3)" }}
                                     >
                                         {h}
@@ -1463,6 +1471,21 @@ export default function AgendamentosIndex({
                     </div>
                 )}
             </div>
+
+            {/* FAB */}
+            {podeCriarReserva && (
+                <button
+                    onClick={() => setModalAberto(true)}
+                    className="fixed bottom-7 right-7 z-20 hidden items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-(--accent-contrast) shadow-lg transition-all hover:scale-105 hover:brightness-110 lg:flex"
+                    style={{
+                        background: "var(--accent)",
+                        boxShadow: "0 4px 20px rgba(99,102,241,0.4)",
+                    }}
+                >
+                    <span className="text-xl leading-none sm:text-base sm:leading-6">+</span>
+                    <span className="hidden sm:inline">{tenant.tipo_servico === "quadra" ? "Nova reserva" : "Novo agendamento"}</span>
+                </button>
+            )}
 
             {modalAberto && podeCriarReserva && (
                 <NovaReservaModal

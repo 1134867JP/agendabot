@@ -83,7 +83,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                                 </p>
                             </div>
                             <span
-                                className="w-fit rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide"
+                                className="w-fit rounded-full px-2.5 py-1 text-xs font-semibold"
                                 style={{
                                     color: horarioFuncionamento.configurado ? 'var(--jade)' : '#f59e0b',
                                     background: horarioFuncionamento.configurado ? 'var(--jade-light)' : 'rgba(245,158,11,.1)',
@@ -98,7 +98,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                             </p>
                         </div>
                     </div>
-                    <div className="flex justify-end px-4 py-3 sm:px-6" style={{ background: 'var(--bg-card)', borderTop: '1px solid var(--border)' }}>
+                    <div className="flex justify-end px-4 py-3 sm:px-6" style={{ background: 'var(--bg-surface-2)', borderTop: '1px solid var(--border)' }}>
                         <Link href={route('tenant.configuracoes.index')} className="btn-secondary min-h-10 text-xs">
                             Alterar horário do estabelecimento
                         </Link>
@@ -108,7 +108,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                 <form onSubmit={submit} className="card p-4 sm:p-7">
                     <div className="mb-6 flex items-center gap-3">
                         <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
-                        <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                        <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                             Transferência para humano
                         </h2>
                     </div>
@@ -159,7 +159,7 @@ export default function Triagem({ config, horarioFuncionamento }: Props) {
                             {errors.palavras_chave_humano && <p className="mt-2 text-xs text-red-400">{errors.palavras_chave_humano}</p>}
                         </div>
 
-                        <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+                        <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
                             <div className="flex items-center justify-between gap-4">
                                 <div>
                                     <p className="text-sm font-medium text-primary">Transferir quando estiver fechado</p>

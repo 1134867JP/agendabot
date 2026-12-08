@@ -1,13 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { PageProps, Tenant } from '@/types';
 import { usaProfissionais } from '@/lib/tenantNav';
 import { linkWhatsApp } from '@/lib/telefone';
 import DivulgarAgendamento from '@/Components/DivulgarAgendamento';
 import { useConfirm } from '@/hooks/useConfirm';
-import { MetricasRetorno, RetornoDoMesResumo } from '@/Components/MetricasRetorno';
-import NumeroAnimado from '@/Components/UI/NumeroAnimado';
+import { MetricasRetorno } from '@/Components/MetricasRetorno';
 
 interface Stats {
     agendamentos_hoje: number;
@@ -99,27 +98,19 @@ const ICONES = {
     whatsapp: 'M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z',
 };
 
-function StatCard({ label, value, sub, href }: { label: string; value: string | number; sub: string; href: string }) {
-    return (
-        <Link href={href} className="card-hover flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
-            <div>
-                <p className="truncate text-lg font-semibold leading-none text-primary sm:text-2xl">
-                    {typeof value === 'number' ? <NumeroAnimado valor={value} /> : value}
-                </p>
-                <p className="mt-1 hidden text-xs sm:block" style={{ color: 'var(--text-3)' }}>{sub}</p>
-            </div>
-        </Link>
-    );
-}
-
 function formatBrl(value: number) {
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 function dataDeHoje() {
     const texto = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-    return texto.charAt(0).toUpperCase() + texto.slice(1);
+    // "terça-feira, 8 de dezembro" vira "Terça, 8 de dezembro": cabe numa linha no celular.
+    const curto = texto.replace('-feira', '');
+    return curto.charAt(0).toUpperCase() + curto.slice(1);
+}
+
+function horaAgora() {
+    return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
 /** Próximo atendimento ainda não encerrado: é o que recebe destaque na lista. */
@@ -127,28 +118,44 @@ function idDoProximo(agenda: AtendimentoHoje[]): number | null {
     return agenda.find(item => !item.ja_passou && item.status !== 'concluido')?.id ?? null;
 }
 
-function SituacaoBadge({ item }: { item: AtendimentoHoje }) {
-    if (item.no_show) return <span className="badge badge-red">Faltou</span>;
-    if (item.status === 'concluido') return <span className="badge badge-green">Atendido</span>;
-    if (item.ja_passou) return <span className="badge badge-amber">Aguardando baixa</span>;
-    return null;
-}
-
-/** Resposta do cliente ao lembrete; some quando o atendimento já começou ou foi encerrado. */
-function ConfirmacaoBadge({ item }: { item: AtendimentoHoje }) {
-    if (item.ja_comecou || item.status === 'concluido' || item.no_show) return null;
+/** Situação escrita ao lado do horário, como se anotaria no caderno. */
+function Anotacao({ item }: { item: AtendimentoHoje }) {
+    const tom = (cor: string, texto: string, titulo?: string) => (
+        <span className="text-xs font-medium" style={{ color: cor }} title={titulo}>{texto}</span>
+    );
+    if (item.no_show) return tom('var(--danger-text)', 'Faltou');
+    if (item.status === 'concluido') return tom('var(--jade)', 'Atendido');
+    if (item.ja_passou) return tom('var(--amber-text)', 'Falta dar baixa');
+    if (item.ja_comecou) return null;
     switch (item.confirmacao) {
         case 'confirmou':
-            return <span className="badge badge-green">Confirmou</span>;
+            return tom('var(--jade)', 'Confirmou');
         case 'avisou_que_nao_vem':
-            return <span className="badge badge-red">Avisou que não vem</span>;
+            return tom('var(--danger-text)', 'Avisou que não vem');
         case 'sem_confirmacao':
-            return <span className="badge badge-amber" title="Recebeu o lembrete e não respondeu">Sem confirmação</span>;
+            return tom('var(--amber-text)', 'Não respondeu o lembrete');
         case 'nao_recebe_lembretes':
-            return <span className="badge badge-gray" title="O cliente pediu para não receber lembretes automáticos">Não recebe lembretes</span>;
+            return tom('var(--text-3)', 'Não recebe lembretes', 'O cliente pediu para não receber lembretes automáticos');
         default:
             return null;
     }
+}
+
+/** Linha vermelha de caneta: onde o dia está agora. */
+function LinhaAgora() {
+    const [hora, setHora] = useState(horaAgora);
+    useEffect(() => {
+        const timer = window.setInterval(() => setHora(horaAgora()), 30000);
+        return () => window.clearInterval(timer);
+    }, []);
+
+    return (
+        <li className="relative flex items-center gap-2 py-1" aria-label={`Agora, ${hora}`}>
+            <span className="w-16 shrink-0 text-right text-xs font-semibold tabular-nums" style={{ color: 'var(--caneta)' }}>{hora}</span>
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--caneta)' }} aria-hidden />
+            <span className="h-[2px] flex-1 rounded-full" style={{ background: 'var(--caneta)' }} aria-hidden />
+        </li>
+    );
 }
 
 function LinhaAtendimento({
@@ -166,63 +173,91 @@ function LinhaAtendimento({
 }) {
     const encerrado = item.status === 'concluido' || item.no_show;
     const whatsapp = linkWhatsApp(item.cliente_telefone);
-    const detalhe = [item.servico, item.profissional].filter(Boolean).join(' · ');
-
+    const detalhe = item.servico && item.profissional
+        ? `${item.servico}, com ${item.profissional}`
+        : item.servico ?? (item.profissional ? `Com ${item.profissional}` : null);
     const pedeAcao = !encerrado && item.ja_comecou;
+    const apagado = encerrado || (item.ja_passou && !pedeAcao);
 
     return (
-        <li
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5"
-            style={{
-                borderBottom: '1px solid var(--border)',
-                background: destaque ? 'var(--jade-light)' : undefined,
-                opacity: encerrado ? 0.6 : 1,
-            }}
-        >
-            <div className="w-14 shrink-0 whitespace-nowrap text-right">
-                <p className="text-base font-semibold leading-tight text-primary">{item.hora_inicio}</p>
-                <p className="text-[11px]" style={{ color: 'var(--text-3)' }}>até {item.hora_fim}</p>
+        <li className="flex gap-3 py-3.5" style={{ borderTop: '1px solid var(--border)' }}>
+            <div className="w-16 shrink-0 text-right">
+                <p
+                    className={`font-titulo leading-none tabular-nums ${destaque ? 'text-[20px]' : 'text-[17px]'}`}
+                    style={{ color: apagado ? 'var(--text-3)' : 'var(--text-1)' }}
+                >
+                    {item.hora_inicio}
+                </p>
+                <p className="mt-1 text-[11px] tabular-nums" style={{ color: 'var(--text-3)' }}>até {item.hora_fim}</p>
             </div>
+
             <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="truncate text-sm font-medium text-primary">{item.cliente_nome}</p>
-                    {destaque && <span className="badge badge-brand">Próximo</span>}
-                    <SituacaoBadge item={item} />
-                    <ConfirmacaoBadge item={item} />
-                </div>
-                {detalhe && <p className="truncate text-xs" style={{ color: 'var(--text-3)' }}>{detalhe}</p>}
-            </div>
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p
+                            className={`truncate ${destaque ? 'font-titulo text-[19px] leading-6' : 'text-[15px] font-medium leading-5'}`}
+                            style={{ color: apagado ? 'var(--text-2)' : 'var(--text-1)' }}
+                        >
+                            {item.cliente_nome}
+                        </p>
+                        {detalhe && <p className="mt-0.5 truncate text-[13px]" style={{ color: 'var(--text-3)' }}>{detalhe}</p>}
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Anotacao item={item} />
+                            {item.status === 'concluido' && !item.no_show && (
+                                <button type="button" onClick={onFaltou} disabled={ocupado} className="text-xs underline underline-offset-2" style={{ color: 'var(--text-3)' }}>
+                                    Não veio?
+                                </button>
+                            )}
+                        </div>
+                    </div>
 
-            <div className="flex shrink-0 items-center gap-3">
-                {item.status === 'concluido' && !item.no_show && (
-                    <button type="button" onClick={onFaltou} disabled={ocupado} className="text-xs underline-offset-2 hover:underline" style={{ color: 'var(--text-3)' }}>
-                        Não veio?
-                    </button>
-                )}
-                {whatsapp && (
-                    <a
-                        href={whatsapp}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-secondary h-10 w-10 justify-center p-0"
-                        title={`Abrir conversa com ${item.cliente_nome} no WhatsApp`}
-                        aria-label={`Abrir conversa com ${item.cliente_nome} no WhatsApp`}
-                    >
-                        <Icon path={ICONES.whatsapp} />
-                    </a>
+                    {whatsapp && !encerrado && (
+                        <a
+                            href={whatsapp}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-(--bg-surface-2)"
+                            style={{ color: 'var(--text-2)' }}
+                            title={`Abrir conversa com ${item.cliente_nome} no WhatsApp`}
+                            aria-label={`Abrir conversa com ${item.cliente_nome} no WhatsApp`}
+                        >
+                            <Icon path={ICONES.whatsapp} size={18} />
+                        </a>
+                    )}
+                </div>
+
+                {pedeAcao && (
+                    <div className="mt-3 flex gap-2">
+                        <button type="button" onClick={onConcluir} disabled={ocupado} className="btn-primary min-h-10 flex-1 justify-center px-4 text-[13px] sm:flex-none">
+                            <Icon path={ICONES.check} size={15} /> Atendido
+                        </button>
+                        <button type="button" onClick={onFaltou} disabled={ocupado} className="btn-secondary min-h-10 flex-1 justify-center px-4 text-[13px] sm:flex-none">
+                            Faltou
+                        </button>
+                    </div>
                 )}
             </div>
+        </li>
+    );
+}
 
-            {pedeAcao && (
-                <div className="order-last flex w-full gap-2 pl-18 sm:order-none sm:w-auto sm:shrink-0 sm:pl-0">
-                    <button type="button" onClick={onFaltou} disabled={ocupado} className="btn-secondary min-h-10 flex-1 justify-center px-3 text-xs sm:flex-none">
-                        <Icon path={ICONES.x} size={14} /> Faltou
-                    </button>
-                    <button type="button" onClick={onConcluir} disabled={ocupado} className="btn-primary min-h-10 flex-1 justify-center px-3 text-xs sm:flex-none">
-                        <Icon path={ICONES.check} size={14} /> Atendido
-                    </button>
-                </div>
-            )}
+/** Linha do resumo do mês: rótulo à esquerda, número alinhado à direita. */
+function LinhaResumo({ rotulo, valor, detalhe, href }: { rotulo: string; valor: string; detalhe?: string; href?: string }) {
+    const conteudo = (
+        <>
+            <span className="min-w-0">
+                <span className="block text-[14px] text-primary">{rotulo}</span>
+                {detalhe && <span className="block text-xs" style={{ color: 'var(--text-3)' }}>{detalhe}</span>}
+            </span>
+            <span className="font-titulo shrink-0 text-[17px] tabular-nums text-primary">{valor}</span>
+        </>
+    );
+    const classe = 'flex items-center justify-between gap-4 py-3';
+    return (
+        <li style={{ borderTop: '1px solid var(--border)' }}>
+            {href
+                ? <Link href={href} className={`${classe} transition-opacity hover:opacity-80`}>{conteudo}</Link>
+                : <div className={classe}>{conteudo}</div>}
         </li>
     );
 }
@@ -295,170 +330,191 @@ export default function TenantDashboard({
         if (ok) executar(item.id, 'tenant.agendamentos.no-show');
     };
 
-    const statsCards = modoAgendamento
+    const mes = metricas_retorno?.mes.rotulo.split(' ')[0];
+    const tituloMes = mes ? `${mes.charAt(0).toUpperCase()}${mes.slice(1)} até agora` : 'Este mês';
+    const percentual = (valor: number | null) => valor === null ? '—' : `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+
+    const resumo = modoAgendamento
         ? [
-            { label: 'Esta semana', value: stats.agendamentos_semana, sub: 'atendimentos marcados', href: route('tenant.agenda') },
-            { label: 'Receita no mês', value: formatBrl(Number(stats.receita_mes)), sub: 'valor dos atendimentos', href: hrefRelatorios },
-            { label: 'Pelo WhatsApp', value: stats.bot_agendamentos_mes, sub: 'marcados pelo bot neste mês', href: hrefRelatorios },
+            { rotulo: 'Atendimentos nesta semana', valor: String(stats.agendamentos_semana), href: route('tenant.agenda') },
+            { rotulo: 'Receita no mês', valor: formatBrl(Number(stats.receita_mes)), detalhe: 'Valor dos atendimentos marcados', href: hrefRelatorios },
+            { rotulo: 'Marcados pelo WhatsApp', valor: String(stats.bot_agendamentos_mes), detalhe: 'Agendamentos que o bot fez sozinho', href: hrefRelatorios },
+            ...(metricas_retorno ? [
+                {
+                    rotulo: 'Faltas',
+                    valor: percentual(metricas_retorno.faltas.taxa),
+                    detalhe: metricas_retorno.faltas.taxa === null ? 'Sem dados ainda' : `${metricas_retorno.faltas.quantidade} de ${metricas_retorno.faltas.base} não vieram`,
+                },
+                {
+                    rotulo: 'Confirmaram o lembrete',
+                    valor: percentual(metricas_retorno.confirmacao.taxa),
+                    detalhe: metricas_retorno.confirmacao.taxa === null ? 'Sem dados ainda' : `${metricas_retorno.confirmacao.quantidade} de ${metricas_retorno.confirmacao.base} lembretes`,
+                },
+                ...(metricas_retorno.reaproveitados.quantidade !== null ? [{
+                    rotulo: 'Horários reaproveitados',
+                    valor: String(metricas_retorno.reaproveitados.quantidade),
+                    detalhe: metricas_retorno.receita_recuperada.valor
+                        ? `${formatBrl(metricas_retorno.receita_recuperada.valor)} recuperados de cancelamentos`
+                        : `De ${metricas_retorno.reaproveitados.cancelados} cancelados`,
+                }] : []),
+            ] : []),
         ]
         : [
-            { label: 'Aguardando equipe', value: stats.conversas_aguardando, sub: 'transferências do bot', href: route('tenant.conversas.index', { status_v2: 'aguardando_humano' }) },
-            { label: 'Não lidas', value: stats.conversas_nao_lidas, sub: 'novas mensagens', href: route('tenant.conversas.index') },
-            { label: 'Clientes', value: stats.clientes_total, sub: 'contatos cadastrados', href: route('tenant.clientes.index') },
+            { rotulo: 'Aguardando a equipe', valor: String(stats.conversas_aguardando), detalhe: 'Conversas que o bot transferiu', href: route('tenant.conversas.index', { status_v2: 'aguardando_humano' }) },
+            { rotulo: 'Não lidas', valor: String(stats.conversas_nao_lidas), href: route('tenant.conversas.index') },
+            { rotulo: 'Clientes', valor: String(stats.clientes_total), href: route('tenant.clientes.index') },
         ];
 
+    // Resumo do dia em uma frase, no lugar de números soltos.
+    const resumoDoDia = agenda_hoje.length === 0
+        ? 'Nenhum horário marcado hoje.'
+        : restantes === 0
+            ? `Dia encerrado: ${agenda_hoje.length} ${agenda_hoje.length === 1 ? 'atendimento' : 'atendimentos'}.`
+            : `${restantes} ${restantes === 1 ? 'atendimento pela frente' : 'atendimentos pela frente'}${previstoHoje > 0 ? ` e ${formatBrl(previstoHoje)} previstos` : ''}.`;
+
+    // A linha do "agora" entra antes do primeiro atendimento que ainda não começou.
+    const indiceAgora = (() => {
+        const i = agenda_hoje.findIndex(item => !item.ja_comecou);
+        return i === -1 ? agenda_hoje.length : i;
+    })();
+
     return (
-        <AppLayout
-            title="Hoje"
-            subtitle={dataDeHoje()}
-            headerActions={
-                <Link href={route('tenant.bot.simulador')} className="btn-secondary inline-flex min-h-10 text-xs">
-                    Testar o bot
-                </Link>
-            }
-        >
+        <AppLayout>
             <Head title="Hoje" />
             {confirmModal}
 
-            <div className="space-y-6">
-                {mostrarChecklistCompleto && (
-                    <section className="card overflow-hidden">
-                        <div className="p-4 sm:p-5" style={{ borderBottom: '1px solid var(--border)' }}>
-                            <p className="text-sm font-semibold text-primary">Vamos deixar tudo pronto</p>
-                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                                {concluidos} de {setupItems.length} passos feitos. Depois disso o bot já agenda sozinho.
-                            </p>
-                        </div>
-                        <div className="grid md:grid-cols-2">
-                            {setupItems.map((item, index) => (
-                                <Link
-                                    key={item.label}
-                                    href={item.href}
-                                    className="flex min-h-20 items-start gap-3 px-4 py-3.5 transition-colors hover:bg-(--bg-surface-2) sm:px-5"
-                                    style={{ borderBottom: '1px solid var(--border)' }}
-                                >
-                                    <span
-                                        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                                        style={{ background: item.done ? 'var(--jade-light)' : 'var(--bg-surface-2)', color: item.done ? 'var(--jade)' : 'var(--text-3)' }}
-                                    >
-                                        {item.done ? <Icon path={ICONES.check} size={14} /> : index + 1}
-                                    </span>
-                                    <span>
-                                        <span className="block text-sm font-medium text-primary">{item.label}</span>
-                                        <span className="mt-0.5 block text-xs" style={{ color: 'var(--text-3)' }}>{item.description}</span>
-                                    </span>
-                                </Link>
-                            ))}
-                        </div>
-                    </section>
-                )}
+            <div className="mx-auto max-w-3xl space-y-8 lg:mx-0">
+                <header>
+                    <h1 className="font-titulo text-[28px] leading-tight text-primary sm:text-[32px]">{dataDeHoje()}</h1>
+                    {modoAgendamento && <p className="mt-1 text-[15px]" style={{ color: 'var(--text-2)' }}>{resumoDoDia}</p>}
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                        {modoAgendamento && (
+                            <Link href={route('tenant.agendamentos.index', { novo: 1 })} className="btn-primary min-h-11 px-5">
+                                <Icon path={ICONES.mais} size={16} /> Novo agendamento
+                            </Link>
+                        )}
+                        {modoAgendamento && (
+                            <Link href={route('tenant.agenda')} className="text-sm font-medium underline-offset-4 hover:underline" style={{ color: 'var(--accent)' }}>
+                                Abrir agenda
+                            </Link>
+                        )}
+                        <Link href={route('tenant.bot.simulador')} className="text-sm font-medium underline-offset-4 hover:underline" style={{ color: 'var(--accent)' }}>
+                            Testar o bot
+                        </Link>
+                    </div>
+                </header>
 
                 {pendencias.length > 0 && (
-                    <section className="grid gap-3 lg:grid-cols-2" aria-label="Precisa da sua atenção">
+                    <section className="space-y-3" aria-label="Precisa da sua atenção">
                         {pendencias.map(item => {
-                            const colors = item.tone === 'danger'
-                                ? { bg: 'rgba(239,68,68,.07)', border: 'rgba(239,68,68,.2)', color: 'var(--danger-text)' }
-                                : item.tone === 'warning'
-                                ? { bg: 'var(--amber-btn-bg)', border: 'var(--amber-btn-bdr)', color: 'var(--amber-text)' }
-                                : { bg: 'var(--bg-surface)', border: 'var(--border)', color: 'var(--accent)' };
+                            const cor = item.tone === 'danger' ? 'var(--danger-text)' : item.tone === 'warning' ? 'var(--amber-text)' : 'var(--accent)';
                             return (
-                                <Link key={item.id} href={item.href} className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 transition-all hover:brightness-110" style={{ background: colors.bg, border: '1px solid ' + colors.border }}>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-primary">{item.title}</p>
-                                        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{item.description}</p>
-                                    </div>
-                                    <span className="shrink-0 text-xs font-semibold" style={{ color: colors.color }}>{item.action} →</span>
+                                <Link key={item.id} href={item.href} className="block py-1 pl-4 transition-opacity hover:opacity-85" style={{ borderLeft: `3px solid ${cor}` }}>
+                                    <p className="text-[15px] font-semibold text-primary">{item.title}</p>
+                                    <p className="mt-0.5 text-[13px]" style={{ color: 'var(--text-3)' }}>{item.description}</p>
+                                    <p className="mt-1.5 text-[13px] font-semibold underline underline-offset-4" style={{ color: cor }}>{item.action}</p>
                                 </Link>
                             );
                         })}
                     </section>
                 )}
 
-                {!mostrarChecklistCompleto && pendentesFaixa.length > 0 && (
-                    <div className="flex flex-col gap-2 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ background: 'var(--bg-surface)', border: '1px dashed var(--border)' }}>
-                        <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                            {pendentesFaixa.length === 1 ? 'Falta 1 passo para terminar a configuração:' : `Faltam ${pendentesFaixa.length} passos para terminar a configuração:`}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {pendentesFaixa.map(item => (
-                                <Link key={item.label} href={item.href} className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                                    {item.label} →
-                                </Link>
+                {mostrarChecklistCompleto && (
+                    <section aria-labelledby="checklist-titulo">
+                        <h2 id="checklist-titulo" className="font-titulo text-lg text-primary">Falta pouco para o bot agendar sozinho</h2>
+                        <p className="mt-0.5 text-[13px]" style={{ color: 'var(--text-3)' }}>{concluidos} de {setupItems.length} passos feitos.</p>
+                        <ol className="mt-3">
+                            {setupItems.map((item, index) => (
+                                <li key={item.label} style={{ borderTop: '1px solid var(--border)' }}>
+                                    <Link href={item.href} className="flex items-start gap-3 py-3 transition-opacity hover:opacity-85">
+                                        <span
+                                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                                            style={item.done
+                                                ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
+                                                : { border: '1.5px solid var(--border-strong)', color: 'var(--text-2)' }}
+                                        >
+                                            {item.done ? <Icon path={ICONES.check} size={13} /> : index + 1}
+                                        </span>
+                                        <span>
+                                            <span className={`block text-[15px] font-medium ${item.done ? 'line-through decoration-1' : ''}`} style={{ color: item.done ? 'var(--text-3)' : 'var(--text-1)' }}>{item.label}</span>
+                                            {!item.done && <span className="mt-0.5 block text-[13px]" style={{ color: 'var(--text-3)' }}>{item.description}</span>}
+                                        </span>
+                                    </Link>
+                                </li>
                             ))}
-                        </div>
-                    </div>
+                        </ol>
+                    </section>
+                )}
+
+                {!mostrarChecklistCompleto && pendentesFaixa.length > 0 && (
+                    <p className="text-[13px]" style={{ color: 'var(--text-3)' }}>
+                        {pendentesFaixa.length === 1 ? 'Falta um passo na configuração: ' : 'Faltam alguns passos na configuração: '}
+                        {pendentesFaixa.map((item, i) => (
+                            <span key={item.label}>
+                                {i > 0 && ', '}
+                                <Link href={item.href} className="font-semibold underline underline-offset-4" style={{ color: 'var(--accent)' }}>{item.label.toLowerCase()}</Link>
+                            </span>
+                        ))}
+                        .
+                    </p>
                 )}
 
                 {modoAgendamento && (
-                    <section id="atendimentos-de-hoje" className="card scroll-mt-4 overflow-hidden">
-                        <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" style={{ borderBottom: '1px solid var(--border)' }}>
-                            <div>
-                                <h2 className="text-base font-semibold text-primary">Atendimentos de hoje</h2>
-                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                                    {agenda_hoje.length === 0
-                                        ? 'Nenhum horário marcado'
-                                        : `${agenda_hoje.length} no total · ${restantes} pela frente · ${formatBrl(previstoHoje)} previstos`}
-                                </p>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 sm:flex">
-                                <Link href={route('tenant.agenda')} className="btn-secondary min-h-10 justify-center text-xs">
-                                    <Icon path={ICONES.calendario} size={14} /> Ver agenda
-                                </Link>
-                                <Link href={route('tenant.agendamentos.index', { novo: 1 })} className="btn-primary min-h-10 justify-center text-xs">
-                                    <Icon path={ICONES.mais} size={14} /> <span>Novo<span className="hidden sm:inline"> agendamento</span></span>
-                                </Link>
-                            </div>
-                        </div>
-
+                    <section id="atendimentos-de-hoje" className="scroll-mt-4" aria-label="Atendimentos de hoje">
                         {agenda_hoje.length === 0 ? (
-                            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                                <span className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-3)' }}>
-                                    <Icon path={ICONES.calendario} />
-                                </span>
-                                <p className="text-sm font-medium text-primary">Agenda livre hoje</p>
-                                <p className="text-xs" style={{ color: 'var(--text-3)' }}>Os horários marcados pelo WhatsApp aparecem aqui automaticamente.</p>
+                            <div className="py-6" style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+                                <p className="text-[15px] font-medium text-primary">A agenda de hoje está livre.</p>
+                                <p className="mt-1 text-[13px]" style={{ color: 'var(--text-3)' }}>Quando um cliente marcar pelo WhatsApp, o horário aparece aqui.</p>
                             </div>
                         ) : (
-                            <ul className="anim-list">
-                                {agenda_hoje.map(item => (
-                                    <LinhaAtendimento
-                                        key={item.id}
-                                        item={item}
-                                        destaque={item.id === proximoId}
-                                        ocupado={ocupadoId === item.id}
-                                        onConcluir={() => concluir(item)}
-                                        onFaltou={() => marcarFalta(item)}
-                                    />
+                            <ol style={{ borderBottom: '1px solid var(--border)' }}>
+                                {agenda_hoje.map((item, i) => (
+                                    <Fragment key={item.id}>
+                                        {i === indiceAgora && <LinhaAgora />}
+                                        <LinhaAtendimento
+                                            item={item}
+                                            destaque={item.id === proximoId}
+                                            ocupado={ocupadoId === item.id}
+                                            onConcluir={() => concluir(item)}
+                                            onFaltou={() => marcarFalta(item)}
+                                        />
+                                    </Fragment>
                                 ))}
-                            </ul>
+                                {indiceAgora === agenda_hoje.length && <LinhaAgora />}
+                            </ol>
                         )}
                     </section>
                 )}
 
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                    {statsCards.map(card => <StatCard key={card.label} {...card} />)}
-                </div>
+                <section aria-labelledby="resumo-titulo">
+                    <div className="flex items-baseline justify-between gap-4">
+                        <h2 id="resumo-titulo" className="font-titulo text-lg text-primary">{modoAgendamento ? tituloMes : 'Atendimento'}</h2>
+                        {modoAgendamento && pode_ver_desempenho && metricas_retorno && (
+                            <Link href={hrefRelatorios} className="text-[13px] font-medium underline-offset-4 hover:underline" style={{ color: 'var(--accent)' }}>
+                                Ver desempenho
+                            </Link>
+                        )}
+                    </div>
+                    <ul className="mt-2" style={{ borderBottom: '1px solid var(--border)' }}>
+                        {resumo.map(linha => <LinhaResumo key={linha.rotulo} {...linha} />)}
+                    </ul>
+                </section>
 
-                {/* Divulgação vem depois do dia: primeiro o que precisa de ação agora. */}
                 {divulgacao && modoAgendamento && !mostrarChecklistCompleto && (
                     <DivulgarAgendamento url={divulgacao.url} nomeNegocio={tenant.nome} />
                 )}
 
-                {metricas_retorno && (
-                    <RetornoDoMesResumo metricas={metricas_retorno} hrefDesempenho={pode_ver_desempenho ? hrefRelatorios : null} />
-                )}
-
                 {modoAgendamento && stats.bot_taxa > 0 && (
-                    <section className="rounded-xl p-4 text-xs sm:p-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-3)' }}>
+                    <p className="text-[13px] leading-relaxed" style={{ color: 'var(--text-3)' }}>
                         {subscription?.status === 'trial' ? (
                             <>Durante o teste grátis, os agendamentos feitos pelo bot não são cobrados. Depois, a taxa é de <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_taxa)}</strong> por agendamento.</>
                         ) : (
                             <>Taxa do bot neste mês: <strong style={{ color: 'var(--text-2)' }}>{formatBrl(stats.bot_estimativa)}</strong> ({stats.bot_estimativa_agendamentos} {stats.bot_estimativa_agendamentos === 1 ? 'agendamento' : 'agendamentos'} × {formatBrl(stats.bot_taxa)}), cobrada no início do próximo mês.</>
                         )}
                         {ultima_cobranca_bot && (
-                            <> · Última cobrança ({ultima_cobranca_bot.periodo}): {formatBrl(Number(ultima_cobranca_bot.valor_total))} ({STATUS_COBRANCA[ultima_cobranca_bot.status] ?? ultima_cobranca_bot.status})</>
+                            <> A última cobrança ({ultima_cobranca_bot.periodo}) foi de {formatBrl(Number(ultima_cobranca_bot.valor_total))}, {STATUS_COBRANCA[ultima_cobranca_bot.status] ?? ultima_cobranca_bot.status}.</>
                         )}
-                    </section>
+                    </p>
                 )}
             </div>
         </AppLayout>

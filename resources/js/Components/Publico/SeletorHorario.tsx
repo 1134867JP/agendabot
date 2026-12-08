@@ -65,7 +65,7 @@ export default function SeletorHorario({ dias, carregando, data, hora, onData, o
                                 color: ativo ? 'var(--accent-contrast)' : 'var(--text-1)',
                             }}
                         >
-                            <span className="text-[11px] font-medium uppercase tracking-wide opacity-80">{d.rotulo ?? d.semana}</span>
+                            <span className="text-[12px] font-medium opacity-80">{d.rotulo ?? d.semana}</span>
                             <span className="text-xl leading-tight font-semibold">{d.dia}</span>
                             <span className="text-[11px] opacity-80">{d.mes}</span>
                         </button>

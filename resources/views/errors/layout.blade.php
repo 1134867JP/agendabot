@@ -6,21 +6,21 @@
     <title>{{ $codigo }} — {{ config('app.name', 'Agendabot') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --bg-app:      #0e0e1a;
-            --bg-surface:  #16162a;
+            --bg-app:      #171c1a;
+            --bg-surface:  #1f2624;
             --border:      rgba(255,255,255,0.07);
-            --accent:      #2dd4bf;
-            --jade:        #14b8a6;
+            --accent:      #5cc98f;
+            --jade:        #5cc98f;
             --text-1:      #e8e6e1;
             --text-2:      rgba(232,230,225,0.65);
             --text-3:      rgba(232,230,225,0.35);
-            --serif:       'Instrument Serif', Georgia, serif;
-            --sans:        'DM Sans', system-ui, sans-serif;
+            --serif:       Archivo, system-ui, sans-serif;
+            --sans:        Archivo, system-ui, sans-serif;
         }
 
         body {
@@ -57,6 +57,9 @@
 
         .logo-name {
             font-family: var(--serif);
+            font-stretch: 112%;
+            font-weight: 650;
+            letter-spacing: -0.02em;
             font-size: 1.125rem;
             color: var(--text-1);
         }
@@ -69,6 +72,9 @@
 
         .error-code {
             font-family: var(--serif);
+            font-stretch: 112%;
+            font-weight: 650;
+            letter-spacing: -0.02em;
             font-size: clamp(5rem, 15vw, 8rem);
             line-height: 1;
             color: var(--text-1);
@@ -89,8 +95,10 @@
 
         .title {
             font-family: var(--serif);
+            font-stretch: 112%;
+            font-weight: 650;
+            letter-spacing: -0.02em;
             font-size: 1.75rem;
-            font-weight: 400;
             color: var(--text-1);
             margin-bottom: 0.75rem;
         }
@@ -112,7 +120,7 @@
         .btn-primary {
             display: inline-flex; align-items: center; gap: 0.5rem;
             background: var(--accent);
-            color: white;
+            color: #062a17;
             font-family: var(--sans);
             font-size: 0.875rem;
             font-weight: 600;

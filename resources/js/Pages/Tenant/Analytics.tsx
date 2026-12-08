@@ -60,13 +60,13 @@ function StatCard({
 
     return (
         <div className="card min-w-0 p-4 sm:p-5">
-            <p className="truncate text-[11px] font-medium uppercase tracking-wider sm:text-xs sm:tracking-widest" style={{ color: 'var(--text-3)' }}>{label}</p>
+            <p className="truncate text-xs font-medium" style={{ color: 'var(--text-3)' }}>{label}</p>
             <p className="mt-2 text-[22px] font-bold leading-tight text-primary tabular-nums sm:text-3xl">{value}</p>
             {sub && <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>{sub}</p>}
             {hasChange && (
                 <p
                     className="mt-2 text-[11px] font-medium sm:mt-3 sm:text-xs"
-                    style={{ color: neutral ? 'var(--text-3)' : positive ? 'var(--success)' : 'var(--danger)' }}
+                    style={{ color: neutral ? 'var(--text-3)' : positive ? 'var(--tone-green-fg)' : 'var(--danger-text)' }}
                 >
                     {neutral
                         ? 'Sem variação'
@@ -89,10 +89,10 @@ function BarChart({ data, itemLabel }: { data: DiaData[]; itemLabel: string }) {
         );
     }
 
+    // pb-6: espaço para os rótulos dos dias, que ficam por baixo das barras.
     return (
-        <div className="pb-6">
-            {/* Sem largura mínima: no celular o período inteiro cabe na tela, inclusive os dias recentes. */}
-            <div className="flex h-44 items-end gap-px sm:gap-1" role="img" aria-label={`Quantidade de ${itemLabel} por dia`}>
+        <div className="overflow-x-auto pb-6">
+            <div className="flex h-44 items-end gap-1" style={{ minWidth: data.length > 31 ? data.length * 8 : undefined }} role="img" aria-label={`Quantidade de ${itemLabel} por dia`}>
                 {data.map((d, i) => (
                     <div
                         key={d.data}
@@ -194,7 +194,7 @@ export default function Analytics({
                                 className="min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors"
                                 style={{
                                     borderColor: filtros.dias === dias ? 'var(--accent)' : 'var(--border)',
-                                    background: filtros.dias === dias ? 'var(--accent-soft)' : 'transparent',
+                                    background: filtros.dias === dias ? 'var(--accent-light)' : 'transparent',
                                     color: filtros.dias === dias ? 'var(--accent)' : 'var(--text-2)',
                                 }}
                             >

@@ -3,13 +3,9 @@ import axios from 'axios';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import Modal from '@/Components/Modal';
-import EmptyState from '@/Components/UI/EmptyState';
 import FormField from '@/Components/UI/FormField';
-import StatusBadge from '@/Components/UI/StatusBadge';
-import Toolbar from '@/Components/UI/Toolbar';
 import { PageProps, PaginatedData } from '@/types';
 import { formatarTelefone } from '@/lib/telefone';
-import { iniciais } from '@/lib/iniciais';
 
 interface Cliente {
     id: number;
@@ -26,19 +22,14 @@ interface Props extends PageProps {
     resumo: { total: number; recorrentes: number; sem_agendamento: number };
 }
 
-const AVATAR_COLORS = [
-    ['#6366f1', 'rgba(99,102,241,0.15)'],
-    ['#00a884', 'rgba(0,168,132,0.15)'],
-    ['#f59e0b', 'rgba(245,158,11,0.15)'],
-    ['#ef4444', 'rgba(239,68,68,0.15)'],
-    ['#8b5cf6', 'rgba(139,92,246,0.15)'],
-    ['#06b6d4', 'rgba(6,182,212,0.15)'],
-];
-
-function Avatar({ nome }: { nome: string }) {
-    const [fg, bg] = AVATAR_COLORS[(nome.charCodeAt(0) || 0) % AVATAR_COLORS.length];
-    const initials = iniciais(nome);
-    return <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: bg, color: fg }}>{initials}</div>;
+/** Iniciais em tom neutro: a cor fica para o que tem significado (status, profissional). */
+function Iniciais({ nome }: { nome: string }) {
+    const iniciais = nome.trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('');
+    return (
+        <div className="font-titulo flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px]" style={{ background: 'var(--bg-surface-2)', color: 'var(--text-2)' }} aria-hidden>
+            {iniciais}
+        </div>
+    );
 }
 
 
@@ -63,8 +54,6 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
 
     const idsPagina = useMemo(() => clientes.data.map(cliente => cliente.id), [clientes.data]);
     const todosSelecionados = idsPagina.length > 0 && idsPagina.every(id => selecionados.includes(id));
-    const selecionando = modoSelecao || selecionados.length > 0;
-    const soNoDesktop = selecionando ? '' : 'hidden sm:block';
 
     useEffect(() => () => {
         if (timerRef.current) clearTimeout(timerRef.current);
@@ -144,136 +133,157 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
         { value: 'sem_agendamento', label: 'Sem agendamento', count: resumo.sem_agendamento },
     ];
 
+    const sairDaSelecao = () => {
+        setSelecionados([]);
+        setModoSelecao(false);
+    };
+
     return (
-        <AppLayout title="Clientes" subtitle="Contatos, histórico e próximos agendamentos">
+        <AppLayout>
             <Head title="Clientes" />
 
-            <Toolbar className="mb-4">
-                <div className="min-w-0 flex-1 space-y-3">
-                    <div className="flex gap-2 overflow-x-auto scroll-hidden pb-1">
-                        {segmentos.map(item => {
-                            const active = (filtros.segmento ?? '') === item.value;
-                            return (
-                                <button
-                                    key={item.value}
-                                    type="button"
-                                    onClick={() => filtrarSegmento(item.value)}
-                                    className="flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors"
-                                    style={{
-                                        background: active ? 'var(--accent-light)' : 'var(--bg-surface-2)',
-                                        color: active ? 'var(--accent)' : 'var(--text-2)',
-                                        border: '1px solid ' + (active ? 'var(--accent)' : 'var(--border)'),
-                                    }}
-                                >
-                                    {item.label}
-                                    <span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: 'var(--bg-surface)', color: 'var(--text-3)' }}>{item.count}</span>
-                                </button>
-                            );
-                        })}
+            <div className="mx-auto max-w-3xl lg:mx-0">
+                <header className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <h1 className="font-titulo text-[28px] leading-tight text-primary sm:text-[32px]">Clientes</h1>
+                        <p className="mt-1 text-[15px]" style={{ color: 'var(--text-2)' }}>
+                            {resumo.total === 0
+                                ? 'Ninguém cadastrado ainda.'
+                                : `${resumo.total} ${resumo.total === 1 ? 'cliente' : 'clientes'}, ${resumo.recorrentes} já ${resumo.recorrentes === 1 ? 'marcou' : 'marcaram'} mais de uma vez.`}
+                        </p>
                     </div>
-                    <div className="relative">
-                        <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-3)' }}>
-                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                        </svg>
-                        <input type="search" value={busca} onChange={event => pesquisar(event.target.value)} aria-label="Buscar clientes por nome ou telefone" placeholder="Buscar por nome ou telefone…" className="input pl-9" />
-                    </div>
-                </div>
-                <button type="button" onClick={abrirCadastro} className="btn-primary min-h-11 justify-center">
-                    Novo cliente
-                </button>
-            </Toolbar>
+                    <button type="button" onClick={abrirCadastro} className="btn-primary min-h-11 shrink-0 px-4">
+                        Novo cliente
+                    </button>
+                </header>
 
-            {selecionados.length > 0 && (
-                <div className="mb-3 flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ background: 'var(--accent-light)', border: '1px solid var(--accent)' }}>
-                    <div>
-                        <p className="text-sm font-medium" style={{ color: 'var(--accent)' }}>{selecionados.length} cliente{selecionados.length > 1 ? 's selecionados' : ' selecionado'}</p>
-                        <p className="text-xs" style={{ color: 'var(--text-3)' }}>A anonimização remove dados pessoais e preserva o histórico operacional.</p>
-                    </div>
-                    <div className="flex gap-2">
-                        <button type="button" onClick={() => { setSelecionados([]); setModoSelecao(false); }} className="btn-secondary min-h-10">Cancelar</button>
-                        <button type="button" onClick={excluirSelecionados} disabled={excluindo} className="min-h-10 rounded-lg px-4 text-sm font-medium text-white disabled:opacity-50" style={{ background: 'var(--danger, #dc2626)' }}>
-                            {excluindo ? 'Anonimizando…' : 'Anonimizar selecionados'}
+                {/* Grupos como abas do caderno: sublinhado marca a aba aberta. */}
+                <nav className="scroll-hidden mt-5 flex gap-5 overflow-x-auto" style={{ borderBottom: '1px solid var(--border)' }} aria-label="Grupos de clientes">
+                    {segmentos.map(item => {
+                        const ativo = (filtros.segmento ?? '') === item.value;
+                        return (
+                            <button
+                                key={item.value}
+                                type="button"
+                                onClick={() => filtrarSegmento(item.value)}
+                                aria-current={ativo ? 'page' : undefined}
+                                className="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 text-[14px] transition-colors"
+                                style={{
+                                    color: ativo ? 'var(--text-1)' : 'var(--text-3)',
+                                    fontWeight: ativo ? 600 : 500,
+                                    borderBottom: `2px solid ${ativo ? 'var(--accent)' : 'transparent'}`,
+                                }}
+                            >
+                                {item.label}
+                                <span className="tabular-nums" style={{ color: 'var(--text-3)', fontWeight: 400 }}>{item.count}</span>
+                            </button>
+                        );
+                    })}
+                </nav>
+
+                <div className="relative mt-4">
+                    <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-3)' }}>
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input type="search" value={busca} onChange={event => pesquisar(event.target.value)} aria-label="Buscar clientes por nome ou telefone" placeholder="Buscar por nome ou telefone" className="input pl-9" />
+                </div>
+
+                {clientes.data.length > 0 && (
+                    <div className="mt-4 flex min-h-11 items-center justify-between gap-3">
+                        {modoSelecao ? (
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                                <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} className="h-4 w-4 rounded-sm" />
+                                <span className="text-[13px]" style={{ color: 'var(--text-2)' }}>
+                                    {selecionados.length > 0 ? `${selecionados.length} ${selecionados.length === 1 ? 'selecionado' : 'selecionados'}` : 'Marcar esta página'}
+                                </span>
+                            </label>
+                        ) : (
+                            <span className="text-[13px]" style={{ color: 'var(--text-3)' }}>
+                                {clientes.total} {clientes.total === 1 ? 'resultado' : 'resultados'}
+                            </span>
+                        )}
+                        <button type="button" onClick={modoSelecao ? sairDaSelecao : () => setModoSelecao(true)} className="text-[13px] font-medium underline-offset-4 hover:underline" style={{ color: 'var(--accent)' }}>
+                            {modoSelecao ? 'Cancelar seleção' : 'Selecionar'}
                         </button>
                     </div>
-                </div>
-            )}
+                )}
 
-            {erroExclusao && (
-                <p className="mb-3 rounded-xl px-4 py-3 text-sm" style={{ background: 'rgba(239,68,68,0.1)', color: 'var(--danger-text)', border: '1px solid rgba(239,68,68,0.25)' }}>
-                    {erroExclusao}
-                </p>
-            )}
+                {modoSelecao && selecionados.length > 0 && (
+                    <div className="mb-3 py-1 pl-4" style={{ borderLeft: '3px solid var(--danger-text)' }}>
+                        <p className="text-[13px]" style={{ color: 'var(--text-2)' }}>A anonimização apaga nome e telefone e mantém o histórico de atendimentos sem identificar a pessoa.</p>
+                        <button type="button" onClick={excluirSelecionados} disabled={excluindo} className="mt-2 min-h-10 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-50" style={{ background: '#c2352a' }}>
+                            {excluindo ? 'Anonimizando…' : `Anonimizar ${selecionados.length} ${selecionados.length === 1 ? 'cliente' : 'clientes'}`}
+                        </button>
+                    </div>
+                )}
 
-            <div className="card overflow-hidden">
+                {erroExclusao && (
+                    <p className="mb-3 py-1 pl-4 text-sm" style={{ borderLeft: '3px solid var(--danger-text)', color: 'var(--danger-text)' }}>
+                        {erroExclusao}
+                    </p>
+                )}
+
                 {clientes.data.length === 0 ? (
-                    <EmptyState
-                        title={busca || filtros.segmento ? 'Nenhum cliente neste filtro' : 'Nenhum cliente cadastrado'}
-                        description={busca || filtros.segmento ? 'Tente limpar a busca ou escolher outro grupo.' : 'Cadastre pela conversa ou deixe o WhatsApp criar o contato automaticamente.'}
-                        action={busca || filtros.segmento ? (
-                            <button type="button" onClick={() => { setBusca(''); filtrarSegmento(''); }} className="btn-secondary min-h-11">Limpar filtros</button>
+                    <div className="mt-4 py-6" style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+                        <p className="text-[15px] font-medium text-primary">
+                            {busca || filtros.segmento ? 'Nenhum cliente neste filtro.' : 'Nenhum cliente cadastrado.'}
+                        </p>
+                        <p className="mt-1 text-[13px]" style={{ color: 'var(--text-3)' }}>
+                            {busca || filtros.segmento ? 'Limpe a busca ou escolha outro grupo.' : 'Quem conversar pelo WhatsApp entra aqui sozinho. Você também pode cadastrar à mão.'}
+                        </p>
+                        {busca || filtros.segmento ? (
+                            <button type="button" onClick={() => { setBusca(''); filtrarSegmento(''); }} className="mt-3 text-sm font-medium underline underline-offset-4" style={{ color: 'var(--accent)' }}>Limpar filtros</button>
                         ) : (
-                            <button type="button" onClick={abrirCadastro} className="btn-primary min-h-11">Cadastrar cliente</button>
+                            <button type="button" onClick={abrirCadastro} className="btn-primary mt-3 min-h-11">Cadastrar cliente</button>
                         )}
-                    />
+                    </div>
                 ) : (
-                    <>
-                        <div className="flex min-h-12 items-center gap-3 px-4" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
-                            <input type="checkbox" checked={todosSelecionados} onChange={alternarPagina} aria-label="Selecionar clientes desta página" className={`h-4 w-4 rounded-sm ${soNoDesktop}`} />
-                            <span className={`text-xs font-medium ${soNoDesktop}`} style={{ color: 'var(--text-3)' }}>Selecionar página</span>
-                            {!selecionando && (
-                                <span className="text-xs font-medium sm:hidden" style={{ color: 'var(--text-3)' }}>
-                                    {clientes.total} cliente{clientes.total !== 1 ? 's' : ''}
-                                </span>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => { if (selecionando) { setSelecionados([]); setModoSelecao(false); } else { setModoSelecao(true); } }}
-                                className="ml-auto min-h-10 px-1 text-xs font-semibold sm:hidden"
-                                style={{ color: 'var(--accent)' }}
-                            >
-                                {selecionando ? 'Concluir' : 'Selecionar'}
-                            </button>
-                        </div>
-                        <div className="anim-list divide-y divide-(--border)" style={{ borderColor: 'var(--border)' }}>
-                            {clientes.data.map(cliente => {
-                                const selecionado = selecionados.includes(cliente.id);
-                                return (
-                                    <div key={cliente.id} className="table-row-hover flex min-h-16 items-center gap-3.5 px-4 py-3.5" style={selecionado ? { background: 'var(--accent-light)' } : undefined}>
-                                        <input type="checkbox" checked={selecionado} onChange={() => alternarCliente(cliente.id)} aria-label={`Selecionar ${cliente.nome}`} className={`h-4 w-4 shrink-0 rounded-sm ${soNoDesktop}`} />
-                                        <button type="button" onClick={() => router.visit(route('tenant.clientes.show', cliente.id))} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
-                                            <Avatar nome={cliente.nome} />
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm font-medium text-primary">{cliente.nome}</p>
-                                                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
-                                                {cliente.mensagens_automaticas_desativadas_em && (
-                                                    <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--amber-text)' }}>
-                                                        Não recebe mensagens automáticas desde {new Date(cliente.mensagens_automaticas_desativadas_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-                                                    </p>
-                                                )}
-                                            </div>
-                                            <div className="flex shrink-0 items-center gap-2">
-                                                <StatusBadge tone={cliente.agendamentos_count > 0 ? 'brand' : 'neutral'}>
-                                                    {cliente.agendamentos_count > 0 ? cliente.agendamentos_count + ' ag.' : 'Novo'}
-                                                </StatusBadge>
-                                                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-3)' }}><polyline points="9 18 15 12 9 6"/></svg>
-                                            </div>
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </>
+                    <ul style={{ borderBottom: '1px solid var(--border)' }}>
+                        {clientes.data.map(cliente => {
+                            const selecionado = selecionados.includes(cliente.id);
+                            const total = cliente.agendamentos_count;
+                            return (
+                                <li key={cliente.id} className="flex items-center gap-1" style={{ borderTop: '1px solid var(--border)', background: selecionado ? 'var(--accent-light)' : undefined }}>
+                                    {modoSelecao && (
+                                        // Área de toque de 44px em volta da caixinha, que sozinha tem 16px.
+                                        <label className="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                                            <input type="checkbox" checked={selecionado} onChange={() => alternarCliente(cliente.id)} aria-label={`Selecionar ${cliente.nome}`} className="h-4 w-4 rounded-sm" />
+                                        </label>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => modoSelecao ? alternarCliente(cliente.id) : router.visit(route('tenant.clientes.show', cliente.id))}
+                                        className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-3 text-left transition-opacity hover:opacity-85"
+                                    >
+                                        <Iniciais nome={cliente.nome} />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[15px] font-medium text-primary">{cliente.nome}</p>
+                                            <p className="mt-0.5 text-[13px] tabular-nums" style={{ color: 'var(--text-3)' }}>{formatarTelefone(cliente.telefone)}</p>
+                                            {cliente.mensagens_automaticas_desativadas_em && (
+                                                <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--amber-text)' }}>
+                                                    Não recebe mensagens automáticas desde {new Date(cliente.mensagens_automaticas_desativadas_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <span className="shrink-0 text-[13px] tabular-nums" style={{ color: total > 0 ? 'var(--text-2)' : 'var(--accent)' }}>
+                                            {total > 0 ? `${total} ${total === 1 ? 'agendamento' : 'agendamentos'}` : 'Novo'}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 )}
 
                 {clientes.last_page > 1 && (
-                    <div className="flex gap-1 overflow-x-auto px-4 py-3" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="flex gap-1 overflow-x-auto py-3">
                         {clientes.links.map((link, index) => (
                             <button
                                 key={index}
                                 disabled={!link.url}
                                 onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                                className="min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
-                                style={link.active ? { background: 'var(--accent)', borderColor: 'var(--accent)', color: 'white' } : { borderColor: 'var(--border-strong)', color: 'var(--text-2)' }}
+                                className="min-h-10 min-w-10 shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium tabular-nums transition-colors disabled:opacity-40"
+                                style={link.active ? { background: 'var(--accent)', color: 'var(--accent-contrast)' } : { color: 'var(--text-2)' }}
                                 dangerouslySetInnerHTML={{ __html: link.label }}
                             />
                         ))}

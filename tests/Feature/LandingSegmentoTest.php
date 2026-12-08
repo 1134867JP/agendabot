@@ -76,4 +76,26 @@ class LandingSegmentoTest extends TestCase
         }
         $resposta->assertSee(route('precos'), false);
     }
+
+    public function test_robots_aponta_o_sitemap_e_esconde_o_painel(): void
+    {
+        $resposta = $this->get('/robots.txt')->assertOk();
+
+        $this->assertStringContainsString('text/plain', $resposta->headers->get('Content-Type'));
+        $resposta->assertSee('Sitemap: '.route('sitemap'), false);
+        $resposta->assertSee('Disallow: /painel', false);
+        $resposta->assertDontSee('Disallow: /para', false);
+    }
+
+    public function test_paginas_de_venda_tem_previa_do_link(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('<meta property="og:image" content="'.asset('images/og.png').'">', false);
+
+        $this->get('/para/clinicas')->assertOk()
+            ->assertSee('property="og:title" content="'.e(SegmentosLanding::LISTA['clinicas']['titulo']), false);
+
+        $this->assertFileExists(public_path('images/og.png'));
+        $this->assertFileExists(public_path('apple-touch-icon.png'));
+    }
 }

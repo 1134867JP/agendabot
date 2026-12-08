@@ -3,7 +3,7 @@
     @slot('slot')
         <div class="error-code">500</div>
         <div class="icon-wrap">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff7262" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 22 20 2 20"/>
                 <line x1="12" y1="9" x2="12" y2="13"/>
                 <line x1="12" y1="17" x2="12.01" y2="17"/>

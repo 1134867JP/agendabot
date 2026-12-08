@@ -27,6 +27,13 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
 
     const cancelado = reserva.status === 'cancelado';
     const params = { slug: estabelecimento.slug, token };
+    const linkGoogleAgenda = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+        action: 'TEMPLATE',
+        text: `${reserva.servico ?? 'Agendamento'} · ${estabelecimento.nome}`,
+        dates: `${reserva.inicio_utc}/${reserva.fim_utc}`,
+        details: `Para remarcar ou cancelar: ${window.location.origin}${window.location.pathname}`,
+        location: [estabelecimento.endereco, estabelecimento.cidade].filter(Boolean).join(', '),
+    }).toString();
 
     const carregarDias = async () => {
         setCarregando(true);
@@ -101,7 +108,7 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                 </div>
             )}
 
-            <section className="rounded-2xl border p-5" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}>
+            <section className="glass rounded-2xl border p-5" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-start justify-between gap-3">
                     <h2 className="text-xl font-semibold">{cancelado ? 'Agendamento cancelado' : 'Seu agendamento'}</h2>
                     <span className={cancelado ? 'badge badge-red' : 'badge badge-green'}>{cancelado ? 'Cancelado' : 'Marcado'}</span>
@@ -119,6 +126,20 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                     <Item rotulo="Nome" valor={reserva.cliente_nome} />
                 </dl>
             </section>
+
+            {modo === 'ver' && !cancelado && (
+                <div className="mt-4">
+                    <p className="mb-2 text-sm" style={{ color: 'var(--text-2)' }}>Salvar na sua agenda</p>
+                    <div className="grid grid-cols-2 gap-3">
+                    <a className="btn-secondary h-12 w-full text-sm" href={linkGoogleAgenda} target="_blank" rel="noopener noreferrer">
+                        Google Agenda
+                    </a>
+                    <a className="btn-secondary h-12 w-full text-sm" href={route('publico.reserva.calendario', params)}>
+                        Agenda do celular
+                    </a>
+                    </div>
+                </div>
+            )}
 
             {modo === 'ver' && !cancelado && (reserva.pode_remarcar || reserva.pode_cancelar) && (
                 <div className="mt-5 space-y-3">
@@ -140,7 +161,7 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
             )}
 
             {modo === 'cancelar' && (
-                <section className="mt-5 rounded-2xl border p-5" style={{ borderColor: 'var(--danger-btn-bdr)', background: 'var(--bg-surface)' }}>
+                <section className="glass mt-5 rounded-2xl border p-5" style={{ borderColor: 'var(--danger-btn-bdr)' }}>
                     <h3 className="text-lg font-semibold">Cancelar este horário?</h3>
                     <p className="mt-1 text-sm" style={{ color: 'var(--text-2)' }}>O horário fica livre para outra pessoa. Se quiser outro dia, use “Remarcar”.</p>
                     {politicaCancelamento && <p className="mt-2 text-xs" style={{ color: 'var(--text-3)' }}>{politicaCancelamento}</p>}
@@ -159,11 +180,14 @@ export default function Reserva({ estabelecimento, reserva, token, novo, politic
                     <p className="mb-4 text-sm" style={{ color: 'var(--text-2)' }}>{[reserva.servico, reserva.profissional].filter(Boolean).join(' · ')}</p>
                     <SeletorHorario dias={dias} carregando={carregando} data={data} hora={hora}
                         onData={d => { setData(d); setHora(null); }} onHora={setHora} />
-                    <div className="mt-4 space-y-3">
-                        <button type="button" className="btn-primary h-14 w-full text-base" disabled={!data || !hora || enviando} onClick={remarcar}>
+                    <div
+                        className="glass-bar sticky bottom-0 z-10 -mx-4 rounded-t-2xl mt-4 flex gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                        style={{ borderTop: '1px solid var(--glass-border)' }}
+                    >
+                        <button type="button" className="btn-secondary h-14 shrink-0 px-5 text-base" disabled={enviando} onClick={() => { setModo('ver'); setErro(null); }}>Voltar</button>
+                        <button type="button" className="btn-primary h-14 min-w-0 flex-1 text-base" disabled={!data || !hora || enviando} onClick={remarcar}>
                             {enviando ? 'Remarcando…' : hora ? `Remarcar para ${hora}` : 'Escolha um horário'}
                         </button>
-                        <button type="button" className="btn-secondary h-14 w-full text-base" disabled={enviando} onClick={() => { setModo('ver'); setErro(null); }}>Voltar</button>
                     </div>
                 </section>
             )}

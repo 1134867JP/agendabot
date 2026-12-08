@@ -180,7 +180,7 @@ function HorariosEditor({ profissional, onClose }: { profissional: Profissional;
         <div className="px-4 pb-5 pt-4 sm:px-6" style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>
+                    <h4 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Horários de atendimento
                     </h4>
                     <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
@@ -295,7 +295,7 @@ function ServicosEditor({ profissional, catalogo, onClose }: { profissional: Pro
 
     return (
         <div className="px-4 pb-5 pt-4 sm:px-6" style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
-            <h4 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>Serviços e preços</h4>
+            <h4 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>Serviços e preços</h4>
             <p className="mb-4 mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
                 Marque o que {profissional.nome} faz. Preencha preço ou duração só quando forem diferentes do padrão do serviço. O bot usa esses valores ao agendar.
             </p>

@@ -1,9 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 import ForceDark from '@/Components/ForceDark';
+import { VERDE, VERDE_CLARO, TINTA_SOBRE_VERDE } from '@/lib/marca';
 
-const INDIGO = '#6366F1';
-const JADE   = '#00a884';
+const INDIGO = VERDE;
+const JADE = VERDE_CLARO;
 
 export default function ResetPassword({ token, email, convite = false }: { token: string; email: string; convite?: boolean }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -44,12 +45,10 @@ export default function ResetPassword({ token, email, convite = false }: { token
                 className="relative hidden flex-1 flex-col justify-between overflow-hidden p-10 lg:flex"
                 style={{ background: 'var(--bg-sidebar)', borderRight: '1px solid var(--border)' }}
             >
-                <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full opacity-20 blur-3xl" style={{ background: INDIGO }} />
-                <div className="pointer-events-none absolute bottom-10 right-0 h-48 w-48 rounded-full opacity-10 blur-3xl" style={{ background: JADE }} />
 
                 <Link href={route('home')} className="relative flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE }}>A</span>
-                    <span className="text-xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>Agendabot</span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE, color: TINTA_SOBRE_VERDE }}>A</span>
+                    <span className="text-xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>Agendabot</span>
                 </Link>
 
                 <div className="relative">
@@ -64,9 +63,8 @@ export default function ResetPassword({ token, email, convite = false }: { token
                         </div>
                     </div>
 
-                    <h2 className="text-4xl leading-tight" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>
-                        {convite ? <>Boas-vindas<br /><span className="italic" style={{ color: 'var(--text-2)' }}>à equipe.</span></> : <>Nova senha,<br />
-                        <span className="italic" style={{ color: 'var(--text-2)' }}>novo começo.</span></>}
+                    <h2 className="text-4xl leading-tight" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>
+                        {convite ? <>Boas-vindas à equipe.</> : <>Nova senha, novo começo.</>}
                     </h2>
                     <p className="mt-4 text-sm leading-relaxed" style={{ color: 'var(--text-3)' }}>
                         Escolha uma senha forte com pelo menos 8 caracteres.
@@ -81,8 +79,8 @@ export default function ResetPassword({ token, email, convite = false }: { token
                 <div className="w-full max-w-sm">
                     <div className="mb-8 lg:hidden text-center">
                         <div className="mb-3 flex items-center justify-center gap-2">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE }}>A</span>
-                            <span className="text-xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif', color: 'var(--text-1)' }}>Agendabot</span>
+                            <span className="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ background: JADE, color: TINTA_SOBRE_VERDE }}>A</span>
+                            <span className="text-xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650, color: 'var(--text-1)' }}>Agendabot</span>
                         </div>
                     </div>
 
@@ -149,8 +147,8 @@ export default function ResetPassword({ token, email, convite = false }: { token
                         <button
                             type="submit"
                             disabled={processing}
-                            className="relative w-full overflow-hidden rounded-xl py-3 text-sm font-semibold text-white transition-all hover:brightness-110 disabled:opacity-60"
-                            style={{ background: INDIGO }}
+                            className="relative w-full overflow-hidden rounded-xl py-3 text-sm font-semibold transition-all hover:brightness-110 disabled:opacity-60"
+                            style={{ background: INDIGO, color: TINTA_SOBRE_VERDE }}
                         >
                             {processing ? (
                                 <span className="flex items-center justify-center gap-2">

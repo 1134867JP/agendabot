@@ -271,12 +271,80 @@ class AgendamentoPublicoService
             'data' => $inicio->format('Y-m-d'),
             'data_rotulo' => Str::ucfirst($inicio->translatedFormat('l, d \d\e F')),
             'hora' => $inicio->format('H:i'),
+            // Em UTC para montar o link do Google Agenda sem depender do fuso do celular.
+            'inicio_utc' => $inicio->copy()->utc()->format('Ymd\THis\Z'),
+            'fim_utc' => $inicio->copy()->addMinutes(max(1, (int) $agendamento->duracao_minutos))->utc()->format('Ymd\THis\Z'),
             'duracao_minutos' => (int) $agendamento->duracao_minutos,
             'valor_total' => $agendamento->valor_total !== null ? (float) $agendamento->valor_total : null,
             'status' => $agendamento->status,
             'pode_cancelar' => $this->podeCancelar($agendamento),
             'pode_remarcar' => $this->podeRemarcar($agendamento),
         ];
+    }
+
+    /**
+     * Arquivo .ics do agendamento, para o cliente salvar na agenda do celular
+     * (iPhone e a maioria dos Androids abrem direto no app de agenda).
+     */
+    public function ics(Agendamento $agendamento, string $linkReserva): string
+    {
+        $inicio = EnviarLembretesJob::inicioNoFuso($agendamento)->utc();
+        $fim = $inicio->copy()->addMinutes(max(1, (int) $agendamento->duracao_minutos));
+        $tenant = $agendamento->tenant;
+        $titulo = trim(($agendamento->descricaoServicos() ?: 'Agendamento').' · '.$tenant->nome);
+        $local = implode(', ', array_filter([$tenant->endereco, $tenant->cidade]));
+        $descricao = 'Para remarcar ou cancelar: '.$linkReserva;
+        $formato = 'Ymd\THis\Z';
+
+        $linhas = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//AgendaBot//Agendamento//PT-BR',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:agendamento-'.$agendamento->id.'@'.(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'agendabot'),
+            'DTSTAMP:'.now()->utc()->format($formato),
+            'DTSTART:'.$inicio->format($formato),
+            'DTEND:'.$fim->format($formato),
+            'SUMMARY:'.self::textoIcs($titulo),
+            'DESCRIPTION:'.self::textoIcs($descricao),
+            'URL:'.$linkReserva,
+        ];
+        if ($local !== '') {
+            $linhas[] = 'LOCATION:'.self::textoIcs($local);
+        }
+        $linhas[] = 'STATUS:'.($agendamento->status === 'cancelado' ? 'CANCELLED' : 'CONFIRMED');
+        $linhas[] = 'END:VEVENT';
+        $linhas[] = 'END:VCALENDAR';
+
+        return implode("\r\n", array_map(self::dobrarLinhaIcs(...), $linhas))."\r\n";
+    }
+
+    private static function textoIcs(string $texto): string
+    {
+        return str_replace(['\\', ';', ',', "\r\n", "\n"], ['\\\\', '\\;', '\\,', '\\n', '\\n'], $texto);
+    }
+
+    /** RFC 5545: linhas de no máximo 75 bytes, continuação começa com espaço. */
+    private static function dobrarLinhaIcs(string $linha): string
+    {
+        if (strlen($linha) <= 75) {
+            return $linha;
+        }
+        $partes = [];
+        $atual = '';
+        foreach (mb_str_split($linha) as $caractere) {
+            $limite = $partes === [] ? 75 : 74;
+            if (strlen($atual.$caractere) > $limite) {
+                $partes[] = $atual;
+                $atual = '';
+            }
+            $atual .= $caractere;
+        }
+        $partes[] = $atual;
+
+        return implode("\r\n ", $partes);
     }
 
     public static function hashToken(string $token): string

@@ -170,17 +170,17 @@ export default function Sidebar({
             )}
 
             <aside
-                className={`
+                className={`glass-bar 
                     fixed inset-y-0 left-0 z-30 flex w-64 max-w-[calc(100vw-2rem)] flex-col lg:w-52
                     transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:static lg:translate-x-0 lg:z-auto
                     ${open ? 'translate-x-0' : '-translate-x-full'}
                 `}
-                style={{ background: 'var(--bg-sidebar)', borderRight: '1px solid var(--border)' }}
+                style={{ borderRight: '1px solid var(--glass-border)' }}
             >
                 {/* Logo */}
                 <div className="px-4 py-4" style={{ borderBottom: '1px solid var(--border)' }}>
                     <div className="flex items-center justify-between">
-                        <span className="flex min-w-0 items-center gap-2 text-[17px] text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.01em' }}>
+                        <span className="font-titulo flex min-w-0 items-center gap-2 text-[17px] text-primary">
                             <span
                                 aria-hidden
                                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-sans text-[13px] font-bold"
@@ -213,7 +213,7 @@ export default function Sidebar({
                     {sections.map(section => (
                         <div key={section.label} className="mb-3">
                             <span
-                                className="mb-1 block px-4 text-[9px] font-semibold uppercase tracking-[0.12em]"
+                                className="mb-1 block px-4 text-[11px] font-semibold"
                                 style={{ color: 'var(--text-3)' }}
                             >
                                 {section.label}
@@ -235,8 +235,8 @@ export default function Sidebar({
                                             <span className="flex-1">{item.label}</span>
                                             {item.routeName === 'tenant.conversas.index' && conversasNaoLidas > 0 && (
                                                 <span
-                                                    className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                                                    style={{ background: '#00a884' }}
+                                                    className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                                                 >
                                                     {conversasNaoLidas > 99 ? '99+' : conversasNaoLidas}
                                                 </span>

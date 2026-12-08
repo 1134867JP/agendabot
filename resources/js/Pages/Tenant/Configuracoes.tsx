@@ -34,7 +34,7 @@ function LinkPublicoCard({ url, motivo }: { url: string; motivo: string | null }
         <div className="card p-4 sm:p-7">
             <div className="mb-3 flex items-center gap-3">
                 <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
-                <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                     Link de agendamento
                 </h2>
             </div>
@@ -207,7 +207,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
             <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                     <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--jade)' }} />
-                    <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                    <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Atendimento automático
                     </h2>
                 </div>
@@ -374,7 +374,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
 
                 {/* Horário de atendimento — só na triagem */}
                 {data.modo_bot === 'triagem' && (
-                    <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+                    <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
                         <p className="text-sm font-medium text-primary">Horário de atendimento</p>
                         <p className="mt-0.5 mb-3 text-xs" style={{ color: 'var(--text-3)' }}>
                             Dias e horas em que a atendente está disponível. Fora desse horário o bot ainda coleta os dados, mas avisa que o retorno será nesse período.
@@ -430,7 +430,7 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                 </div>
 
                 {/* Lembretes automáticos */}
-                <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-card)' }}>
+                <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
                     <div className="mb-3 flex items-start justify-between gap-3">
                         <div>
                             <p className="text-sm font-medium text-primary">Lembrete automático</p>
@@ -559,7 +559,7 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
                 <div className="card p-4 sm:p-7">
                     <div className="mb-6 flex items-center gap-3">
                         <span className="h-4 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
-                        <h2 className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text-2)' }}>
+                        <h2 className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                             Dados do estabelecimento
                         </h2>
                     </div>
@@ -601,7 +601,7 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
                         </div>
 
                         <div className="overflow-hidden rounded-xl" style={{ border: '1px solid var(--border-strong)' }}>
-                            <div className="p-4 sm:p-5" style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border)' }}>
+                            <div className="p-4 sm:p-5" style={{ background: 'var(--bg-surface-2)', borderBottom: '1px solid var(--border)' }}>
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                     <div>
                                         <p className="text-sm font-medium text-primary">Horários de funcionamento</p>
@@ -637,10 +637,10 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
                                                 label={DIAS_COMPLETOS[diaIndex]}
                                             />
                                             <span
-                                                className="rounded-full px-2 py-1 text-[10px] font-semibold uppercase tracking-wide"
+                                                className="rounded-full px-2 py-1 text-xs font-semibold"
                                                 style={{
                                                     color: dia.ativo ? 'var(--jade)' : 'var(--text-3)',
-                                                    background: dia.ativo ? 'var(--jade-light)' : 'var(--bg-card)',
+                                                    background: dia.ativo ? 'var(--jade-light)' : 'var(--bg-surface-2)',
                                                 }}
                                             >
                                                 {dia.ativo ? 'Aberto' : 'Fechado'}
@@ -701,7 +701,7 @@ function NegocioSecao({ tenant, paginaPublica }: { tenant: Tenant; paginaPublica
                                 ))}
                             </div>
 
-                            <div className="p-4" style={{ background: 'var(--bg-card)', borderTop: '1px solid var(--border)' }}>
+                            <div className="p-4" style={{ background: 'var(--bg-surface-2)', borderTop: '1px solid var(--border)' }}>
                                 <p className="label mb-1">Como o cliente verá</p>
                                 <p className="text-sm leading-relaxed" style={{ color: resumoFuncionamento ? 'var(--text-2)' : 'var(--text-3)' }}>
                                     {resumoFuncionamento || 'Estabelecimento fechado todos os dias'}

@@ -3,7 +3,7 @@
     @slot('slot')
         <div class="error-code">403</div>
         <div class="icon-wrap">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff7262" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
@@ -15,7 +15,7 @@
             {{ $exception->getMessage() ?: 'Entre em contato com o administrador se acredita que isso é um erro.' }}
         </p>
         <div class="actions">
-            <a href="{{ url()->previous() }}" target="_top" class="btn-primary">← Voltar</a>
+            <a href="{{ url()->previous() }}" target="_top" class="btn-primary">Voltar</a>
             @auth
             <a href="{{ url('/dashboard') }}" target="_top" class="btn-secondary">Meu painel</a>
             @endauth

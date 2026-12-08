@@ -201,15 +201,21 @@ export default function Agendar({ estabelecimento, servicos, profissionais, poli
                         onData={d => { setData(d); setHora(null); }}
                         onHora={setHora}
                     />
-                    <button type="button" className="btn-primary mt-2 h-14 w-full text-base" disabled={!data || !hora} onClick={() => { setErro(null); setPasso('dados'); }}>
-                        {hora ? `Continuar com ${hora}` : 'Escolha um horário'}
-                    </button>
+                    {/* Fica preso no rodapé: no celular a lista de horários é longa e o botão sumia lá embaixo. */}
+                    <div
+                        className="glass-bar sticky bottom-0 z-10 -mx-4 rounded-t-2xl mt-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                        style={{ borderTop: '1px solid var(--glass-border)' }}
+                    >
+                        <button type="button" className="btn-primary h-14 w-full text-base" disabled={!data || !hora} onClick={() => { setErro(null); setPasso('dados'); }}>
+                            {hora ? `Continuar com ${hora}` : 'Escolha um horário'}
+                        </button>
+                    </div>
                 </Secao>
             )}
 
             {passo === 'dados' && servico && data && hora && (
                 <Secao titulo="Seus dados">
-                    <div className="rounded-xl border p-4 text-sm" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}>
+                    <div className="glass rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)' }}>
                         <Linha rotulo="Serviço" valor={servico.nome} />
                         <Linha rotulo={estabelecimento.rotulo_profissional} valor={profissional?.nome ?? 'Primeiro disponível'} />
                         <Linha rotulo="Quando" valor={`${diaEscolhido ? `${diaEscolhido.rotulo ?? diaEscolhido.semana}, ${diaEscolhido.dia}/${data.slice(5, 7)}` : data} às ${hora}`} />
@@ -265,8 +271,7 @@ function Opcao({ titulo, descricao, detalhe, destaque, onClick }: {
         <button
             type="button"
             onClick={onClick}
-            className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition hover:border-(--accent) hover:shadow-sm active:scale-[0.99] ${destaque ? 'border-(--accent)' : 'border-(--border-strong)'}`}
-            style={{ background: 'var(--bg-surface)' }}
+            className={`glass flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition hover:border-(--accent) hover:shadow-sm active:scale-[0.99] ${destaque ? 'border-(--accent)' : 'border-(--border-strong)'}`}
         >
             <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold">{titulo}</span>

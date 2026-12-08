@@ -33,7 +33,10 @@ class LandingController extends Controller
             'segmento' => $segmento,
             'tipoServico' => $dados['tipo_servico'],
             'trialDias' => PlanoCatalogo::diasTrial(),
-        ]);
+        ])->withViewData(['meta' => [
+            'titulo' => $dados['titulo'].' | Agendabot',
+            'descricao' => $dados['descricao'],
+        ]]);
     }
 
     public function precos(): Response
@@ -43,7 +46,10 @@ class LandingController extends Controller
             'trialDias' => PlanoCatalogo::diasTrial(),
             'mesesPagosNoAnual' => PlanoCatalogo::MESES_PAGOS_NO_ANUAL,
             'valorMinimoCobranca' => (float) config('services.asaas.valor_minimo_cobranca', 5.00),
-        ]);
+        ])->withViewData(['meta' => [
+            'titulo' => 'Preços | Agendabot',
+            'descricao' => 'Planos para agendar pelo WhatsApp, com '.PlanoCatalogo::diasTrial().' dias grátis para testar.',
+        ]]);
     }
 
     /** Páginas do site para o Google achar, incluindo as de cada ramo. */
@@ -64,5 +70,27 @@ class LandingController extends Controller
         $xml .= '</urlset>'."\n";
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    /**
+     * robots.txt gerado pelo Laravel para apontar o sitemap com o domínio certo
+     * (APP_URL) e tirar das buscas as áreas que só servem para quem está logado.
+     * As páginas públicas de agendamento (/{slug}) continuam liberadas.
+     */
+    public function robots(): HttpResponse
+    {
+        $linhas = [
+            'User-agent: *',
+            'Disallow: /painel',
+            'Disallow: /dashboard',
+            'Disallow: /superadmin',
+            'Disallow: /profile',
+            'Disallow: /tenants',
+            'Disallow: /cadastro/',
+            '',
+            'Sitemap: '.route('sitemap'),
+        ];
+
+        return response(implode("\n", $linhas)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

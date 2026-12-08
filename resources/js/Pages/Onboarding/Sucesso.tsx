@@ -26,21 +26,21 @@ export default function OnboardingSucesso({ user, tenant }: Props) {
             title: catalogoTitulo,
             desc: 'Configure os itens agendáveis e seus horários de funcionamento.',
             href: catalogoRota,
-            linkLabel: 'Abrir cadastro →',
+            linkLabel: 'Abrir cadastro',
         },
         {
             n: 2,
             title: 'Teste o bot no simulador',
             desc: 'Converse com uma versão segura antes de conectar o WhatsApp.',
             href: 'tenant.bot.simulador',
-            linkLabel: 'Abrir simulador →',
+            linkLabel: 'Abrir simulador',
         },
         {
             n: 3,
             title: 'Conecte seu WhatsApp',
             desc: 'Escaneie o QR Code com o celular do estabelecimento.',
             href: 'tenant.whatsapp',
-            linkLabel: 'Conectar WhatsApp →',
+            linkLabel: 'Conectar WhatsApp',
         },
         {
             n: 4,
@@ -69,7 +69,7 @@ export default function OnboardingSucesso({ user, tenant }: Props) {
                     </svg>
                 </div>
 
-                <h1 className="anim-fade-up text-3xl text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                <h1 className="anim-fade-up text-3xl text-primary" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                     Tudo pronto, {firstName}!
                 </h1>
                 <p className="anim-fade-up mt-2 text-sm" style={{ color: 'var(--text-3)', animationDelay: '80ms' }}>Seu estabelecimento está configurado.</p>
@@ -88,7 +88,7 @@ export default function OnboardingSucesso({ user, tenant }: Props) {
                                 <p className="mt-0.5 text-sm" style={{ color: 'var(--text-3)' }}>{s.desc}</p>
                                 {s.href && (
                                     <Link href={route(s.href)} className="mt-2 inline-block text-xs font-medium" style={{ color: 'var(--accent)' }}>
-                                        {s.linkLabel ?? 'Abrir →'}
+                                        {s.linkLabel ?? 'Abrir'}
                                     </Link>
                                 )}
                             </div>
@@ -100,7 +100,7 @@ export default function OnboardingSucesso({ user, tenant }: Props) {
                     href={route('tenant.dashboard')}
                     className="btn-primary mt-8 inline-flex justify-center px-8 py-3 text-base"
                 >
-                    Ir para o painel →
+                    Ir para o painel
                 </Link>
             </div>
         </div>

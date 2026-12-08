@@ -243,8 +243,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
 
                         <div>
                             <h2
-                                className="text-xl font-semibold text-primary"
-                                style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}
+                                className="text-xl font-semibold text-primary font-titulo"
                             >
                                 {conectado ? 'WhatsApp conectado' : 'WhatsApp desconectado'}
                             </h2>
@@ -331,7 +330,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                                 onClick={() => setConfirmarDesconectar(true)}
                                 disabled={desconectando}
                                 className="btn-secondary w-full justify-center py-2.5 text-sm"
-                                style={{ color: 'var(--red)', borderColor: 'rgba(239,68,68,0.3)' }}
+                                style={{ color: 'var(--danger-text)', borderColor: 'var(--danger-btn-bdr)' }}
                             >
                                 {desconectando ? (
                                     <>
@@ -370,7 +369,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                 )}
 
                 <div className="card mt-6 p-6">
-                    <h3 className="mb-4 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-3)' }}>
+                    <h3 className="mb-4 text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                         Como funciona
                     </h3>
                     <ol className="space-y-3">
@@ -401,11 +400,11 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                 <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-xs sm:items-center sm:px-4 sm:py-6" role="dialog" aria-modal="true" aria-labelledby="desconectar-whatsapp-title">
                     <div className="max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
                         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full" style={{ background: 'rgba(239,68,68,0.1)' }}>
-                            <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="var(--red)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                            <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
                             </svg>
                         </div>
-                        <h3 id="desconectar-whatsapp-title" className="mb-1 text-lg font-semibold" style={{ color: 'var(--text-1)', fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h3 id="desconectar-whatsapp-title" className="font-titulo mb-1 text-lg font-semibold" style={{ color: 'var(--text-1)' }}>
                             Desconectar WhatsApp?
                         </h3>
                         <p className="mb-3 text-sm" style={{ color: 'var(--text-3)' }}>
@@ -426,8 +425,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                                 type="button"
                                 onClick={desconectar}
                                 disabled={desconectando}
-                                className="btn-primary min-h-11 flex-1 justify-center"
-                                style={{ background: 'var(--red)' }}
+                                className="btn-danger min-h-11 flex-1 justify-center"
                             >
                                 {desconectando ? 'Criando backup…' : 'Criar backup e desconectar'}
                             </button>
@@ -441,7 +439,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                 <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-2 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="whatsapp-qr-title">
                     <div className="max-h-[calc(100dvh-1rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center shadow-2xl sm:p-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
                         <div className="mb-4 flex items-center justify-between">
-                            <span className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>WhatsApp</span>
+                            <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>WhatsApp</span>
                             <button
                                 type="button"
                                 onClick={() => { setQrcode(null); setQrExpirado(false); }}
@@ -454,7 +452,7 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                                 </svg>
                             </button>
                         </div>
-                        <h3 id="whatsapp-qr-title" className="text-2xl font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h3 id="whatsapp-qr-title" className="text-2xl font-semibold text-primary font-titulo">
                             Conecte seu WhatsApp
                         </h3>
                         <p className="mx-auto mt-2 max-w-[18rem] text-sm leading-relaxed" style={{ color: 'var(--text-2)' }}>
@@ -509,12 +507,12 @@ export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
                 <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-2 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="whatsapp-codigo-title">
                     <div className="max-h-[calc(100dvh-1rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-7" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}>
                         <div className="mb-4 flex items-center justify-between">
-                            <span className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>WhatsApp</span>
+                            <span className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>WhatsApp</span>
                             <button type="button" onClick={fecharCodigo} className="flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)" style={{ color: 'var(--text-3)' }} aria-label="Fechar">
                                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
                             </button>
                         </div>
-                        <h3 id="whatsapp-codigo-title" className="text-2xl font-semibold text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h3 id="whatsapp-codigo-title" className="text-2xl font-semibold text-primary font-titulo">
                             {codigo ? 'Digite este código no WhatsApp' : 'Conectar com código'}
                         </h3>
 

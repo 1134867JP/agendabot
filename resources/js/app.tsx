@@ -1,9 +1,11 @@
 import '../css/app.css';
 import '../css/ui.css';
 import '../css/motion.css';
+import '../css/marca.css';
 import './bootstrap';
 
 import { createInertiaApp, router } from '@inertiajs/react';
+import { iniciarAppInstalavel } from './lib/instalarApp';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from '@/Components/ThemeProvider';
@@ -22,6 +24,8 @@ router.on('error', () => {
         alvo.scrollIntoView({ block: 'center', behavior: reduzir ? 'auto' : 'smooth' });
     }));
 });
+
+iniciarAppInstalavel();
 
 createInertiaApp({
     title: tituloDaAba,
@@ -44,7 +48,7 @@ createInertiaApp({
     progress: {
         // Só aparece se a troca de tela demorar; navegação rápida fica limpa.
         delay: 180,
-        color: '#14b8a6',
+        color: '#5cc98f',
         showSpinner: false,
     },
 });

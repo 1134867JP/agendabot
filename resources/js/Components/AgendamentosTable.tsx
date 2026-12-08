@@ -74,7 +74,7 @@ export default function AgendamentosTable({ agendamentos, filtros }: Props) {
                                 <thead style={{ background: 'var(--bg-surface-2)', borderBottom: '1px solid var(--border)' }}>
                                     <tr>
                                         {['Cliente', 'Recurso', 'Início', 'Fim', 'Status', 'Valor', 'Ação'].map(header => (
-                                            <th key={header} className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                                            <th key={header} className="px-4 py-3 text-left text-[11px] font-semibold text-muted">
                                                 {header}
                                             </th>
                                         ))}
@@ -154,7 +154,7 @@ export default function AgendamentosTable({ agendamentos, filtros }: Props) {
                             style={{
                                 background: link.active ? 'var(--accent)' : 'var(--bg-surface)',
                                 border: `1px solid ${link.active ? 'var(--accent)' : 'var(--border)'}`,
-                                color: link.active ? 'white' : 'var(--text-2)',
+                                color: link.active ? 'var(--accent-contrast)' : 'var(--text-2)',
                             }}
                             dangerouslySetInnerHTML={{ __html: link.label }}
                         />

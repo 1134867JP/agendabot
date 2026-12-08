@@ -121,8 +121,7 @@ function DadosPessoaisForm({ mustVerifyEmail, status }: { mustVerifyEmail: boole
                     <button
                         type="submit"
                         disabled={processing}
-                        className="btn-primary rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                        style={{ background: 'var(--accent)' }}
+                        className="btn-primary rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-60"
                     >
                         {processing ? 'Salvando…' : 'Salvar alterações'}
                     </button>
@@ -239,7 +238,7 @@ function AlterarSenhaForm() {
                     <button
                         type="submit"
                         disabled={processing}
-                        className="rounded-xl px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        className="rounded-xl px-5 py-2 text-sm font-semibold text-(--accent-contrast) disabled:opacity-60"
                         style={{ background: 'var(--accent)' }}
                     >
                         {processing ? 'Salvando…' : 'Alterar senha'}
@@ -314,7 +313,7 @@ function ExcluirContaForm() {
                             type="button"
                             onClick={() => { setConfirming(false); reset(); }}
                             className="rounded-xl px-5 py-2 text-sm font-medium"
-                            style={{ color: 'var(--text-2)', background: 'var(--bg-card)' }}
+                            style={{ color: 'var(--text-2)', background: 'var(--bg-surface-2)' }}
                         >
                             Cancelar
                         </button>
@@ -336,11 +335,11 @@ export default function ProfileEdit({ mustVerifyEmail, status }: Props) {
         <AppLayout title="Perfil">
             <Head title="Perfil" />
 
-            <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-                {/* Card */}
+            <div className="mx-auto max-w-2xl sm:px-6 sm:py-8">
+                {/* Card. No celular o layout já tem margem, então o card não soma mais uma. */}
                 <div
-                    className="rounded-2xl p-6 sm:p-8"
-                    style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                    className="rounded-2xl p-5 sm:p-8"
+                    style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
                 >
                     <DadosPessoaisForm mustVerifyEmail={mustVerifyEmail} status={status} />
                     <Divider />

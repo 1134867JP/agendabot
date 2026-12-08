@@ -53,7 +53,7 @@ export default function OnboardingStep1({ tipoSugerido = null }: { tipoSugerido?
 
                 <header className="border-b px-4 py-4 sm:px-6" style={{ borderColor: 'var(--border)' }}>
                     <div className="mx-auto flex w-full max-w-md items-center justify-between gap-4">
-                        <Link href={route('home')} className="text-xl text-primary" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <Link href={route('home')} className="text-xl text-primary" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                             Agendabot
                         </Link>
                         <span className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>Etapa 1 de 2</span>
@@ -73,7 +73,7 @@ export default function OnboardingStep1({ tipoSugerido = null }: { tipoSugerido?
 
                 <div className="mx-auto w-full max-w-md px-4 py-6 sm:py-10">
                     <div className="mb-6">
-                        <h1 className="text-2xl text-primary sm:text-3xl" style={{ fontFamily: 'Instrument Serif, Georgia, serif' }}>
+                        <h1 className="text-2xl text-primary sm:text-3xl" style={{ fontFamily: 'var(--font-titulo)', fontStretch: '112%', fontWeight: 650 }}>
                             Deixe seu estabelecimento pronto para agendar
                         </h1>
                         <p className="mt-2 text-sm leading-6" style={{ color: 'var(--text-3)' }}>

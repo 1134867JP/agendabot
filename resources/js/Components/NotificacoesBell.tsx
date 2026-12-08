@@ -105,7 +105,7 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
                     <span
                         key={`badge-${toques}`}
                         className={`${toques > 0 ? 'anim-pop ' : ''}absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white`}
-                        style={{ background: '#00a884' }}
+                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                     >
                         {count > 99 ? '99+' : count}
                     </span>
@@ -123,7 +123,7 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
                         <span className="text-[12px] font-semibold" style={{ color: 'var(--text-1)' }}>
                             Mensagens não lidas
                             {naoLidas > 0 && (
-                                <span className="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: '#00a884' }}>
+                                <span className="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
                                     {naoLidas}
                                 </span>
                             )}
@@ -134,7 +134,7 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
                             className="text-[10px] transition-colors hover:underline"
                             style={{ color: 'var(--accent)' }}
                         >
-                            Ver todas →
+                            Ver todas
                         </Link>
                     </div>
 

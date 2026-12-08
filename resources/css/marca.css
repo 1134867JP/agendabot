@@ -1,0 +1,136 @@
+/*
+  Identidade do Agendabot (painel, site, login e página de agendamento).
+
+  O painel é usado no celular, entre um cliente e outro, para responder a
+  uma pergunta: quem vem agora e o que falta fazer. A referência visual é o
+  caderno de marcação do balcão: horas na margem, linhas pautadas, nomes
+  escritos e a caneta vermelha marcando onde o dia está.
+
+  - Tipografia: uma família só (Archivo). A largura é o que muda: horas e
+    títulos mais largos e pesados, texto corrido na largura normal.
+  - Cor: grafite esverdeado com um verde-folha (o verde de quem conversa
+    pelo WhatsApp, não o verde-água de template) e um vermelho de caneta
+    usado só para marcar "agora".
+  - Sem brilho no fundo, sem reflexo nos botões: superfícies lisas e
+    linhas finas organizam a tela.
+
+  Fica fora de @layer de propósito: precisa vencer os tokens de app.css e
+  ui.css. Vale com a classe .marca no <html>, posta em app.blade.php.
+*/
+
+html.marca {
+    --font-sans: Archivo, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+    --font-titulo: Archivo, ui-sans-serif, system-ui, sans-serif;
+
+    --bg-app:        #171c1a;
+    --bg-sidebar:    #1b211f;
+    --bg-surface:    #1f2624;
+    --bg-surface-2:  #29312e;
+    --accent:        #5cc98f;
+    --accent-hover:  #7dd8a7;
+    --accent-light:  rgba(92, 201, 143, 0.13);
+    --accent-contrast: #062a17;
+    --emerald:       #7dd8a7;
+    --jade:          #5cc98f;
+    --jade-light:    rgba(92, 201, 143, 0.13);
+    --text-1:        #eef1ed;
+    --text-2:        rgba(232, 238, 233, 0.80);
+    --text-3:        rgba(208, 218, 211, 0.64);
+    --border:        rgba(214, 228, 219, 0.10);
+    --border-strong: rgba(214, 228, 219, 0.19);
+    --caneta:        #ff7262;
+    --color-accent:       var(--accent);
+    --color-accent-hover: var(--accent-hover);
+    --color-accent-light: var(--accent-light);
+
+    --glass-highlight: rgba(255, 255, 255, 0.03);
+    --glass-bg:        #1f2624;
+    --glass-bg-strong: color-mix(in srgb, #1b211f 92%, transparent);
+    --glass-input:     #232b28;
+    --glass-border:    rgba(214, 228, 219, 0.10);
+    --glass-shadow:    none;
+    --aurora-a:        transparent;
+    --aurora-b:        transparent;
+}
+
+html.marca.light {
+    --bg-app:        #f3f4f1;
+    --bg-sidebar:    #eceee9;
+    --bg-surface:    #ffffff;
+    --bg-surface-2:  #eaece6;
+    --accent:        #147a4b;
+    --accent-hover:  #0f6640;
+    --accent-light:  rgba(20, 122, 75, 0.10);
+    --accent-contrast: #ffffff;
+    --emerald:       #12844f;
+    --jade:          #147a4b;
+    --jade-light:    rgba(20, 122, 75, 0.10);
+    --text-1:        #18201c;
+    --text-2:        #3f4a44;
+    --text-3:        #5b6760;
+    --border:        rgba(30, 50, 40, 0.12);
+    --border-strong: rgba(30, 50, 40, 0.21);
+    --caneta:        #cf3426;
+
+    --glass-highlight: rgba(255, 255, 255, 0.9);
+    --glass-bg:        #ffffff;
+    --glass-bg-strong: color-mix(in srgb, #f3f4f1 92%, transparent);
+    --glass-input:     #ffffff;
+    --glass-border:    rgba(30, 50, 40, 0.12);
+    --glass-shadow:    none;
+}
+
+/* Números de horário e valores alinham em coluna. */
+html.marca body {
+    font-feature-settings: 'tnum' 1;
+}
+
+/* Títulos: mesma família, mais larga e pesada. */
+html.marca .font-titulo,
+html.marca .page-title {
+    font-family: var(--font-titulo);
+    font-stretch: 112%;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+html.marca .page-title {
+    font-size: 1.625rem;
+    line-height: 1.15;
+}
+
+/* Rótulos de formulário em frase normal, não em caixa alta espaçada. */
+html.marca .label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-2);
+}
+
+/* Botão principal liso: sem reflexo nem sombra colorida. */
+html.marca .btn-primary {
+    background: var(--accent);
+    box-shadow: none;
+    font-weight: 600;
+
+    &:hover {
+        background: var(--accent-hover);
+        transform: none;
+    }
+}
+
+html.marca .btn-secondary {
+    background: transparent;
+    box-shadow: none;
+}
+
+html.marca .card-hover:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+html.marca .nav-item.active,
+html.marca .active.nav-item {
+    border-color: transparent;
+}

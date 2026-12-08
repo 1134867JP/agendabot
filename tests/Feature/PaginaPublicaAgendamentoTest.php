@@ -372,6 +372,35 @@ class PaginaPublicaAgendamentoTest extends TestCase
         $this->get('/barbearia-do-ze')->assertInertia(fn (AssertableInertia $page) => $page->component('Publico/Agendar'));
     }
 
+    public function test_link_da_pagina_mostra_o_nome_do_estabelecimento_na_previa(): void
+    {
+        $this->get('/barbearia-do-ze')->assertOk()
+            ->assertSee('<meta property="og:title" content="Agende na Barbearia do Zé">', false);
+    }
+
+    public function test_reserva_baixa_arquivo_de_agenda_com_o_horario_certo(): void
+    {
+        $token = $this->agendarPelaPagina();
+
+        $this->get("/barbearia-do-ze/reserva/{$token}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('reserva.inicio_utc', '20261208T130000Z')
+            ->where('reserva.fim_utc', fn ($fim) => $fim > '20261208T130000Z'));
+
+        $resposta = $this->get("/barbearia-do-ze/reserva/{$token}/agenda.ics")->assertOk();
+        $this->assertStringContainsString('text/calendar', $resposta->headers->get('Content-Type'));
+        $ics = $resposta->getContent();
+        $this->assertStringStartsWith("BEGIN:VCALENDAR\r\n", $ics);
+        $this->assertStringContainsString('BEGIN:VEVENT', $ics);
+        $this->assertStringContainsString('Barbearia do Zé', str_replace("\r\n ", '', $ics));
+        $this->assertStringContainsString('STATUS:CONFIRMED', $ics);
+        $this->assertStringContainsString('DTSTART:20261208T130000Z', $ics);
+        foreach (explode("\r\n", $ics) as $linha) {
+            $this->assertLessThanOrEqual(75, strlen($linha));
+        }
+
+        $this->get('/barbearia-do-ze/reserva/'.str_repeat('a', 40).'/agenda.ics')->assertNotFound();
+    }
+
     public function test_cancelar_com_token_libera_o_horario(): void
     {
         $token = $this->agendarPelaPagina();

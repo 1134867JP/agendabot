@@ -53,12 +53,12 @@ export default function ConfirmModal({
             aria-describedby={descriptionId}
         >
             <div
-                className="max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
-                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-strong)' }}
+                className="glass-pop max-h-[92dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6"
+                style={{ border: '1px solid var(--border-strong)' }}
             >
                 {/* Ícone */}
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full"
-                    style={{ background: `${iconColor}18` }}>
+                    style={{ background: `color-mix(in srgb, ${iconColor} 10%, transparent)` }}>
                     {variant === 'danger' ? (
                         <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={iconColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
