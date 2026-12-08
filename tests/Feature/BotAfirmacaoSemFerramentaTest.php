@@ -177,6 +177,75 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
         $this->assertSame('data_invalida', $invalida['erro']);
     }
 
+    public function test_horario_oferecido_para_dia_fora_da_consulta_volta_ao_modelo(): void
+    {
+        // Caso real: a busca cobria 7 dias e o bot ofereceu 14:00, 15:00 e 16:00 em 18/12.
+        $tz = $this->tenant->resolvedTimezone();
+        $dia = Carbon::today($tz)->addDays(10);
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence()
+                ->push($this->ferramenta('buscar_slots', ['servico_ids' => [$this->corte->id]]))
+                ->push($this->texto("Na tarde de {$dia->format('d/m')} tenho *14:00, 15:00 e 16:00* com Asafe. Qual serve?"))
+                ->push($this->ferramenta('buscar_slots', ['servico_ids' => [$this->corte->id], 'data' => $dia->format('Y-m-d')], 'toolu_2'))
+                ->push($this->texto("Em {$dia->format('d/m')} tenho 14:00, 14:30 e 17:30. Qual serve?")),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000008', 'sexta que vem à tarde', 'Bruno');
+
+        $requisicoes = $this->requisicoesIa();
+        $this->assertCount(4, $requisicoes);
+        $aviso = end($requisicoes[2]['messages'])['content'];
+        $this->assertStringContainsString('14:00, 15:00, 16:00', $aviso);
+        $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => "Em {$dia->format('d/m')} tenho 14:00, 14:30 e 17:30. Qual serve?"]);
+    }
+
+    public function test_horario_oferecido_sem_consultar_a_agenda_volta_ao_modelo(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence()
+                ->push($this->texto('Tenho 10h e 10h30 amanhã, qual prefere?'))
+                ->push($this->texto('Tenho 10h e 10h30 amanhã, qual prefere?')),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000009', 'amanhã cedo', 'Bruno');
+
+        $this->assertStringContainsString('10:00, 10:30', end($this->requisicoesIa()[1]['messages'])['content']);
+        $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => AgendouAgentService::RESPOSTA_ACAO_NAO_VERIFICADA]);
+    }
+
+    public function test_horario_oferecido_que_veio_da_consulta_passa(): void
+    {
+        $amanha = Carbon::tomorrow($this->tenant->resolvedTimezone())->format('d/m');
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence()
+                ->push($this->ferramenta('buscar_slots', ['servico_ids' => [$this->corte->id]]))
+                ->push($this->texto("Amanhã ({$amanha}) tenho 9h, 9h30 e 17:30. Qual serve?")),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000010', 'amanhã', 'Bruno');
+
+        $this->assertCount(2, $this->requisicoesIa());
+    }
+
+    public function test_citar_o_agendamento_do_cliente_ou_o_expediente_nao_e_oferta(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response($this->texto(
+                "Você tem um agendamento pendente para sexta, 11/12 às 17:30. Quer confirmar?\nAtendemos das 9h às 18h, horários disponíveis conforme a agenda."
+            )),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000011', 'oi', 'Bruno');
+
+        $this->assertCount(1, $this->requisicoesIa());
+    }
+
     private function agendamentoDoCliente(string $telefone): Agendamento
     {
         $cliente = Cliente::create(['tenant_id' => $this->tenant->id, 'telefone' => $telefone, 'nome' => 'Bruno']);

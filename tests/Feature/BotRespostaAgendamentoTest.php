@@ -245,11 +245,12 @@ class BotRespostaAgendamentoTest extends TestCase
 
     public function test_resposta_em_markdown_e_ajustada_para_o_whatsapp(): void
     {
-        $this->fakeIaTexto("\n\nTemos **10:30** e __11:00__ com o Asafe.   \n\n\n\nQual prefere?\n");
+        // Sem horários no texto: oferecer horário sem buscar_slots cai na trava de oferta.
+        $this->fakeIaTexto("\n\nTemos **corte** e __barba__ com o Asafe.   \n\n\n\nQual prefere?\n");
 
-        $conversa = $this->clienteEnvia('5551966000005', 'tem horário amanhã?', 'Carlos');
+        $conversa = $this->clienteEnvia('5551966000005', 'o que vocês fazem?', 'Carlos');
 
-        $this->assertSame("Temos *10:30* e _11:00_ com o Asafe.\n\nQual prefere?", $this->ultimaRespostaDoBot($conversa));
+        $this->assertSame("Temos *corte* e _barba_ com o Asafe.\n\nQual prefere?", $this->ultimaRespostaDoBot($conversa));
     }
 
     private function fakeIaReservaSeguidaDe(string $textoFinal, string $clienteNome = 'Carlos Silva'): void

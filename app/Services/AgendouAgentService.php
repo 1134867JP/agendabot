@@ -38,6 +38,9 @@ class AgendouAgentService
     /** "Não está disponível", "está ocupado": só vale depois de consultar a agenda neste turno. */
     private const AFIRMA_INDISPONIVEL = '/\b(n[aã]o\s+(est[aá]|aparece|fica|ficou|consta)\s+(mais\s+)?(dispon[ií]vel|livre)|indispon[ií]ve(l|is)|est[aá]\s+ocupad[oa]|n[aã]o\s+tenho\s+(esse|este|essa|esta|o)\s+hor[aá]rio|n[aã]o\s+(tem|h[aá]|tenho)\s+(mais\s+)?(vagas?|hor[aá]rios?))\b/iu';
 
+    /** Frase que oferece horários ao cliente ("tenho", "temos", "opções", "livre", "disponível", "vaga"). */
+    private const OFERECE_HORARIO = '/\b(tenho|temos|tem\s+sim|livres?|dispon[ií]ve(l|is)|vagas?|op[cç](ão|ões|oes|ao)|posso\s+(te\s+)?oferecer|consigo|sobrou|sobraram)\b/iu';
+
     /** Resposta quando a geração para no max_tokens (texto cortado é descartado). */
     public const RESPOSTA_CORTADA = 'Desculpe, me enrolei aqui. Pode mandar sua mensagem de novo, de um jeito mais curto? 🙏';
 
@@ -52,6 +55,17 @@ class AgendouAgentService
 
     /** Ferramentas chamadas neste turno, para conferir o que o texto do modelo afirma. */
     private array $ferramentasChamadas = [];
+
+    /**
+     * Horários livres que buscar_slots devolveu neste turno, por data (Y-m-d).
+     * Horário oferecido ao cliente precisa estar aqui.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $slotsConsultados = [];
+
+    /** Horários fora da consulta na última resposta conferida (vão no aviso ao modelo). */
+    private array $horariosInventados = [];
 
     /** Confirmação textual só é permitida após a reserva gravada neste turno. */
     private bool $agendamentoCriadoNesteTurno = false;
@@ -117,6 +131,8 @@ class AgendouAgentService
         $this->transferenciaRecusada = false;
         $this->transferenciaDispensada = false;
         $this->ferramentasChamadas = [];
+        $this->slotsConsultados = [];
+        $this->horariosInventados = [];
         // O histórico chega com mensagens seguidas do cliente unidas por quebra de linha.
         $this->mensagensDoCliente = collect($mensagens)
             ->filter(fn ($m) => ($m['role'] ?? null) === 'user' && is_string($m['content'] ?? null))
@@ -477,6 +493,7 @@ class AgendouAgentService
             }
             foreach ($diasSlots as $data => $horarios) {
                 if (! empty($horarios)) {
+                    $this->slotsConsultados[$data] = array_values(array_unique(array_merge($this->slotsConsultados[$data] ?? [], $horarios)));
                     $dataFormatada = Carbon::parse($data)->locale('pt_BR')->translatedFormat('d/m (D)');
                     $linhas[] = "#{$id} {$nomes[$id]}{$resumo}|{$data}|{$dataFormatada}: ".implode(' ', $horarios);
                 }
@@ -941,13 +958,93 @@ class AgendouAgentService
         if (! $consultouAgenda && preg_match(self::AFIRMA_INDISPONIVEL, $resposta) === 1) {
             return 'buscar_slots';
         }
+        if ($this->horariosOferecidosForaDaConsulta($resposta) !== []) {
+            return 'oferta';
+        }
 
         return null;
+    }
+
+    /**
+     * Horários que a resposta oferece como livres ("tenho 14:00 e 15:00", "opções:
+     * 9h30") e que buscar_slots não devolveu neste turno para a data citada. Só
+     * frases de oferta contam: "seu horário de 11/12 às 17:30" não é oferta.
+     *
+     * @return list<string> horários inventados, já em HH:MM
+     */
+    private function horariosOferecidosForaDaConsulta(string $resposta): array
+    {
+        $this->horariosInventados = [];
+        $datasNaResposta = $this->datasCitadas($resposta);
+
+        foreach (preg_split('/(?<=[.!?])\s+|\n+/u', $resposta) ?: [] as $frase) {
+            // Fora: frases negativas (a trava de "indisponível" cuida delas), o horário
+            // que já é do cliente e o horário de funcionamento.
+            if (preg_match(self::OFERECE_HORARIO, $frase) !== 1
+                || preg_match('/\bn[aã]o\b|\b(seu|sua)\s+(agendamento|hor[aá]rio|reserva)\b|\b(funcionamento|atendemos|abrimos|fechamos|abert[oa]s?)\b/iu', $frase) === 1) {
+                continue;
+            }
+            $horarios = $this->horariosCitados($frase);
+            if ($horarios === []) {
+                continue;
+            }
+
+            $datas = $this->datasCitadas($frase) ?: $datasNaResposta;
+            $livres = $datas === []
+                ? array_merge([], ...array_values($this->slotsConsultados))
+                : array_merge([], ...array_map(fn ($d) => $this->slotsConsultados[$d] ?? [], $datas));
+
+            foreach ($horarios as $horario) {
+                if (! in_array($horario, $livres, true)) {
+                    $this->horariosInventados[] = $horario;
+                }
+            }
+        }
+
+        return $this->horariosInventados = array_values(array_unique($this->horariosInventados));
+    }
+
+    /** @return list<string> horários citados no texto, em HH:MM ("14h" e "9h30" inclusos). */
+    private function horariosCitados(string $texto): array
+    {
+        preg_match_all('/\b([01]?\d|2[0-3])(?::([0-5]\d)|h([0-5]\d)?)(?!\d)/u', $texto, $m, PREG_SET_ORDER);
+
+        return array_values(array_unique(array_map(
+            fn ($x) => sprintf('%02d:%s', (int) $x[1], ($x[2] ?? '') !== '' ? $x[2] : (($x[3] ?? '') !== '' ? $x[3] : '00')),
+            $m,
+        )));
+    }
+
+    /**
+     * Datas dd/mm citadas no texto, convertidas para as datas consultadas (Y-m-d).
+     * Uma data citada que não foi consultada continua na lista: ela não tem horários
+     * livres conhecidos, então qualquer horário oferecido para ela é inventado.
+     *
+     * @return list<string>
+     */
+    private function datasCitadas(string $texto): array
+    {
+        preg_match_all('/\b(\d{1,2})\/(\d{1,2})\b/u', $texto, $m, PREG_SET_ORDER);
+        $datas = [];
+        foreach ($m as [, $dia, $mes]) {
+            $sufixo = sprintf('-%02d-%02d', (int) $mes, (int) $dia);
+            $consultada = collect(array_keys($this->slotsConsultados))->first(fn ($d) => str_ends_with($d, $sufixo));
+            $datas[] = $consultada ?? "????{$sufixo}";
+        }
+
+        return array_values(array_unique($datas));
     }
 
     /** Pedido de correção enviado ao modelo; nunca chega ao cliente. */
     private function avisoAcaoNaoFeita(string $ferramenta): string
     {
+        if ($ferramenta === 'oferta') {
+            $lista = implode(', ', $this->horariosInventados);
+
+            return "[AVISO DO SISTEMA, não é mensagem do cliente] Sua última resposta ofereceu horários ({$lista}) que não vieram de buscar_slots neste turno para esse dia, então podem não estar livres. "
+                .'Chame buscar_slots agora (com o campo data se o cliente pediu um dia específico) e ofereça só horários do resultado. Não mencione este aviso.';
+        }
+
         $oQue = match ($ferramenta) {
             'cancelar_agendamento' => 'que o agendamento foi cancelado',
             'reagendar_agendamento' => 'que o horário foi alterado',
