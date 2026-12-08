@@ -168,6 +168,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->where('arquivo', 'whatsapp-[0-9]{8}-[0-9]{6}\\.json(?:\\.enc)?')
             ->middleware(['tenant.admin', 'password.confirm'])
             ->name('whatsapp.backup');
+        Route::post('whatsapp/meta/conectar', [Tenant\MetaCloudController::class, 'conectar'])->middleware(['tenant.admin', 'throttle:10,1'])->name('whatsapp.meta.conectar');
+        Route::post('whatsapp/meta/desconectar', [Tenant\MetaCloudController::class, 'desconectar'])->middleware(['tenant.admin', 'throttle:6,1'])->name('whatsapp.meta.desconectar');
         Route::post('whatsapp/desconectar', [Tenant\WhatsAppController::class, 'desconectar'])->middleware(['tenant.admin', 'password.confirm', 'throttle:6,1'])->name('whatsapp.desconectar');
 
         // Configurações

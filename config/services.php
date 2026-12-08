@@ -68,6 +68,20 @@ return [
         'throttle_minutes' => env('ERROR_ALERT_THROTTLE_MINUTES', 15),
     ],
 
+    // WhatsApp Cloud API (Meta). Vazio = a opção fica desabilitada no painel.
+    'meta' => [
+        'app_id' => env('META_APP_ID'),
+        'app_secret' => env('META_APP_SECRET'),
+        // Configuração do Embedded Signup (Facebook Login for Business).
+        'config_id' => env('META_CONFIG_ID'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v21.0'),
+        // Texto escolhido por você no painel da Meta para o handshake do webhook.
+        'webhook_verify_token' => env('META_WEBHOOK_VERIFY_TOKEN'),
+        // Template aprovado (categoria Utility, idioma pt_BR) com 2 botões de resposta rápida.
+        'template_lembrete' => env('META_TEMPLATE_LEMBRETE', 'lembrete_confirmacao'),
+        'template_idioma' => env('META_TEMPLATE_IDIOMA', 'pt_BR'),
+    ],
+
     'monitor' => [
         'token' => env('MONITOR_API_TOKEN'),
     ],

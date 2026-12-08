@@ -1,6 +1,7 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useState, useEffect, useRef } from 'react';
 import ConfiguracoesLayout from '@/Layouts/ConfiguracoesLayout';
+import MetaCloudCard, { MetaInfo } from '@/Components/MetaCloudCard';
 import { PageProps, Tenant } from '@/types';
 
 interface BackupInfo {
@@ -13,9 +14,11 @@ interface BackupInfo {
 interface Props extends PageProps {
     tenant: Tenant;
     ultimo_backup: BackupInfo | null;
+    meta: MetaInfo;
 }
 
-export default function WhatsAppPage({ tenant, ultimo_backup }: Props) {
+export default function WhatsAppPage({ tenant, ultimo_backup, meta }: Props) {
+    const { tenantPapel } = usePage<PageProps<{ tenantPapel?: string | null }>>().props;
     const [conectado, setConectado] = useState(tenant.whatsapp_conectado);
     const [qrcode, setQrcode] = useState<string | null>(null);
     const [qrExpirado, setQrExpirado] = useState(false);
@@ -138,6 +141,17 @@ export default function WhatsAppPage({ tenant, ultimo_backup }: Props) {
             setLoading(false);
         }
     };
+
+    if (meta.ativo) {
+        return (
+            <ConfiguracoesLayout title="WhatsApp" subtitle="Conexão oficial com a Meta">
+                <Head title="WhatsApp" />
+                <div className="mx-auto max-w-lg">
+                    <MetaCloudCard meta={meta} admin={tenantPapel === 'admin'} />
+                </div>
+            </ConfiguracoesLayout>
+        );
+    }
 
     return (
         <ConfiguracoesLayout title="WhatsApp" subtitle="Conecte seu número para centralizar mensagens e atendimentos">
@@ -290,6 +304,8 @@ export default function WhatsAppPage({ tenant, ultimo_backup }: Props) {
                         ))}
                     </ol>
                 </div>
+
+                <MetaCloudCard meta={meta} admin={tenantPapel === 'admin'} />
             </div>
 
             {/* Modal de confirmação de desconexão */}

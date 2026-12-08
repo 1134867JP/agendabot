@@ -44,6 +44,15 @@ class WhatsAppController extends Controller
 
         return Inertia::render('Tenant/WhatsApp', [
             'tenant' => $tenant,
+            // Nunca inclui o token: só o necessário para o botão do Embedded Signup.
+            'meta' => [
+                'disponivel' => MetaCloudController::configurado(),
+                'app_id' => config('services.meta.app_id'),
+                'config_id' => config('services.meta.config_id'),
+                'graph_version' => config('services.meta.graph_version'),
+                'ativo' => $tenant->whatsapp_provider === 'meta_cloud',
+                'display_phone' => $tenant->meta_display_phone,
+            ],
             'ultimo_backup' => $this->backups->ultimoBackup($tenant),
         ]);
     }

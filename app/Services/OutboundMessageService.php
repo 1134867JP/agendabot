@@ -136,7 +136,12 @@ class OutboundMessageService
             throw new InvalidArgumentException('O telefone da mensagem de saída é obrigatório.');
         }
 
-        if (! $tenant->evolution_instance) {
+        $meta = $tenant->whatsapp_provider === 'meta_cloud';
+        if ($meta && ! $tenant->temCredenciaisMeta()) {
+            throw new InvalidArgumentException('O tenant não concluiu a conexão com o WhatsApp oficial da Meta.');
+        }
+
+        if (! $meta && ! $tenant->evolution_instance) {
             throw new InvalidArgumentException('O tenant não possui uma instância do WhatsApp configurada.');
         }
 

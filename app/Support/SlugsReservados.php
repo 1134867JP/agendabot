@@ -38,6 +38,7 @@ final class SlugsReservados
         'verify-email',
         'webhook',
         'webhooks',
+        'meta',
         'build',
         'images',
         'storage',

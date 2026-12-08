@@ -16,16 +16,22 @@ class WhatsAppManager
 
     public function paraTenant(Tenant $tenant): WhatsAppProvider
     {
-        return $this->resolver($tenant->whatsapp_provider ?: self::EVOLUTION);
+        $nome = $tenant->whatsapp_provider ?: self::EVOLUTION;
+
+        if ($nome === self::META_CLOUD && ! $tenant->temCredenciaisMeta()) {
+            throw new ProvedorWhatsAppIndisponivelException(
+                'O WhatsApp oficial da Meta está selecionado, mas a conexão não foi concluída. Reconecte em Configurações > WhatsApp.'
+            );
+        }
+
+        return $this->resolver($nome);
     }
 
     public function resolver(string $nome): WhatsAppProvider
     {
         return match ($nome) {
             self::EVOLUTION => $this->container->make(EvolutionProvider::class),
-            self::META_CLOUD => throw new ProvedorWhatsAppIndisponivelException(
-                'O provedor WhatsApp Cloud API (Meta) ainda não está disponível.'
-            ),
+            self::META_CLOUD => $this->container->make(MetaCloudProvider::class),
             default => throw new ProvedorWhatsAppIndisponivelException("Provedor de WhatsApp desconhecido: {$nome}."),
         };
     }
