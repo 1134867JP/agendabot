@@ -84,8 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Analytics
         Route::get('analytics', [Tenant\AnalyticsController::class, 'index'])->middleware('tenant.admin')->name('analytics');
-        Route::post('lista-espera', [Tenant\WaitlistController::class, 'store'])->name('waitlist.store');
-        Route::delete('lista-espera/{waitlistEntry}', [Tenant\WaitlistController::class, 'destroy'])->name('waitlist.destroy');
+        Route::get('lista-espera', [Tenant\ListaEsperaController::class, 'index'])->name('lista-espera.index');
+        Route::post('lista-espera', [Tenant\ListaEsperaController::class, 'store'])->name('lista-espera.store');
+        Route::delete('lista-espera/{listaEspera}', [Tenant\ListaEsperaController::class, 'destroy'])->name('lista-espera.destroy');
         Route::patch('agendamentos/{agendamento}/no-show', [Tenant\AgendamentoController::class, 'marcarNoShow'])->name('agendamentos.no-show');
         Route::post('agendamentos/{agendamento}/sinal', [Tenant\AgendamentoController::class, 'gerarSinal'])->middleware('tenant.admin')->name('agendamentos.sinal');
         Route::get('integracoes/google-calendar/conectar', [Tenant\GoogleCalendarController::class, 'connect'])->middleware('tenant.admin')->name('calendar.connect');

@@ -338,7 +338,19 @@ class Tenant extends Model
             'permite_cliente_cancelar' => true,
             'politica_cancelamento' => null,
             'horas_alerta_sem_confirmacao' => 3,
+            'minutos_oferta_lista_espera' => 30,
         ], $this->configuracoes['regras_agendamento'] ?? []);
+    }
+
+    /**
+     * Quanto tempo a pessoa da lista de espera tem para dizer SIM a um horário
+     * que vagou, antes de a oferta passar para a próxima (padrão 30 min).
+     */
+    public function minutosOfertaListaEspera(): int
+    {
+        $minutos = (int) ($this->regrasAgendamentoConfig()['minutos_oferta_lista_espera'] ?? 0);
+
+        return $minutos > 0 ? min($minutos, 720) : 30;
     }
 
     /**

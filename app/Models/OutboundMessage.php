@@ -27,6 +27,7 @@ class OutboundMessage extends Model
     public const PROPOSITOS_AUTOMATICOS = [
         'appointment_reminder',
         'appointment_confirmation',
+        'waitlist_offer',
     ];
 
     protected $fillable = [

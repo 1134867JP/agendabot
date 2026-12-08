@@ -31,12 +31,12 @@ class CommercialFeaturesTest extends TestCase
     {
         [$tenant, $user] = $this->tenantUser();
         $this->actingAs($user)->withSession(['tenant_id' => $tenant->id])
-            ->post(route('tenant.waitlist.store'), [
+            ->post(route('tenant.lista-espera.store'), [
                 'cliente_nome' => 'Maria', 'cliente_telefone' => '5554999999999',
-                'data_preferida' => now()->addDay()->format('Y-m-d'),
+                'data_inicial' => now()->addDay()->format('Y-m-d'),
             ])->assertRedirect();
 
-        $this->assertDatabaseHas('waitlist_entries', ['tenant_id' => $tenant->id, 'cliente_nome' => 'Maria']);
+        $this->assertDatabaseHas('lista_espera', ['tenant_id' => $tenant->id, 'cliente_nome' => 'Maria']);
     }
 
     public function test_webhook_confirma_pagamento_do_sinal(): void

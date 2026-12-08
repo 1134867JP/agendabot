@@ -12,9 +12,11 @@ interface RegrasAgendamentoConfig {
     permite_cliente_cancelar: boolean;
     politica_cancelamento: string | null;
     horas_alerta_sem_confirmacao: number;
+    minutos_oferta_lista_espera: number;
 }
 
 const HORAS_ALERTA = [1, 2, 3, 4, 6, 12, 24];
+const MINUTOS_OFERTA = [10, 15, 30, 45, 60, 120];
 
 interface Props extends PageProps {
     config: RegrasAgendamentoConfig;
@@ -58,10 +60,15 @@ export default function RegrasAgendamento({ config }: Props) {
         permite_cliente_cancelar: config.permite_cliente_cancelar,
         politica_cancelamento: config.politica_cancelamento ?? '',
         horas_alerta_sem_confirmacao: config.horas_alerta_sem_confirmacao ?? 3,
+        minutos_oferta_lista_espera: config.minutos_oferta_lista_espera ?? 30,
     });
     const opcoesHorasAlerta = HORAS_ALERTA.includes(data.horas_alerta_sem_confirmacao)
         ? HORAS_ALERTA
         : [...HORAS_ALERTA, data.horas_alerta_sem_confirmacao].sort((a, b) => a - b);
+
+    const opcoesMinutosOferta = MINUTOS_OFERTA.includes(data.minutos_oferta_lista_espera)
+        ? MINUTOS_OFERTA
+        : [...MINUTOS_OFERTA, data.minutos_oferta_lista_espera].sort((a, b) => a - b);
 
     const presetAtivo = PRESETS.find(preset =>
         preset.values.antecedencia_minima_minutos === data.antecedencia_minima_minutos
@@ -160,6 +167,27 @@ export default function RegrasAgendamento({ config }: Props) {
                         O aviso aparece na tela Hoje, com o selo "Sem confirmação" no atendimento.
                     </p>
                     {errors.horas_alerta_sem_confirmacao && <p className="mt-1 text-xs text-red-400">{errors.horas_alerta_sem_confirmacao}</p>}
+                </section>
+
+                <section className="card p-4 sm:p-6">
+                    <h2 className="text-sm font-semibold text-primary">Lista de espera</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
+                        Quando um horário é cancelado, a primeira pessoa da lista de espera que serve recebe a vaga por WhatsApp.
+                        Se ela não responder SIM a tempo, a vaga vai para a próxima.
+                    </p>
+                    <label className="mt-4 block sm:max-w-xs">
+                        <span className="label mb-1">Tempo para responder SIM</span>
+                        <select
+                            className="input"
+                            value={data.minutos_oferta_lista_espera}
+                            onChange={e => setData('minutos_oferta_lista_espera', Number(e.target.value))}
+                        >
+                            {opcoesMinutosOferta.map(min => (
+                                <option key={min} value={min}>{min >= 60 && min % 60 === 0 ? `${min / 60} ${min === 60 ? 'hora' : 'horas'}` : `${min} minutos`}</option>
+                            ))}
+                        </select>
+                    </label>
+                    {errors.minutos_oferta_lista_espera && <p className="mt-1 text-xs text-red-400">{errors.minutos_oferta_lista_espera}</p>}
                 </section>
 
                 <section className="card overflow-hidden">
