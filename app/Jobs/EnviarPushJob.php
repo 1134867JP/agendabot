@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\PushSubscription;
 use App\Services\Push\PushService;
+use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -12,6 +13,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Psr\Http\Client\ClientInterface;
 
 class EnviarPushJob implements ShouldQueue
 {
@@ -62,7 +64,12 @@ class EnviarPushJob implements ShouldQueue
         }
     }
 
-    public static function cliente(): WebPush
+    /**
+     * Na v11 da biblioteca o 3º parâmetro é o cliente HTTP (PSR-18), não mais o
+     * timeout: passar 10 ali derrubava todo envio com TypeError. Os testes trocam
+     * o cliente HTTP registrando "webpush.http" no container.
+     */
+    public static function cliente(?ClientInterface $http = null): WebPush
     {
         return new WebPush([
             'VAPID' => [
@@ -70,7 +77,11 @@ class EnviarPushJob implements ShouldQueue
                 'publicKey' => config('services.webpush.public_key'),
                 'privateKey' => config('services.webpush.private_key'),
             ],
-        ], ['TTL' => 3600, 'urgency' => 'high'], 10);
+        ], ['TTL' => 3600, 'urgency' => 'high'],
+            client: $http ?? (app()->bound('webpush.http') ? app('webpush.http') : new GuzzleClient(['timeout' => 10, 'connect_timeout' => 5])),
+            // Com logger, os avisos da biblioteca vão para o log em vez de virar exceção.
+            logger: Log::channel('jobs'),
+        );
     }
 
     public static function inscricao(PushSubscription $inscricao): Subscription
