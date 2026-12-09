@@ -9,6 +9,7 @@ use App\Models\Profissional;
 use App\Models\PushSubscription;
 use App\Models\Tenant;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Avisos no celular/computador do dono e da equipe, mesmo com o painel fechado.
@@ -89,7 +90,9 @@ class PushService
                     tag: 'teste',
                 ))->toArray(), JSON_UNESCAPED_UNICODE),
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('PUSH_TESTE_FALHOU', ['erro' => $e::class.': '.$e->getMessage()]);
+
             return 'falhou';
         }
 
@@ -99,6 +102,12 @@ class PushService
             return 'expirado';
         }
         if (! $relatorio->isSuccess()) {
+            Log::warning('PUSH_TESTE_FALHOU', [
+                'status' => $relatorio->getResponse()?->getStatusCode(),
+                'motivo' => $relatorio->getReason(),
+                'servico' => parse_url($inscricao->endpoint, PHP_URL_HOST),
+            ]);
+
             return 'falhou';
         }
         $inscricao->update(['ultimo_envio_em' => now()]);
