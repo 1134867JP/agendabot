@@ -8,7 +8,8 @@ export DB_HOST="${E2E_DB_HOST:-127.0.0.1}"
 export DB_PORT="${E2E_DB_PORT:-5432}"
 export DB_DATABASE="${E2E_DB_DATABASE:-agendou_e2e}"
 export DB_USERNAME="${E2E_DB_USERNAME:-postgres}"
-export DB_PASSWORD="${E2E_DB_PASSWORD:-postgres}"
+# Sem senha por padrão (o Postgres do CI usa trust); local: E2E_DB_PASSWORD=...
+export DB_PASSWORD="${E2E_DB_PASSWORD:-}"
 export APP_ENV=local APP_DEBUG=true APP_URL="http://127.0.0.1:${E2E_PORT:-8010}"
 # O servidor embutido do PHP atende uma requisição por vez: com vários workers
 # e ciclos curtos o stream de tempo real não trava o resto do painel.
