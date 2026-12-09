@@ -90,6 +90,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Analytics
         Route::get('analytics', [Tenant\AnalyticsController::class, 'index'])->middleware('tenant.admin')->name('analytics');
+        Route::get('comissoes', [Tenant\ComissaoController::class, 'index'])->name('comissoes.index');
+        Route::get('comissoes/exportar', [Tenant\ComissaoController::class, 'exportar'])->name('comissoes.exportar');
         Route::get('lista-espera', [Tenant\ListaEsperaController::class, 'index'])->name('lista-espera.index');
         Route::post('lista-espera', [Tenant\ListaEsperaController::class, 'store'])->name('lista-espera.store');
         Route::delete('lista-espera/{listaEspera}', [Tenant\ListaEsperaController::class, 'destroy'])->name('lista-espera.destroy');

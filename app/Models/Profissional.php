@@ -14,9 +14,14 @@ class Profissional extends Model
 {
     protected $table = 'profissionais';
 
-    protected $fillable = ['tenant_id', 'user_id', 'nome', 'especialidades', 'ativo'];
+    protected $fillable = ['tenant_id', 'user_id', 'nome', 'especialidades', 'ativo', 'comissao_percentual'];
 
-    protected $casts = ['tenant_id' => 'integer', 'especialidades' => 'array', 'ativo' => 'boolean'];
+    protected $casts = [
+        'tenant_id' => 'integer',
+        'especialidades' => 'array',
+        'ativo' => 'boolean',
+        'comissao_percentual' => 'float',
+    ];
 
     public function tenant(): BelongsTo
     {
