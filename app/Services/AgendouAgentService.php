@@ -537,7 +537,11 @@ class AgendouAgentService
             $this->agendamentoCriadoId = $agendamento->id;
             $this->acaoConcluida = ['tipo' => 'criado', 'agendamento' => $agendamento];
 
-            return ['sucesso' => true, 'agendamento_id' => $agendamento->id];
+            return array_filter([
+                'sucesso' => true,
+                'agendamento_id' => $agendamento->id,
+                'pacote' => $agendamento->resumoPacote(),
+            ], fn ($valor) => $valor !== null);
         } catch (HorarioIndisponivelException $e) {
             return ['sucesso' => false, 'erro' => 'horario_indisponivel', 'mensagem' => $e->getMessage()];
         } catch (\InvalidArgumentException $e) {
@@ -929,7 +933,8 @@ class AgendouAgentService
         $detalhe = $detalhe !== '' ? "{$detalhe} em {$dataHora}" : $dataHora;
 
         return match ($this->acaoConcluida['tipo']) {
-            'criado' => "Agendamento confirmado! ✅\n{$detalhe}. Te esperamos!",
+            'criado' => "Agendamento confirmado! ✅\n{$detalhe}. Te esperamos!"
+                .(($pacote = $agendamento->resumoPacote()) ? "\n{$pacote}" : ''),
             'reagendado' => "Pronto! Seu horário foi alterado: {$detalhe}. ✅",
             'confirmado' => "Presença confirmada! ✅\n{$detalhe}. Te esperamos!",
             'cancelado' => "Pronto, seu horário de {$dataHora} foi cancelado.",

@@ -122,6 +122,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Serviços
         Route::resource('servicos', ServicoController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('tenant.admin');
 
+        // Pacotes de sessões
+        Route::resource('pacotes', Tenant\PacoteController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('tenant.admin');
+
         // Opções extras (convênios, pagamentos)
         Route::resource('opcoes-extras', OpcaoExtraController::class)
             ->only(['index', 'store', 'update', 'destroy'])
@@ -143,6 +146,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
         Route::patch('clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
         Route::patch('clientes/{cliente}/mensagens-automaticas', [ClienteController::class, 'mensagensAutomaticas'])->middleware('tenant.admin')->name('clientes.mensagens-automaticas');
+        Route::post('clientes/{cliente}/pacotes', [Tenant\ClientePacoteController::class, 'store'])->middleware('tenant.admin')->name('clientes.pacotes.store');
+        Route::delete('clientes/{cliente}/pacotes/{clientePacote}', [Tenant\ClientePacoteController::class, 'destroy'])->middleware('tenant.admin')->name('clientes.pacotes.destroy');
         Route::post('clientes/{cliente}/reengajar', [ClienteController::class, 'reengajar'])->middleware(['tenant.admin', 'throttle:20,1'])->name('clientes.reengajar');
         Route::get('clientes/{cliente}/exportar', [ClienteController::class, 'export'])->middleware('tenant.admin')->name('clientes.export');
         Route::delete('clientes/{cliente}', [ClienteController::class, 'destroy'])->middleware(['tenant.admin', 'password.confirm'])->name('clientes.destroy');

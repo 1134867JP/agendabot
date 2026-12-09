@@ -22,6 +22,7 @@ const ICONS = {
     triagem:         'M22 12h-4l-3 9L9 3l-3 9H2',
     whatsapp:        'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',
     assistente:      'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z',
+    pacotes:         'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z',
     equipe:          'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
 };
 
@@ -42,6 +43,9 @@ export function buildConfigTabs(tipo: TipoServico, isAdmin: boolean, agenda?: { 
     if (exibeProfissionais) {
         tabs.push({ label: agenda?.profissionais ?? 'Profissionais', routeName: 'tenant.profissionais.index', path: '/painel/profissionais', icon: ICONS.profissionais });
         tabs.push({ label: 'Serviços',      routeName: 'tenant.servicos.index',      path: '/painel/servicos',      icon: ICONS.servicos });
+        if (isAdmin) {
+            tabs.push({ label: 'Pacotes', routeName: 'tenant.pacotes.index', path: '/painel/pacotes', icon: ICONS.pacotes });
+        }
     }
 
     // Ordem pelo uso: o que se configura no começo vem primeiro.
@@ -64,6 +68,7 @@ export const CONFIG_PATHS = [
     '/painel/recursos',
     '/painel/profissionais',
     '/painel/servicos',
+    '/painel/pacotes',
     '/painel/opcoes-extras',
     '/painel/regras-agendamento',
     '/painel/triagem',

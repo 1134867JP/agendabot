@@ -332,6 +332,9 @@ class AgendamentoController extends Controller
     {
         $tenant = app('tenant');
         TenantAccess::assertAgendamento($agendamento, $tenant);
+        if ($agendamento->cliente_pacote_id) {
+            return back()->with('erro', 'Este atendimento já está pago pelo pacote do cliente.');
+        }
         $data = $request->validate([
             'valor' => ['required', 'numeric', 'min:5', 'max:9999'],
             'enviar_whatsapp' => ['boolean'],

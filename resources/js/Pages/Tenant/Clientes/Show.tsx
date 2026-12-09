@@ -5,6 +5,7 @@ import { PageProps, Tenant } from '@/types';
 import { formatarTelefone } from '@/lib/telefone';
 import { useConfirm } from '@/hooks/useConfirm';
 import { iniciais } from '@/lib/iniciais';
+import PacotesDoCliente, { PacoteCliente, PacoteVenda } from '@/Components/PacotesDoCliente';
 
 interface Cliente {
     id: number;
@@ -50,6 +51,8 @@ interface Props extends PageProps {
     agendamentos: AgendamentoCliente[];
     conversas: ConversaCliente[];
     resumo: ResumoCliente;
+    pacotes: PacoteCliente[];
+    pacotesDisponiveis: PacoteVenda[];
 }
 
 const AVATAR_COLORS = [
@@ -227,7 +230,7 @@ function DeleteModal({ nome, onConfirm, onCancel }: { nome: string; onConfirm: (
     );
 }
 
-export default function ClienteShow({ cliente, agendamentos, conversas, resumo }: Props) {
+export default function ClienteShow({ cliente, agendamentos, conversas, resumo, pacotes, pacotesDisponiveis }: Props) {
     const [showDelete, setShowDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const { currentTenant, auth, tenantPapel } = usePage<PageProps<{ currentTenant?: Tenant | null; tenantPapel?: string | null }>>().props;
@@ -331,6 +334,8 @@ export default function ClienteShow({ cliente, agendamentos, conversas, resumo }
                     </div>
                 )}
             </div>
+
+            {modoAgendamento && <PacotesDoCliente clienteId={cliente.id} pacotes={pacotes} disponiveis={pacotesDisponiveis} />}
 
             <MensagensAutomaticas cliente={cliente} podeAlterar={podeAlterarMensagens} />
 

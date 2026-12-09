@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Models\Pacote;
 use App\Models\Tenant;
+use App\Services\PacoteService;
 use App\Services\PreferenciaMensagensService;
 use App\Services\ReengajamentoService;
 use App\Support\TenantAccess;
@@ -198,7 +200,7 @@ class ClienteController extends Controller
             ->with('success', 'Cliente cadastrado. Agora você pode agendar ou iniciar uma conversa.');
     }
 
-    public function show(Cliente $cliente): Response
+    public function show(Cliente $cliente, PacoteService $pacotes): Response
     {
         TenantAccess::assertCliente($cliente, app('tenant'));
 
@@ -215,6 +217,10 @@ class ClienteController extends Controller
                 ->limit(20)
                 ->get(),
             'resumo' => $this->resumo($cliente),
+            'pacotes' => $pacotes->doCliente($cliente),
+            'pacotesDisponiveis' => TenantAccess::papel(app('tenant')) === 'admin'
+                ? Pacote::where('tenant_id', app('tenant')->id)->where('ativo', true)->orderBy('nome')->get(['id', 'nome', 'sessoes', 'valor'])
+                : [],
         ]);
     }
 

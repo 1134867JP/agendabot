@@ -484,6 +484,7 @@ class AgendamentoPublicoService
             ."⏰ *Horário:* {$resumo['hora']}\n"
             .($resumo['servico'] ? "📋 *Serviço:* {$resumo['servico']}\n" : '')
             .($resumo['profissional'] ? "👤 *Com:* {$resumo['profissional']}\n" : '')
+            .(($pacote = $agendamento->resumoPacote()) ? "🎟️ {$pacote}\n" : '')
             ."\nPrecisa cancelar ou remarcar? Use este link:\n{$link}\n\n"
             .'_Até lá!_';
     }
