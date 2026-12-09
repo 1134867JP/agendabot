@@ -10,6 +10,9 @@ export DB_DATABASE="${E2E_DB_DATABASE:-agendou_e2e}"
 export DB_USERNAME="${E2E_DB_USERNAME:-postgres}"
 export DB_PASSWORD="${E2E_DB_PASSWORD:-postgres}"
 export APP_ENV=local APP_DEBUG=true APP_URL="http://127.0.0.1:${E2E_PORT:-8010}"
+# O servidor embutido do PHP atende uma requisição por vez: com vários workers
+# e ciclos curtos o stream de tempo real não trava o resto do painel.
+export PHP_CLI_SERVER_WORKERS=6 TEMPO_REAL_SSE=true TEMPO_REAL_DURACAO=4
 export SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export DEMO_BARBEARIA_EMAIL="${E2E_EMAIL:-e2e@agendou.test}"
 export DEMO_BARBEARIA_PASSWORD="${E2E_PASSWORD:-senha-e2e-agendou}"

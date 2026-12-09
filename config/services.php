@@ -88,6 +88,14 @@ return [
 
     // Notificações push do painel (Web Push / VAPID). Gere as chaves com
     // `php artisan push:gerar-chaves`. Sem chaves, o push fica desligado.
+    // Atualização do painel por Server-Sent Events. Cada conexão aberta ocupa
+    // um worker do PHP pela duração do ciclo; desligue para voltar ao polling.
+    'tempo_real' => [
+        'sse' => env('TEMPO_REAL_SSE', true),
+        'duracao_segundos' => env('TEMPO_REAL_DURACAO', 25),
+        'intervalo_segundos' => env('TEMPO_REAL_INTERVALO', 2),
+    ],
+
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),

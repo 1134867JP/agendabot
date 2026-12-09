@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ConversaController extends Controller
 {
@@ -95,6 +96,66 @@ class ConversaController extends Controller
 
     public function notificacoes(ConfirmacaoPresencaService $confirmacoes): JsonResponse
     {
+        return response()->json($this->dadosNotificacoes($confirmacoes));
+    }
+
+    /**
+     * Mesmos dados de notificacoes(), empurrados por Server-Sent Events: a
+     * conexão dura alguns segundos, confere mudanças a cada ~2s e só envia
+     * quando algo muda. O navegador reconecta sozinho ao fim de cada ciclo.
+     * Com TEMPO_REAL_SSE=false responde 204 e o painel volta ao polling.
+     */
+    public function eventos(ConfirmacaoPresencaService $confirmacoes): StreamedResponse|HttpResponse
+    {
+        if (! config('services.tempo_real.sse')) {
+            return response()->noContent();
+        }
+
+        $duracao = max(0, (int) config('services.tempo_real.duracao_segundos', 25));
+        $intervalo = max(1, (int) config('services.tempo_real.intervalo_segundos', 2));
+
+        return response()->stream(function () use ($confirmacoes, $duracao, $intervalo): void {
+            @set_time_limit($duracao + 15);
+            $fim = microtime(true) + $duracao;
+            $assinaturaAnterior = null;
+            $ultimoEnvio = microtime(true);
+
+            echo "retry: 3000\n\n";
+
+            while (true) {
+                $dados = $this->dadosNotificacoes($confirmacoes);
+                $json = json_encode($dados);
+                $assinatura = md5((string) $json);
+
+                if ($assinatura !== $assinaturaAnterior) {
+                    echo "event: notificacoes\ndata: {$json}\n\n";
+                    $assinaturaAnterior = $assinatura;
+                    $ultimoEnvio = microtime(true);
+                } elseif (microtime(true) - $ultimoEnvio >= 15) {
+                    echo ": ping\n\n"; // mantém proxies sem cortar a conexão
+                    $ultimoEnvio = microtime(true);
+                }
+
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+                flush();
+
+                if (connection_aborted() || microtime(true) + $intervalo > $fim) {
+                    break;
+                }
+                sleep($intervalo);
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function dadosNotificacoes(ConfirmacaoPresencaService $confirmacoes): array
+    {
         $tenant = app('tenant');
 
         $ultimaMensagem = Mensagem::whereHas('conversa', function ($query) use ($tenant): void {
@@ -143,14 +204,14 @@ class ConversaController extends Controller
             ])->values()
             : collect();
 
-        return response()->json([
+        return [
             'conversas_nao_lidas' => $total,
             'preview' => $preview,
             'sem_confirmacao' => $semConfirmacao,
             'ultima_conversa_id' => $ultimaMensagem?->conversa_id,
             'ultima_mensagem_id' => $ultimaMensagem?->id,
             'ultima_mensagem_em' => $ultimaMensagem?->enviada_em,
-        ]);
+        ];
     }
 
     public function marcarLida(Conversa $conversa): JsonResponse

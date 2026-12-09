@@ -29,9 +29,24 @@ test.describe('painel do estabelecimento', () => {
         for (const caminho of ['/painel/agenda', '/painel/agendamentos', '/painel/conversas', '/painel/clientes', '/painel/comissoes', '/painel/pacotes']) {
             await page.goto(caminho);
             await expect(page.locator('main')).toBeVisible();
-            await page.waitForLoadState('networkidle');
+            await page.waitForLoadState('load');
         }
 
+        expect(erros).toEqual([]);
+    });
+
+    test('painel recebe atualizações pelo stream de tempo real', async ({ page }) => {
+        const erros = vigiarErros(page);
+        await entrar(page);
+
+        const stream = page.waitForResponse(r => r.url().includes('/painel/conversas/eventos'));
+        await page.goto('/painel/agenda');
+        const resposta = await stream;
+
+        expect(resposta.status()).toBe(200);
+        expect(resposta.headers()['content-type']).toContain('text/event-stream');
+        // O sino mostra as conversas não lidas da demonstração sem depender do polling.
+        await expect(page.getByRole('link', { name: /Conversas \d+/ }).filter({ visible: true }).first()).toBeVisible();
         expect(erros).toEqual([]);
     });
 
@@ -45,9 +60,9 @@ test.describe('painel do estabelecimento', () => {
         await page.goto('/painel/agenda');
         // A barbearia de demonstração fecha no domingo: avança até um dia com atendimentos.
         const evento = page.locator('[data-evento-agenda="agendamento"]').filter({ visible: true }).first();
-        for (let i = 0; i < 3 && !(await evento.isVisible().catch(() => false)); i++) {
-            await page.waitForLoadState('networkidle');
-            if (await evento.isVisible()) break;
+        for (let i = 0; i < 3; i++) {
+            // O stream de tempo real mantém a rede ocupada: espera o evento, não o "networkidle".
+            if (await evento.waitFor({ timeout: 4000 }).then(() => true, () => false)) break;
             await page.getByRole('button', { name: 'Próximo dia' }).filter({ visible: true }).first().click();
         }
         await expect(evento).toBeVisible();
