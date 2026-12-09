@@ -94,6 +94,7 @@ export function DayTimeline({
                     <button
                         key={`${a.tipo}-${a.id}`}
                         onClick={() => onDetalhe(a)}
+                        data-evento-agenda={a.tipo}
                         className="flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-3 text-left transition-opacity hover:opacity-80"
                         style={{ background: bg, borderLeft: `4px solid ${accent}` }}
                     >

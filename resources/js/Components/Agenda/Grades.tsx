@@ -62,6 +62,7 @@ export function EventBlock({
         <button
             type="button"
             onClick={e => { e.stopPropagation(); onClick(event); }}
+            data-evento-agenda={event.tipo}
             title={resumo}
             aria-label={resumo}
             className="absolute cursor-pointer overflow-hidden rounded-md text-left transition-all hover:z-20 hover:brightness-110 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1"
