@@ -11,7 +11,6 @@ use App\Services\AI\Exceptions\AiProviderException;
 use App\Support\WhatsappTexto;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class AgendouAgentService
 {
@@ -297,7 +296,7 @@ class AgendouAgentService
                 // corrigir: ..." para quem só tinha dito "Oi". O aviso vai como
                 // instrução de sistema e a conversa continua terminando no cliente.
                 $correcaoPedida = true;
-                $systemBlocks[] = ['type' => 'text', 'text' => $this->avisoAcaoNaoFeita($faltou, $resposta)];
+                $systemBlocks[] = ['type' => 'text', 'text' => $this->avisoAcaoNaoFeita($faltou)];
                 $resposta = '';
 
                 continue;
@@ -369,6 +368,16 @@ class AgendouAgentService
             $resposta = $this->respostaDaAcaoConcluida($tenant) ?? '';
         }
         $resposta = WhatsappTexto::normalizar($resposta);
+
+        // Mesmo com a regra, o modelo às vezes abre com "preciso corrigir o que eu
+        // disse". Se algo foi gravado, a mensagem padrão com os dados reais basta.
+        if ($correcaoPedida && $this->respostaFalaDeCorrecao($resposta) && ($padrao = $this->respostaDaAcaoConcluida($tenant))) {
+            Log::channel('jobs')->warning('BOT_CORRECTION_TALK_REPLACED', [
+                'tenant_id' => $tenant->id,
+                'resposta' => $resposta,
+            ]);
+            $resposta = $padrao;
+        }
 
         // Alguns modelos menores podem responder que transferiram a conversa sem
         // efetivamente chamar a ferramenta. Nunca deixamos esse texto solto: ele vira
@@ -1063,34 +1072,41 @@ class AgendouAgentService
     }
 
     /**
-     * Pedido de correção enviado ao modelo como instrução de sistema; nunca chega
-     * ao cliente. Diz com todas as letras que o rascunho foi descartado, para a
-     * resposta nova não "corrigir" algo que o cliente nunca leu.
+     * Regra extra enviada ao modelo como instrução de sistema; nunca chega ao
+     * cliente. Não cita nem menciona a resposta descartada: quando citava, o
+     * modelo abria a mensagem com "preciso corrigir o que eu disse" para quem
+     * nunca leu nada errado.
      */
-    private function avisoAcaoNaoFeita(string $ferramenta, string $rascunho): string
+    private function avisoAcaoNaoFeita(string $ferramenta): string
     {
-        $descartado = '[AVISO DO SISTEMA] Seu rascunho de resposta para a última mensagem do cliente foi DESCARTADO e o cliente NÃO o recebeu: «'
-            .Str::limit(trim($rascunho), 600).'». ';
-        $comoResponder = ' Escreva a resposta do zero, como a primeira que o cliente vai ler: não diga "corrigir", "na verdade", "me enganei" nem peça desculpas por um engano, e não mencione este aviso.';
+        $regra = '[REGRA DESTE TURNO] ';
+        $comoResponder = ' Responda só ao que o cliente disse, em até 3 linhas. Não fale de correção, engano ou de mensagens anteriores, e não mencione esta regra.';
 
         if ($ferramenta === 'oferta') {
             $lista = implode(', ', $this->horariosInventados);
 
-            return $descartado."Ele ofereceu horários ({$lista}) que não vieram de buscar_slots neste turno para esse dia, então podem não estar livres. "
+            return $regra."Os horários {$lista} não vieram de buscar_slots neste turno para esse dia e podem não estar livres. "
                 .'Chame buscar_slots agora (com o campo data se o cliente pediu um dia específico) e ofereça só horários do resultado.'.$comoResponder;
         }
 
         $oQue = match ($ferramenta) {
-            'cancelar_agendamento' => 'que o agendamento foi cancelado',
-            'reagendar_agendamento' => 'que o horário foi alterado',
+            'cancelar_agendamento' => 'que um agendamento foi cancelado',
+            'reagendar_agendamento' => 'que um horário foi alterado',
             'confirmar_agendamento' => 'que a presença foi confirmada',
+            'criar_agendamento' => 'que um agendamento foi feito',
             default => 'que um horário não está disponível',
         };
 
-        return $descartado."Ele dizia {$oQue}, mas nenhuma ferramenta fez isso neste turno, então nada mudou no sistema. "
+        return $regra."Só diga {$oQue} depois de chamar {$ferramenta} com sucesso neste turno; até agora isso não foi feito, então nada mudou no sistema. "
             ."Se o cliente pediu isso, chame {$ferramenta} agora e responda com base no resultado"
             .($ferramenta === 'buscar_slots' ? ' (use o campo data se ele pediu um dia específico)' : '')
-            .'. Se ele não pediu, responda ao que ele disse sem afirmar isso.'.$comoResponder;
+            .'. Se ele não pediu, não afirme isso.'.$comoResponder;
+    }
+
+    /** O modelo fala de "corrigir" algo que o cliente nunca leu. */
+    private function respostaFalaDeCorrecao(string $resposta): bool
+    {
+        return preg_match('/\b(preciso|vou|deixa eu|quero) corrigir\b|\bme enganei\b|\beu tinha (dito|afirmado|falado|informado)\b|\bcorrigindo o que\b|\bo que eu disse\b/iu', $resposta) === 1;
     }
 
     private function respostaIndicaTransferencia(string $resposta): bool
@@ -1266,7 +1282,7 @@ FLUXO OBRIGATÓRIO PARA NOVO AGENDAMENTO:
 6. criar_agendamento retorna sucesso=true → informe o cliente que está agendado
 
 REGRAS:
-- Mensagens curtas (máx 3 linhas)
+- Mensagens curtas (máx 3 linhas). Responda só ao que o cliente disse agora; não retome assuntos já resolvidos nem explique o que o sistema fez por dentro
 - JAMAIS invente horários: use SOMENTE as horas retornadas por buscar_slots
 - JAMAIS liste de uma vez todos os horários que buscar_slots retornou — sempre resuma e pergunte a preferência do cliente antes
 - Se criar_agendamento retornar horario_indisponivel: chame buscar_slots novamente e ofereça alternativas
