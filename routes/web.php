@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ErroFrontendController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
@@ -211,6 +212,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // ── Super Admin ───────────────────────────────────────────────────────────────
+// Erros de JavaScript do navegador (sem login: login e página pública também reportam).
+Route::post('/erros-frontend', [ErroFrontendController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('erros-frontend.store');
+
 Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/', [SuperAdmin\DashboardController::class, 'index'])->name('dashboard');
 
@@ -228,6 +234,9 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
 
     Route::get('logs', [SuperAdmin\LogController::class, 'index'])->name('logs');
     Route::get('logs/json', [SuperAdmin\LogController::class, 'json'])->name('logs.json');
+    Route::get('erros-navegador', [SuperAdmin\ErroFrontendController::class, 'index'])->name('erros-frontend.index');
+    Route::patch('erros-navegador/{erro}/resolver', [SuperAdmin\ErroFrontendController::class, 'resolver'])->name('erros-frontend.resolver');
+    Route::delete('erros-navegador/{erro}', [SuperAdmin\ErroFrontendController::class, 'destroy'])->name('erros-frontend.destroy');
 
     Route::get('jobs', [SuperAdmin\JobsController::class, 'index'])->name('jobs');
     Route::post('jobs/{id}/retry', [SuperAdmin\JobsController::class, 'retry'])->middleware(['password.confirm', 'throttle:10,1'])->name('jobs.retry');

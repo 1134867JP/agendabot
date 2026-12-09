@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { reportarErro } from '@/lib/monitorErros';
 
 interface Props {
     children: ReactNode;
@@ -17,6 +18,7 @@ export default class AppErrorBoundary extends Component<Props, State> {
 
     componentDidCatch(error: Error, info: ErrorInfo) {
         console.error('Erro não tratado na interface', error, info);
+        reportarErro(error, 'react', { componenteStack: info.componentStack });
     }
 
     private retry = () => {

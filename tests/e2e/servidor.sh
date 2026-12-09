@@ -16,6 +16,8 @@ export PHP_CLI_SERVER_WORKERS=6 TEMPO_REAL_SSE=true TEMPO_REAL_DURACAO=4
 export SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export DEMO_BARBEARIA_EMAIL="${E2E_EMAIL:-e2e@agendou.test}"
 export DEMO_BARBEARIA_PASSWORD="${E2E_PASSWORD:-senha-e2e-agendou}"
+export SUPERADMIN_EMAIL="${E2E_ADMIN_EMAIL:-admin-e2e@agendou.test}"
+export SUPERADMIN_PASSWORD="${E2E_ADMIN_PASSWORD:-senha-admin-e2e}"
 
 if [ "$DB_DATABASE" = "agendou" ] || [ "$DB_DATABASE" = "agendou_testing" ]; then
     echo "Recusado: use um banco só para E2E." >&2
@@ -29,4 +31,5 @@ fi
 
 php artisan migrate:fresh --force --no-interaction
 php artisan db:seed --class='Database\Seeders\BarbeariaDemoSeeder' --force --no-interaction
+php artisan db:seed --class='Database\Seeders\SuperAdminSeeder' --force --no-interaction
 exec php artisan serve --host=127.0.0.1 --port="${E2E_PORT:-8010}" --no-reload

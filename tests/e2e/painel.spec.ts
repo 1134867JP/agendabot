@@ -13,12 +13,12 @@ function vigiarErros(page: Page): string[] {
     return erros;
 }
 
-async function entrar(page: Page) {
+async function entrar(page: Page, email = EMAIL, senha = SENHA, destino = /\/painel/) {
     await page.goto('/login');
-    await page.locator('#email').fill(EMAIL);
-    await page.locator('#password').fill(SENHA);
+    await page.locator('#email').fill(email);
+    await page.locator('#password').fill(senha);
     await page.locator('button[type="submit"]').click();
-    await page.waitForURL(/\/painel/);
+    await page.waitForURL(destino);
 }
 
 test.describe('painel do estabelecimento', () => {
@@ -91,6 +91,38 @@ test.describe('painel do estabelecimento', () => {
         await page.getByRole('button', { name: 'Registrar' }).click();
         await expect(page.getByText(/4 de 4 sessões/).first()).toBeVisible();
 
+        expect(erros).toEqual([]);
+    });
+
+    test('erro de JavaScript no navegador é enviado ao servidor', async ({ page }) => {
+        await entrar(page);
+        await page.goto('/painel/agenda');
+
+        const relato = page.waitForRequest(r => r.url().endsWith('/erros-frontend') && r.method() === 'POST');
+        await page.evaluate(() => setTimeout(() => { throw new Error('Erro proposital do teste E2E'); }));
+        const pedido = await relato;
+
+        // O corpo de um sendBeacon não aparece no Playwright; o conteúdo é coberto no Vitest e no PHPUnit.
+        expect((await pedido.response())?.status()).toBe(204);
+    });
+
+    test('super admin vê os erros do navegador agrupados', async ({ page, browser }) => {
+        // Um usuário provoca o erro...
+        await entrar(page);
+        await page.goto('/painel/agenda');
+        const relato = page.waitForResponse(r => r.url().endsWith('/erros-frontend'));
+        await page.evaluate(() => setTimeout(() => { throw new Error('Erro para o super admin ver'); }));
+        expect((await relato).status()).toBe(204);
+
+        // ...e o super admin encontra na tela.
+        const admin = await (await browser.newContext()).newPage();
+        const erros = vigiarErros(admin);
+        await entrar(admin, process.env.E2E_ADMIN_EMAIL ?? 'admin-e2e@agendou.test', process.env.E2E_ADMIN_PASSWORD ?? 'senha-admin-e2e', /\/superadmin/);
+        await admin.goto('/superadmin/erros-navegador');
+        const linha = admin.getByText('Error: Erro para o super admin ver').first();
+        await expect(linha).toBeVisible();
+        await linha.click();
+        await expect(admin.locator('pre').first()).toBeVisible();
         expect(erros).toEqual([]);
     });
 });
