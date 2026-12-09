@@ -158,8 +158,13 @@ class SerieAgendamentoService
                 ->where('inicio', '>=', $agendamento->inicio)
                 ->get();
 
+            // Um aviso só, do horário escolhido; as demais ocorrências caem em silêncio.
             foreach ($ocorrencias as $ocorrencia) {
-                $this->agendamentos->cancelar($ocorrencia);
+                if ($ocorrencia->is($agendamento)) {
+                    $this->agendamentos->cancelar($ocorrencia);
+                } else {
+                    Agendamento::semAvisoNoCelular(fn () => $this->agendamentos->cancelar($ocorrencia));
+                }
             }
 
             $serie->update(['ativa' => false, 'proxima_data' => null, 'encerrada_em' => now()]);

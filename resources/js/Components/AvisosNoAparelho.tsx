@@ -19,7 +19,7 @@ export default function AvisosNoAparelho({ compacto = false }: { compacto?: bool
         return () => { vivo = false; };
     }, []);
 
-    if (!chave || estado === null || estado === 'indisponivel') return null;
+    if (!chave || estado === null || estado === 'indisponivel' || estado === 'iphone-instalar') return null;
 
     const alternar = async () => {
         setOcupado(true);
@@ -46,7 +46,7 @@ export default function AvisosNoAparelho({ compacto = false }: { compacto?: bool
                     <p className="text-xs font-medium" style={{ color: 'var(--text-1)' }}>{texto}</p>
                     {!compacto && estado !== 'bloqueado' && (
                         <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-                            Novo agendamento, cancelamento e cliente pedindo atendente, mesmo com o painel fechado.
+                            Agendamento novo, cancelado ou remarcado e cliente pedindo atendente, mesmo com o painel fechado.
                         </p>
                     )}
                     {erro && <p className="text-xs" style={{ color: 'var(--danger-text)' }}>Não foi possível alterar agora. Tente de novo.</p>}

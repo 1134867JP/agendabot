@@ -25,6 +25,7 @@ class EnviarPushJob implements ShouldQueue
         public int $tenantId,
         public array $notificacao,
         public ?int $profissionalId = null,
+        public ?int $autorId = null,
     ) {}
 
     public function handle(PushService $push): void
@@ -33,27 +34,19 @@ class EnviarPushJob implements ShouldQueue
             return;
         }
 
-        $inscricoes = $push->destinatarios($this->tenantId, $this->profissionalId);
+        $inscricoes = $push->destinatarios($this->tenantId, $this->profissionalId, $this->autorId);
         if ($inscricoes->isEmpty()) {
             return;
         }
 
-        $webPush = new WebPush([
-            'VAPID' => [
-                'subject' => config('services.webpush.subject'),
-                'publicKey' => config('services.webpush.public_key'),
-                'privateKey' => config('services.webpush.private_key'),
-            ],
-        ], ['TTL' => 3600, 'urgency' => 'high'], 10);
+        $webPush = self::cliente();
 
         $payload = json_encode($this->notificacao, JSON_UNESCAPED_UNICODE);
         foreach ($inscricoes as $inscricao) {
-            $webPush->queueNotification(Subscription::create([
-                'endpoint' => $inscricao->endpoint,
-                'publicKey' => $inscricao->p256dh,
-                'authToken' => $inscricao->auth,
-                'contentEncoding' => 'aes128gcm',
-            ]), $payload);
+            if (! PushSubscription::endpointPermitido($inscricao->endpoint)) {
+                continue; // inscrição antiga com endereço fora dos serviços de push
+            }
+            $webPush->queueNotification(self::inscricao($inscricao), $payload);
         }
 
         foreach ($webPush->flush() as $relatorio) {
@@ -67,5 +60,26 @@ class EnviarPushJob implements ShouldQueue
                 Log::info('Push não entregue', ['motivo' => $relatorio->getReason()]);
             }
         }
+    }
+
+    public static function cliente(): WebPush
+    {
+        return new WebPush([
+            'VAPID' => [
+                'subject' => config('services.webpush.subject'),
+                'publicKey' => config('services.webpush.public_key'),
+                'privateKey' => config('services.webpush.private_key'),
+            ],
+        ], ['TTL' => 3600, 'urgency' => 'high'], 10);
+    }
+
+    public static function inscricao(PushSubscription $inscricao): Subscription
+    {
+        return Subscription::create([
+            'endpoint' => $inscricao->endpoint,
+            'publicKey' => $inscricao->p256dh,
+            'authToken' => $inscricao->auth,
+            'contentEncoding' => 'aes128gcm',
+        ]);
     }
 }

@@ -5,7 +5,10 @@
  * pede permissão, inscreve o aparelho e avisa o servidor.
  */
 
-export type EstadoPush = 'indisponivel' | 'bloqueado' | 'desligado' | 'ligado';
+import { ehIphoneOuIpad, rodandoComoApp } from '@/lib/instalarApp';
+
+/** `iphone-instalar`: o Safari só recebe push com o app na tela de início. */
+export type EstadoPush = 'indisponivel' | 'iphone-instalar' | 'bloqueado' | 'desligado' | 'ligado';
 
 function csrf(): string {
     return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
@@ -35,15 +38,15 @@ async function registro(): Promise<ServiceWorkerRegistration> {
 }
 
 export async function estadoPush(): Promise<EstadoPush> {
-    if (!suportaPush()) return 'indisponivel';
+    if (!suportaPush()) return ehIphoneOuIpad() && !rodandoComoApp() ? 'iphone-instalar' : 'indisponivel';
     if (Notification.permission === 'denied') return 'bloqueado';
     const reg = await navigator.serviceWorker.getRegistration('/sw.js');
     const inscricao = await reg?.pushManager.getSubscription();
     return inscricao && Notification.permission === 'granted' ? 'ligado' : 'desligado';
 }
 
-async function enviar(metodo: 'POST' | 'DELETE', url: string, corpo: unknown): Promise<void> {
-    const resposta = await fetch(url, {
+async function requisicao(metodo: 'POST' | 'DELETE', url: string, corpo: unknown): Promise<Response> {
+    return fetch(url, {
         method: metodo,
         credentials: 'include',
         headers: {
@@ -54,6 +57,10 @@ async function enviar(metodo: 'POST' | 'DELETE', url: string, corpo: unknown): P
         },
         body: JSON.stringify(corpo),
     });
+}
+
+async function enviar(metodo: 'POST' | 'DELETE', url: string, corpo: unknown): Promise<void> {
+    const resposta = await requisicao(metodo, url, corpo);
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
 }
 
@@ -83,4 +90,23 @@ export async function desligarPush(): Promise<EstadoPush> {
         await inscricao.unsubscribe();
     }
     return 'desligado';
+}
+
+/** Manda um aviso de teste para este aparelho. Devolve a mensagem de erro, ou null se foi enviado. */
+export async function testarPush(): Promise<string | null> {
+    if (!suportaPush()) return 'Este navegador não recebe notificações.';
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    const inscricao = await reg?.pushManager.getSubscription();
+    if (!inscricao) return 'Ative as notificações neste aparelho primeiro.';
+
+    try {
+        const resposta = await requisicao('POST', route('tenant.push.teste'), { endpoint: inscricao.endpoint });
+        if (resposta.ok) return null;
+        if (resposta.status === 410) await inscricao.unsubscribe().catch(() => undefined);
+        if (resposta.status === 429) return 'Muitos testes seguidos. Espere um minuto.';
+        const corpo = await resposta.json().catch(() => null) as { message?: string } | null;
+        return corpo?.message ?? 'Não deu certo agora. Tente de novo em instantes.';
+    } catch {
+        return 'Sem conexão agora. Tente de novo em instantes.';
+    }
 }
