@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Models\Tenant;
 use App\Services\PreferenciaMensagensService;
+use App\Services\ReengajamentoService;
 use App\Support\TenantAccess;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -18,9 +20,13 @@ use Inertia\Response;
 
 class ClienteController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ReengajamentoService $reengajamento): Response
     {
         $tenant = app('tenant');
+
+        if ($request->segmento === 'sumidos') {
+            return $this->sumidos($request, $reengajamento);
+        }
 
         $query = TenantAccess::scopeClientes($tenant->clientes(), $tenant)
             ->where('nome', '!=', 'Cliente anonimizado')
@@ -43,12 +49,76 @@ class ClienteController extends Controller
         return Inertia::render('Tenant/Clientes/Index', [
             'clientes' => $query->paginate(30)->withQueryString(),
             'filtros' => $request->only('busca', 'segmento'),
-            'resumo' => [
-                'total' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->where('nome', '!=', 'Cliente anonimizado')->count(),
-                'recorrentes' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->where('nome', '!=', 'Cliente anonimizado')->has('agendamentos', '>=', 2)->count(),
-                'sem_agendamento' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->where('nome', '!=', 'Cliente anonimizado')->doesntHave('agendamentos')->count(),
-            ],
+            'resumo' => $this->resumoDaLista($tenant, $reengajamento),
+            'reengajamento' => $this->infoReengajamento($tenant),
         ]);
+    }
+
+    /**
+     * Aba "Sumidos": vieram, mas não voltam há X dias e não têm nada marcado.
+     */
+    private function sumidos(Request $request, ReengajamentoService $reengajamento): Response
+    {
+        $tenant = app('tenant');
+        $query = $reengajamento->sumidos($tenant);
+
+        if ($busca = $request->busca) {
+            $query->where(fn ($q) => $q->where('nome', 'ilike', "%{$busca}%")->orWhere('telefone', 'like', "%{$busca}%"));
+        }
+
+        return Inertia::render('Tenant/Clientes/Index', [
+            'clientes' => $query->paginate(30)->withQueryString(),
+            'filtros' => $request->only('busca', 'segmento'),
+            'resumo' => $this->resumoDaLista($tenant, $reengajamento),
+            'reengajamento' => $this->infoReengajamento($tenant),
+        ]);
+    }
+
+    private function infoReengajamento(Tenant $tenant): array
+    {
+        $cfg = $tenant->reengajamentoConfig();
+
+        return [
+            'ativo' => $cfg['ativo'],
+            'dias' => $cfg['dias'],
+            'pode_convidar' => TenantAccess::papel($tenant) !== 'profissional' && $tenant->whatsapp_conectado,
+        ];
+    }
+
+    private function resumoDaLista(Tenant $tenant, ReengajamentoService $reengajamento): array
+    {
+        return [
+            'total' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->where('nome', '!=', 'Cliente anonimizado')->count(),
+            'recorrentes' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->where('nome', '!=', 'Cliente anonimizado')->has('agendamentos', '>=', 2)->count(),
+            'sem_agendamento' => TenantAccess::scopeClientes($tenant->clientes(), $tenant)->where('nome', '!=', 'Cliente anonimizado')->doesntHave('agendamentos')->count(),
+            'sumidos' => $reengajamento->sumidos($tenant)->count(),
+        ];
+    }
+
+    /** "Chamar de volta": envia agora o convite a um cliente sumido. */
+    public function reengajar(Cliente $cliente, ReengajamentoService $reengajamento): RedirectResponse
+    {
+        $tenant = app('tenant');
+        abort_unless($cliente->tenant_id === $tenant->id, 404);
+        TenantAccess::assertCliente($cliente, $tenant);
+
+        if (! $tenant->whatsapp_conectado) {
+            return back()->with('erro', 'Conecte o WhatsApp para enviar o convite.');
+        }
+
+        $sumido = $reengajamento->sumidos($tenant)->whereKey($cliente->id)->first();
+        if (! $sumido) {
+            return back()->with('erro', 'Este cliente não está entre os sumidos.');
+        }
+        if ($sumido->reengajamento_enviado_em && $sumido->reengajamento_enviado_em->gte(Carbon::parse($sumido->ultima_visita))) {
+            return back()->with('erro', 'O convite já foi enviado a este cliente depois da última visita.');
+        }
+
+        if (! $reengajamento->convidar($tenant, $sumido)) {
+            return back()->with('erro', 'Este cliente pediu para não receber mensagens automáticas.');
+        }
+
+        return back()->with('success', "Convite enviado para {$sumido->nome}.");
     }
 
     public function search(Request $request): JsonResponse

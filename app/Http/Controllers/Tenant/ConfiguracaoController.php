@@ -54,6 +54,10 @@ class ConfiguracaoController extends Controller
                 'lembrete_ativo' => $cfg['lembrete_ativo'] ?? true,
                 'lembrete_texto' => $cfg['lembrete_texto'] ?? '',
                 'lembrete_horas_antes' => $tenant->lembreteHorasAntes(),
+                'reengajamento_ativo' => $tenant->reengajamentoConfig()['ativo'],
+                'reengajamento_dias' => $tenant->reengajamentoConfig()['dias'],
+                'reengajamento_texto' => $cfg['reengajamento_texto'] ?? '',
+                'whatsapp_provider' => $tenant->whatsapp_provider,
                 'asaas_wallet_id' => $tenant->asaasWalletId(),
             ]),
             'paginaPublica' => [
@@ -122,9 +126,15 @@ class ConfiguracaoController extends Controller
             'lembrete_ativo' => $data['lembrete_ativo'] ?? true,
             'lembrete_texto' => $data['lembrete_texto'] ?? null,
             'lembrete_horas_antes' => $data['lembrete_horas_antes'] ?? $tenant->lembreteHorasAntes(),
+            'reengajamento_ativo' => $data['reengajamento_ativo'] ?? false,
+            'reengajamento_dias' => $data['reengajamento_dias'] ?? $tenant->reengajamentoConfig()['dias'],
+            'reengajamento_texto' => $data['reengajamento_texto'] ?? null,
         ]);
 
-        unset($data['lembrete_ativo'], $data['lembrete_texto'], $data['lembrete_horas_antes']);
+        unset(
+            $data['lembrete_ativo'], $data['lembrete_texto'], $data['lembrete_horas_antes'],
+            $data['reengajamento_ativo'], $data['reengajamento_dias'], $data['reengajamento_texto'],
+        );
 
         $tenant->update(array_merge($data, ['configuracoes' => $configuracoes]));
 

@@ -141,6 +141,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
         Route::patch('clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
         Route::patch('clientes/{cliente}/mensagens-automaticas', [ClienteController::class, 'mensagensAutomaticas'])->middleware('tenant.admin')->name('clientes.mensagens-automaticas');
+        Route::post('clientes/{cliente}/reengajar', [ClienteController::class, 'reengajar'])->middleware(['tenant.admin', 'throttle:20,1'])->name('clientes.reengajar');
         Route::get('clientes/{cliente}/exportar', [ClienteController::class, 'export'])->middleware('tenant.admin')->name('clientes.export');
         Route::delete('clientes/{cliente}', [ClienteController::class, 'destroy'])->middleware(['tenant.admin', 'password.confirm'])->name('clientes.destroy');
 

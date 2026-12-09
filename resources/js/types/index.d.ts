@@ -45,6 +45,10 @@ export interface Tenant {
     lembrete_ativo?: boolean | null;
     lembrete_texto?: string | null;
     lembrete_horas_antes?: number;
+    reengajamento_ativo?: boolean;
+    reengajamento_dias?: number;
+    reengajamento_texto?: string | null;
+    whatsapp_provider?: 'evolution' | 'meta_cloud' | null;
     asaas_wallet_id?: string | null;
     agenda?: {
         modo: 'profissional' | 'recurso' | 'combinada';

@@ -10,6 +10,7 @@ use App\Jobs\GerarCobrancaBotJob;
 use App\Jobs\GerarOcorrenciasSeriesJob;
 use App\Jobs\MonitorarConexoesWhatsappJob;
 use App\Jobs\RecoverOutboundMessagesJob;
+use App\Jobs\ReengajarClientesJob;
 use App\Jobs\SendAppointmentConfirmationsJob;
 use App\Jobs\VerificarTrialExpiradoJob;
 use App\Models\Tenant;
@@ -109,4 +110,10 @@ Schedule::job(new ExpirarOfertasListaEsperaJob, 'messages')
 Schedule::job(new GerarOcorrenciasSeriesJob, 'maintenance')
     ->name('appointments:extend-recurring')
     ->dailyAt('03:10')
+    ->withoutOverlapping(60);
+
+// Convite para voltar a quem sumiu (só nos estabelecimentos que ligaram a opção).
+Schedule::job(new ReengajarClientesJob, 'notifications')
+    ->name('clients:reengagement')
+    ->dailyAt('10:20')
     ->withoutOverlapping(60);

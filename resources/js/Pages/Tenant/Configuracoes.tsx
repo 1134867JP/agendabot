@@ -193,6 +193,9 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
         lembrete_ativo:    tenant.lembrete_ativo ?? true,
         lembrete_texto:    tenant.lembrete_texto ?? '',
         lembrete_horas_antes: tenant.lembrete_horas_antes ?? 24,
+        reengajamento_ativo: tenant.reengajamento_ativo ?? false,
+        reengajamento_dias: tenant.reengajamento_dias ?? 30,
+        reengajamento_texto: tenant.reengajamento_texto ?? '',
     });
 
     const setDia = (idx: number, campo: keyof HorarioAtendimentoDia, valor: string | boolean) =>
@@ -461,6 +464,58 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                             <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
                                 {(data.lembrete_texto || '').length}/500 — O cabeçalho com nome, data e horário é sempre incluído, e a mensagem termina com "Responda SIM para confirmar ou NÃO para cancelar."
                             </p>
+                        </div>
+                    )}
+                </div>
+
+                {/* Convite para voltar */}
+                <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                            <p className="text-sm font-medium text-primary">Chamar de volta quem sumiu</p>
+                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                Manda um convite pelo WhatsApp para quem não volta há um tempo e não tem nada marcado. Uma vez por ausência, de manhã, no máximo 25 por dia.
+                            </p>
+                        </div>
+                        <Toggle checked={data.reengajamento_ativo} onChange={v => setData('reengajamento_ativo', v)} ariaLabel="Ativar convite para clientes sumidos" />
+                    </div>
+
+                    {tenant.whatsapp_provider === 'meta_cloud' && data.reengajamento_ativo && (
+                        <p className="mb-3 text-xs" style={{ color: 'var(--amber-text)' }}>
+                            No WhatsApp oficial (Meta) mensagens fora da janela de 24h precisam de template aprovado, então o convite automático não sai. Use o botão "Chamar de volta" só para quem escreveu nas últimas 24h.
+                        </p>
+                    )}
+
+                    {data.reengajamento_ativo && (
+                        <div className="mt-3">
+                            <label className="label mb-1" htmlFor="bot-reengajamento-dias">Considerar sumido depois de</label>
+                            <select
+                                id="bot-reengajamento-dias"
+                                value={data.reengajamento_dias}
+                                onChange={e => setData('reengajamento_dias', parseInt(e.target.value))}
+                                className="input mb-3"
+                            >
+                                {[15, 21, 30, 45, 60, 90].map(d => (
+                                    <option key={d} value={d}>{d} dias sem vir</option>
+                                ))}
+                            </select>
+                            <label className="label mb-1" htmlFor="bot-reengajamento-texto">
+                                Mensagem{' '}
+                                <span className="font-normal" style={{ color: 'var(--text-3)' }}>(opcional)</span>
+                            </label>
+                            <textarea
+                                id="bot-reengajamento-texto"
+                                value={data.reengajamento_texto}
+                                onChange={e => setData('reengajamento_texto', e.target.value)}
+                                rows={3}
+                                className="input resize-none"
+                                placeholder="Oi, {nome}! Sentimos sua falta aqui na {estabelecimento} 😊 Quer marcar um horário? É só responder esta mensagem."
+                                maxLength={500}
+                            />
+                            <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
+                                {(data.reengajamento_texto || '').length}/500 — Use {'{nome}'} e {'{estabelecimento}'}. A mensagem sempre termina com "Para não receber mais mensagens assim, responda SAIR."
+                            </p>
+                            {errors.reengajamento_dias && <p className="mt-1 text-xs text-red-400">{errors.reengajamento_dias}</p>}
                         </div>
                     )}
                 </div>
