@@ -7,6 +7,7 @@ use App\Jobs\EnviarLembretesJob;
 use App\Jobs\ExpirarConversasInativasJob;
 use App\Jobs\ExpirarOfertasListaEsperaJob;
 use App\Jobs\GerarCobrancaBotJob;
+use App\Jobs\GerarOcorrenciasSeriesJob;
 use App\Jobs\MonitorarConexoesWhatsappJob;
 use App\Jobs\RecoverOutboundMessagesJob;
 use App\Jobs\SendAppointmentConfirmationsJob;
@@ -103,3 +104,9 @@ Schedule::job(new ExpirarOfertasListaEsperaJob, 'messages')
     ->name('waitlist:expire-offers')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+// Horários fixos sem fim: mantém as próximas semanas sempre na agenda.
+Schedule::job(new GerarOcorrenciasSeriesJob, 'maintenance')
+    ->name('appointments:extend-recurring')
+    ->dailyAt('03:10')
+    ->withoutOverlapping(60);

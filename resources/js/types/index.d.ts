@@ -133,6 +133,8 @@ export interface Agendamento {
     valor_total: number | null;
     origem: 'bot' | 'whatsapp' | 'manual' | 'pagina_publica';
     observacoes: string | null;
+    /** Ocorrência de um horário fixo (mensalista). */
+    serie_id?: number | null;
 }
 
 export interface PaginatedData<T> {

@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from "@inertiajs/react";
+import RepeticaoCampos, { Repeticao } from "@/Components/Agenda/RepeticaoCampos";
 import { useArrastarParaFechar } from "@/hooks/useArrastarParaFechar";
 import { corDaEquipe } from "@/lib/coresEquipe";
 import { useState, useEffect, useRef } from "react";
@@ -108,6 +109,7 @@ function AcoesAgendamento({
     onConcluir,
     onMarcarFalta,
     onCancelar,
+    onEncerrarSerie,
     onExcluir,
 }: {
     agendamento: Agendamento;
@@ -115,6 +117,7 @@ function AcoesAgendamento({
     onConcluir: () => void;
     onMarcarFalta: () => void;
     onCancelar: () => void;
+    onEncerrarSerie: () => void;
     onExcluir: () => void;
 }) {
     const [aberto, setAberto] = useState(false);
@@ -203,8 +206,13 @@ function AcoesAgendamento({
                                 Marcar como concluído
                             </button>
                             <button type="button" onClick={() => { setAberto(false); onCancelar(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-red-500/10" style={{ color: "var(--danger-text)" }} role="menuitem">
-                                Cancelar agendamento
+                                {agendamento.serie_id ? "Cancelar só este" : "Cancelar agendamento"}
                             </button>
+                            {agendamento.serie_id && (
+                                <button type="button" onClick={() => { setAberto(false); onEncerrarSerie(); }} className="w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-red-500/10" style={{ color: "var(--danger-text)" }} role="menuitem">
+                                    Encerrar horário fixo
+                                </button>
+                            )}
                         </>
                     )}
                     <div className="my-1" style={{ borderTop: "1px solid var(--border)" }} />
@@ -604,6 +612,8 @@ function NovaReservaModal({
         fim: "",
         observacoes: "",
         notificar_cliente: false as boolean,
+        repetir: "" as Repeticao,
+        repeticoes: "",
     });
 
     const [slots, setSlots] = useState<string[]>([]);
@@ -661,6 +671,8 @@ function NovaReservaModal({
         transform(d => ({
             ...d,
             servico_ids: d.servico_id ? [Number(d.servico_id), ...d.servicos_extras] : [],
+            repetir: d.repetir || null,
+            repeticoes: d.repetir && d.repeticoes ? Number(d.repeticoes) : null,
         }));
         post(route("tenant.agendamentos.store"), { onSuccess: onClose });
     };
@@ -941,6 +953,14 @@ function NovaReservaModal({
                         />
                     </div>
 
+                    <RepeticaoCampos
+                        idPrefixo="nova-reserva"
+                        repetir={data.repetir}
+                        repeticoes={data.repeticoes}
+                        onChange={(repetir, repeticoes) => setData(d => ({ ...d, repetir, repeticoes }))}
+                    />
+                    {errors.repeticoes && <p className="text-xs" style={{ color: "var(--danger-text)" }}>{errors.repeticoes}</p>}
+
                     <label
                         className="flex items-center gap-2 text-sm"
                         style={{ color: "var(--text-2)" }}
@@ -1029,6 +1049,17 @@ export default function AgendamentosIndex({
             variant: "warning",
         });
         if (ok) router.patch(route("tenant.agendamentos.cancelar", id));
+    };
+
+    const encerrarSerie = async (id: number) => {
+        const ok = await confirm({
+            title: "Encerrar horário fixo",
+            message:
+                "Este agendamento e todos os próximos deste horário fixo serão cancelados. Deseja continuar?",
+            confirmLabel: "Encerrar horário fixo",
+            variant: "warning",
+        });
+        if (ok) router.patch(route("tenant.agendamentos.cancelar", id), { escopo: "serie" });
     };
 
     const concluir = async (id: number) => {
@@ -1215,7 +1246,7 @@ export default function AgendamentosIndex({
                                         </div>
                                         <div className="mt-1 flex items-center justify-between gap-2">
                                             <p className="text-xs" style={{ color: "var(--text-3)" }}>
-                                                {a.fim ? duracaoMin(a.inicio, a.fim) : (a.duracao_minutos ?? "—")} min · {rotuloOrigem(a.origem)}
+                                                {a.fim ? duracaoMin(a.inicio, a.fim) : (a.duracao_minutos ?? "—")} min · {rotuloOrigem(a.origem)}{a.serie_id ? " · Horário fixo" : ""}
                                             </p>
                                             <div className="shrink-0" onClick={e => e.stopPropagation()}>
                                                 <AcoesAgendamento
@@ -1224,6 +1255,7 @@ export default function AgendamentosIndex({
                                                     onConcluir={() => concluir(a.id)}
                                                     onMarcarFalta={() => marcarFalta(a.id)}
                                                     onCancelar={() => cancelar(a.id)}
+                                                    onEncerrarSerie={() => encerrarSerie(a.id)}
                                                     onExcluir={() => excluir(a.id)}
                                                 />
                                             </div>
@@ -1423,7 +1455,7 @@ export default function AgendamentosIndex({
                                         </td>
                                         <td className="px-4 py-3">
                                             <span className={`badge ${badgeOrigem(a.origem)}`}>
-                                                {rotuloOrigem(a.origem)}
+                                                {rotuloOrigem(a.origem)}{a.serie_id ? " · Horário fixo" : ""}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">
@@ -1438,6 +1470,7 @@ export default function AgendamentosIndex({
                                                 onConcluir={() => concluir(a.id)}
                                         onMarcarFalta={() => marcarFalta(a.id)}
                                                 onCancelar={() => cancelar(a.id)}
+                                                    onEncerrarSerie={() => encerrarSerie(a.id)}
                                                 onExcluir={() => excluir(a.id)}
                                             />
                                         </td>

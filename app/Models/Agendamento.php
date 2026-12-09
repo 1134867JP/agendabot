@@ -22,6 +22,7 @@ class Agendamento extends Model
         'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show', 'cancelado_em',
         'token_publico_hash',
         'recusado_pelo_cliente_em', 'alerta_sem_confirmacao_em',
+        'serie_id',
     ];
 
     protected $hidden = ['token_publico_hash'];
@@ -108,6 +109,12 @@ class Agendamento extends Model
     public function servico(): BelongsTo
     {
         return $this->belongsTo(Servico::class);
+    }
+
+    /** Horário fixo do qual este agendamento é uma ocorrência. */
+    public function serie(): BelongsTo
+    {
+        return $this->belongsTo(AgendamentoSerie::class, 'serie_id');
     }
 
     public function outboundMessages(): HasMany

@@ -51,7 +51,12 @@ class AgendamentoService
             $inicio = Carbon::parse($dados['inicio'], $tz);
             $fim = Carbon::parse($dados['fim'], $tz);
 
-            $this->validarAntecedencia($inicio, $regras, $tz);
+            // Ocorrências futuras de um horário fixo: o dono já combinou com o
+            // cliente, então o limite de antecedência máxima não se aplica.
+            $ignorarAntecedenciaMaxima = (bool) ($dados['_ignorar_antecedencia_maxima'] ?? false);
+            unset($dados['_ignorar_antecedencia_maxima']);
+
+            $this->validarAntecedencia($inicio, $regras, $tz, $ignorarAntecedenciaMaxima);
 
             if (! empty($dados['recurso_id'])) {
                 Recurso::where('id', $dados['recurso_id'])->where('tenant_id', $tenant->id)->firstOrFail();
@@ -168,7 +173,7 @@ class AgendamentoService
         return true;
     }
 
-    private function validarAntecedencia(Carbon $inicio, array $regras, string $tz): void
+    private function validarAntecedencia(Carbon $inicio, array $regras, string $tz, bool $ignorarMaxima = false): void
     {
         $antecedenciaMinima = Carbon::now($tz)->addMinutes($regras['antecedencia_minima_minutos']);
         if ($inicio->lt($antecedenciaMinima)) {
@@ -180,7 +185,7 @@ class AgendamentoService
         }
 
         $antecedenciaMaxima = Carbon::now($tz)->addDays($regras['antecedencia_maxima_dias']);
-        if ($inicio->gt($antecedenciaMaxima)) {
+        if (! $ignorarMaxima && $inicio->gt($antecedenciaMaxima)) {
             throw new HorarioIndisponivelException(
                 "Só é possível agendar com até {$regras['antecedencia_maxima_dias']} dias de antecedência."
             );

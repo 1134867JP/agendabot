@@ -3,6 +3,7 @@ import ServicosCombo, { ServicoComboOpcao, resumoServicos } from '@/Components/S
 import { createContext, useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import AgendaViewTabs from '@/Components/AgendaViewTabs';
+import RepeticaoCampos, { Repeticao } from '@/Components/Agenda/RepeticaoCampos';
 import Modal from '@/Components/Modal';
 import StatusBadge from '@/Components/UI/StatusBadge';
 import { PageProps, Recurso, Tenant } from '@/types';
@@ -27,6 +28,8 @@ interface AgendamentoCalendario {
     profissional_id: number | null;
     profissional_nome: string | null;
     servico_nome: string | null;
+    /** Ocorrência de um horário fixo (mensalista). */
+    serie_id?: number | null;
 }
 
 interface EntidadeAgenda {
@@ -898,7 +901,7 @@ function DetalheModal({
     onClose: () => void;
     onConcluir: (id: number) => void;
     onMarcarFalta: (id: number) => void;
-    onCancelar: (id: number) => void;
+    onCancelar: (id: number, escopo?: 'este' | 'serie') => void;
     onSalvar: (id: number, dados: { cliente_nome: string; cliente_telefone: string; inicio: string; fim: string; status: string }) => void;
 }) {
     const [editando, setEditando]   = useState(false);
@@ -948,6 +951,9 @@ function DetalheModal({
                             </h3>
                             {!editando && (
                                 <p className="text-sm" style={{ color: 'var(--text-3)' }}>{detalhe.telefone}</p>
+                            )}
+                            {!editando && detalhe.serie_id && (
+                                <span className="badge badge-blue mt-1">Horário fixo</span>
                             )}
                         </div>
                         <button
@@ -1075,9 +1081,25 @@ function DetalheModal({
                                         <button onClick={() => onConcluir(detalhe.id)} className="btn-secondary flex-1 justify-center text-xs py-2">
                                             Concluir
                                         </button>
-                                        <button onClick={() => onCancelar(detalhe.id)} className="btn-danger flex-1 justify-center text-xs py-2">
-                                            Cancelar
-                                        </button>
+                                        {detalhe.serie_id ? (
+                                            <>
+                                                <button onClick={() => onCancelar(detalhe.id, 'este')} className="btn-danger flex-1 justify-center text-xs py-2">
+                                                    Cancelar só este
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        if (window.confirm('Cancelar este e todos os próximos horários fixos deste cliente?')) onCancelar(detalhe.id, 'serie');
+                                                    }}
+                                                    className="btn-danger w-full justify-center text-xs py-2"
+                                                >
+                                                    Encerrar horário fixo
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <button onClick={() => onCancelar(detalhe.id)} className="btn-danger flex-1 justify-center text-xs py-2">
+                                                Cancelar
+                                            </button>
+                                        )}
                                     </>
                                 )}
                             </div>
@@ -1147,7 +1169,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     const [bloqueioForm, setBloqueioForm] = useState({ fim: '10:00', motivo: '' });
     const [bloqueioEntidadeId, setBloqueioEntidadeId] = useState<number>(() => entidades[0]?.id ?? 0);
     const [erroBloqueio, setErroBloqueio] = useState<string | null>(null);
-    const [novaForm, setNovaForm]     = useState({ nome: '', tel: '', fim: '', obs: '', servicoId: 0, extras: [] as number[] });
+    const [novaForm, setNovaForm]     = useState({ nome: '', tel: '', fim: '', obs: '', servicoId: 0, extras: [] as number[], repetir: '' as Repeticao, repeticoes: '' });
     const [clientesEncontrados, setClientesEncontrados] = useState<ClienteBusca[]>([]);
     const [buscandoCliente, setBuscandoCliente] = useState(false);
     const [clienteSelecionadoId, setClienteSelecionadoId] = useState<number | null>(null);
@@ -1341,8 +1363,8 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
     const proximoDesktop = () => (visaoDesktop === 'dia' ? irDia(1) : nextWeek());
     const goToday  = () => { const t = new Date(); setSemana(startOfWeek(t)); setDiaAtivo(t); };
 
-    const cancelar = (id: number) => {
-        router.patch(route('tenant.agendamentos.cancelar', id), {}, {
+    const cancelar = (id: number, escopo: 'este' | 'serie' = 'este') => {
+        router.patch(route('tenant.agendamentos.cancelar', id), { escopo }, {
             onSuccess: () => { setDetalhe(null); carregar(); },
         });
     };
@@ -1384,6 +1406,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
             servico_id:        novaForm.servicoId || undefined,
             servico_ids:       novaForm.servicoId ? [novaForm.servicoId, ...novaForm.extras] : [],
             notificar_cliente: false as boolean,
+            ...(novaForm.repetir ? { repetir: novaForm.repetir, repeticoes: novaForm.repeticoes ? Number(novaForm.repeticoes) : null } : {}),
         };
         const payload = {
             ...base,
@@ -1394,7 +1417,7 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
         router.post(route('tenant.agendamentos.store'), payload, {
             onSuccess: () => {
                 setModalNova(null);
-                setNovaForm({ nome: '', tel: '', fim: '', obs: '', servicoId: 0, extras: [] });
+                setNovaForm({ nome: '', tel: '', fim: '', obs: '', servicoId: 0, extras: [], repetir: '', repeticoes: '' });
                 setClientesEncontrados([]);
                 setClienteSelecionadoId(null);
                 carregar();
@@ -2078,6 +2101,11 @@ export default function Agenda({ tenant, agenda, recursos, profissionais, servic
                                         className="input"
                                     />
                                 </div>
+                                <RepeticaoCampos
+                                    repetir={novaForm.repetir}
+                                    repeticoes={novaForm.repeticoes}
+                                    onChange={(repetir, repeticoes) => setNovaForm(f => ({ ...f, repetir, repeticoes }))}
+                                />
                                 <div>
                                     <label className="label mb-1" htmlFor="novo-agendamento-observacoes">Observações</label>
                                     <textarea
