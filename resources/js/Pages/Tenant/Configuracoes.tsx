@@ -196,6 +196,8 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
         reengajamento_ativo: tenant.reengajamento_ativo ?? false,
         reengajamento_dias: tenant.reengajamento_dias ?? 30,
         reengajamento_texto: tenant.reengajamento_texto ?? '',
+        avaliacao_ativa: tenant.avaliacao_ativa ?? false,
+        avaliacao_link_google: tenant.avaliacao_link_google ?? '',
     });
 
     const setDia = (idx: number, campo: keyof HorarioAtendimentoDia, valor: string | boolean) =>
@@ -516,6 +518,42 @@ function BotConfigForm({ tenant }: { tenant: Tenant }) {
                                 {(data.reengajamento_texto || '').length}/500 — Use {'{nome}'} e {'{estabelecimento}'}. A mensagem sempre termina com "Para não receber mais mensagens assim, responda SAIR."
                             </p>
                             {errors.reengajamento_dias && <p className="mt-1 text-xs text-red-400">{errors.reengajamento_dias}</p>}
+                        </div>
+                    )}
+                </div>
+
+                {/* Avaliação depois do atendimento */}
+                <div className="rounded-xl p-4" style={{ border: '1px solid var(--border)', background: 'var(--bg-surface-2)' }}>
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                            <p className="text-sm font-medium text-primary">Pedir nota depois do atendimento</p>
+                            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
+                                Cerca de 1 hora depois, pergunta pelo WhatsApp "de 1 a 5, que nota você dá?". Nota baixa passa a conversa para a equipe e avisa você.
+                            </p>
+                        </div>
+                        <Toggle checked={data.avaliacao_ativa} onChange={v => setData('avaliacao_ativa', v)} ariaLabel="Ativar pedido de avaliação" />
+                    </div>
+
+                    {data.avaliacao_ativa && (
+                        <div className="mt-3">
+                            <label className="label mb-1" htmlFor="bot-avaliacao-google">
+                                Link para avaliar no Google{' '}
+                                <span className="font-normal" style={{ color: 'var(--text-3)' }}>(opcional)</span>
+                            </label>
+                            <input
+                                id="bot-avaliacao-google"
+                                type="url"
+                                inputMode="url"
+                                value={data.avaliacao_link_google}
+                                onChange={e => setData('avaliacao_link_google', e.target.value)}
+                                className="input"
+                                placeholder="https://g.page/r/..."
+                                maxLength={300}
+                            />
+                            <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>
+                                Quem der nota 4 ou 5 recebe o convite para avaliar no Google também.
+                            </p>
+                            {errors.avaliacao_link_google && <p className="mt-1 text-xs text-red-400">{errors.avaliacao_link_google}</p>}
                         </div>
                     )}
                 </div>

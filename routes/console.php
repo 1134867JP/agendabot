@@ -9,6 +9,7 @@ use App\Jobs\ExpirarOfertasListaEsperaJob;
 use App\Jobs\GerarCobrancaBotJob;
 use App\Jobs\GerarOcorrenciasSeriesJob;
 use App\Jobs\MonitorarConexoesWhatsappJob;
+use App\Jobs\PedirAvaliacoesJob;
 use App\Jobs\RecoverOutboundMessagesJob;
 use App\Jobs\ReengajarClientesJob;
 use App\Jobs\SendAppointmentConfirmationsJob;
@@ -117,3 +118,9 @@ Schedule::job(new ReengajarClientesJob, 'notifications')
     ->name('clients:reengagement')
     ->dailyAt('10:20')
     ->withoutOverlapping(60);
+
+// Pede a nota do atendimento pelo WhatsApp (~1h depois de concluído).
+Schedule::job(new PedirAvaliacoesJob, 'notifications')
+    ->name('appointments:review-requests')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);

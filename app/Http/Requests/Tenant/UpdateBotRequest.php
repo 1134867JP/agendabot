@@ -37,6 +37,8 @@ class UpdateBotRequest extends FormRequest
             'reengajamento_ativo' => ['boolean'],
             'reengajamento_dias' => ['nullable', 'integer', 'in:15,21,30,45,60,90'],
             'reengajamento_texto' => ['nullable', 'string', 'max:500'],
+            'avaliacao_ativa' => ['boolean'],
+            'avaliacao_link_google' => ['nullable', 'string', 'url:https', 'max:300'],
         ];
     }
 }

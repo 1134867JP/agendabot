@@ -326,6 +326,22 @@ class Tenant extends Model
         ];
     }
 
+    /**
+     * Pedido de nota depois do atendimento. Desligado por padrão. Com link do
+     * Google, quem dá nota 4 ou 5 recebe o convite para avaliar lá também.
+     *
+     * @return array{ativo: bool, link_google: ?string}
+     */
+    public function avaliacaoConfig(): array
+    {
+        $cfg = $this->configuracoes ?? [];
+
+        return [
+            'ativo' => (bool) ($cfg['avaliacao_ativa'] ?? false),
+            'link_google' => filled($cfg['avaliacao_link_google'] ?? null) ? (string) $cfg['avaliacao_link_google'] : null,
+        ];
+    }
+
     public function lembreteHorasAntes(): int
     {
         $horas = (int) (($this->configuracoes ?? [])['lembrete_horas_antes'] ?? 0);

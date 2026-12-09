@@ -49,6 +49,8 @@ export interface Tenant {
     reengajamento_dias?: number;
     reengajamento_texto?: string | null;
     whatsapp_provider?: 'evolution' | 'meta_cloud' | null;
+    avaliacao_ativa?: boolean;
+    avaliacao_link_google?: string | null;
     asaas_wallet_id?: string | null;
     agenda?: {
         modo: 'profissional' | 'recurso' | 'combinada';
