@@ -151,4 +151,6 @@ export type PageProps<
         user: User;
     };
     subscription?: SubscriptionInfo | null;
+    /** Chave pública VAPID; null quando o servidor ainda não tem as chaves de push. */
+    pushPublicKey?: string | null;
 };

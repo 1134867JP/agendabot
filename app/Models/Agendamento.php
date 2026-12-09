@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\NotificarEquipePushJob;
 use App\Jobs\ProcessarListaEsperaJob;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -67,6 +68,35 @@ class Agendamento extends Model
                 ProcessarListaEsperaJob::dispatch($agendamento->id)->onQueue('messages')->afterCommit();
             }
         });
+
+        static::created(fn (Agendamento $agendamento) => $agendamento->avisarEquipeNoCelular(true));
+        static::updated(fn (Agendamento $agendamento) => $agendamento->avisarEquipeNoCelular(false));
+    }
+
+    /**
+     * Notificação push para a equipe: horário novo, cancelado ou remarcado,
+     * qualquer que seja o caminho (bot, página pública, painel).
+     */
+    private function avisarEquipeNoCelular(bool $criado): void
+    {
+        if ($this->origem === 'teste_ia' || ! config('services.webpush.public_key')) {
+            return;
+        }
+
+        $ativo = in_array($this->status, ['agendado', 'confirmado'], true);
+
+        $evento = match (true) {
+            $criado => $ativo ? NotificarEquipePushJob::NOVO : null,
+            $this->status === 'cancelado' && $this->wasChanged('status') => NotificarEquipePushJob::CANCELADO,
+            $ativo && ($this->wasChanged('data_hora') || $this->wasChanged('inicio')) => NotificarEquipePushJob::REMARCADO,
+            default => null,
+        };
+
+        if ($evento) {
+            NotificarEquipePushJob::dispatch($this->id, $evento, auth()->id())
+                ->onQueue('notifications')
+                ->afterCommit();
+        }
     }
 
     /**

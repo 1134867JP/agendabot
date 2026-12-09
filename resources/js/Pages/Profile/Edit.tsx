@@ -3,6 +3,7 @@ import { FormEventHandler, useRef, useState } from 'react';
 import { Transition } from '@headlessui/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { PageProps } from '@/types';
+import NotificacoesCelular from '@/Components/NotificacoesCelular';
 
 /* ─── Tipos ──────────────────────────────────────────────────────────── */
 interface Props extends PageProps {
@@ -342,6 +343,7 @@ export default function ProfileEdit({ mustVerifyEmail, status }: Props) {
                     style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
                 >
                     <DadosPessoaisForm mustVerifyEmail={mustVerifyEmail} status={status} />
+                    <NotificacoesCelular variante="secao" />
                     <Divider />
                     <AlterarSenhaForm />
                     <Divider />

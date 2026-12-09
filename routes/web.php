@@ -147,6 +147,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Conversas WhatsApp
         Route::get('conversas', [ConversaController::class, 'index'])->name('conversas.index');
         Route::get('conversas/notificacoes', [ConversaController::class, 'notificacoes'])->name('conversas.notificacoes');
+
+        // Notificações push no celular (por aparelho)
+        Route::post('push', [Tenant\PushController::class, 'store'])->middleware('throttle:20,1')->name('push.store');
+        Route::delete('push', [Tenant\PushController::class, 'destroy'])->middleware('throttle:20,1')->name('push.destroy');
+        Route::post('push/teste', [Tenant\PushController::class, 'teste'])->middleware('throttle:5,1')->name('push.teste');
         Route::post('conversas/{conversa}/marcar-lida', [ConversaController::class, 'marcarLida'])->name('conversas.marcar-lida');
         Route::patch('conversas/{conversa}/cliente/nome', [ConversaController::class, 'atualizarNomeCliente'])->name('conversas.cliente.nome');
         Route::post('conversas/iniciar', [ConversaController::class, 'iniciar'])->name('conversas.iniciar');

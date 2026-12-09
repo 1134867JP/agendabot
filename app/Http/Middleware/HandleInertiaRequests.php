@@ -55,6 +55,12 @@ class HandleInertiaRequests extends Middleware
                     'agenda' => $tenant->agendaConfig(),
                 ];
             },
+            // Chave pública do Web Push (não é segredo): sem ela o painel esconde o botão de ativar.
+            // Só com um negócio escolhido na sessão: os avisos são por negócio.
+            // Quem está acessando como suporte (impersonando) não inscreve o próprio celular.
+            'pushPublicKey' => fn () => $request->user() && session('tenant_id') && ! session('impersonando_tenant_id')
+                ? (config('services.webpush.public_key') ?: null)
+                : null,
             'impersonando' => fn () => (bool) session('impersonando_tenant_id'),
             'tenantPapel' => function () use ($request) {
                 if (! app()->bound('tenant') || ! $request->user()) {

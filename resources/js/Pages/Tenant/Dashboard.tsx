@@ -7,6 +7,7 @@ import { linkWhatsApp } from '@/lib/telefone';
 import DivulgarAgendamento from '@/Components/DivulgarAgendamento';
 import { useConfirm } from '@/hooks/useConfirm';
 import { MetricasRetorno } from '@/Components/MetricasRetorno';
+import NotificacoesCelular from '@/Components/NotificacoesCelular';
 
 interface Stats {
     agendamentos_hoje: number;
@@ -403,6 +404,8 @@ export default function TenantDashboard({
                         </Link>
                     </div>
                 </header>
+
+                {modoAgendamento && <NotificacoesCelular variante="cartao" />}
 
                 {pendencias.length > 0 && (
                     <section className="space-y-3" aria-label="Precisa da sua atenção">
