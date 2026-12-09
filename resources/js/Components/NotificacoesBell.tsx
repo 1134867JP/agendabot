@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { Link } from '@inertiajs/react';
+import AvisosNoAparelho from '@/Components/AvisosNoAparelho';
 import { ConversaPreview, SemConfirmacaoPreview } from '@/hooks/useNotificacoes';
 
 interface Props {
@@ -204,6 +205,9 @@ export default function NotificacoesBell({ count: naoLidas, preview, semConfirma
                             ))}
                         </div>
                     )}
+                    <div style={{ borderTop: '1px solid var(--border)' }}>
+                        <AvisosNoAparelho compacto />
+                    </div>
                 </div>
             )}
         </div>

@@ -159,6 +159,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('conversas/{conversa}/devolver', [ConversaController::class, 'devolver'])->name('conversas.devolver');
         Route::post('conversas/{conversa}/enviar', [ConversaController::class, 'enviarMensagem'])->name('conversas.enviar');
 
+        // Notificações push neste aparelho
+        Route::post('push/inscricao', [Tenant\PushController::class, 'store'])->middleware('throttle:20,1')->name('push.inscrever');
+        Route::delete('push/inscricao', [Tenant\PushController::class, 'destroy'])->middleware('throttle:20,1')->name('push.cancelar');
+
         // Simulador local: não envia mensagens ao WhatsApp nem chama a API de IA
         Route::get('bot/simulador', fn () => Inertia::render('Tenant/BotSimulator'))->name('bot.simulador');
 

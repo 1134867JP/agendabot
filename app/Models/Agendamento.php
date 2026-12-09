@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Jobs\ProcessarListaEsperaJob;
+use App\Services\Push\PushService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,19 @@ class Agendamento extends Model
         static::saved(function (Agendamento $agendamento): void {
             if ($agendamento->status === 'cancelado' && $agendamento->wasChanged('status')) {
                 ProcessarListaEsperaJob::dispatch($agendamento->id)->onQueue('messages')->afterCommit();
+
+                // Cancelado pelo cliente (bot ou página pública, sem ninguém logado):
+                // avisa a equipe no aparelho. Cancelamento feito no painel não avisa.
+                if (! auth()->check()) {
+                    app(PushService::class)->agendamentoCancelado($agendamento);
+                }
+            }
+        });
+
+        // Marcado pelo cliente sozinho: avisa a equipe no aparelho.
+        static::created(function (Agendamento $agendamento): void {
+            if (in_array($agendamento->origem, [...self::ORIGENS_BOT, 'pagina_publica'], true)) {
+                app(PushService::class)->novoAgendamento($agendamento);
             }
         });
     }

@@ -10,6 +10,7 @@ use App\Models\Mensagem;
 use App\Models\OperationalEvent;
 use App\Models\OutboundMessage;
 use App\Models\Tenant;
+use App\Services\Push\PushService;
 use App\Support\Telefone;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -343,9 +344,12 @@ class ConfirmacaoPresencaService
         $this->registrarEvento($agendamento, 'appointment_declined_by_client', ['cancelado' => $podeCancelar]);
 
         if (! $podeCancelar) {
-            Conversa::whereKey($conversa->id)
+            $transferiu = Conversa::whereKey($conversa->id)
                 ->where('status_v2', 'ativa')
                 ->update(['status_v2' => 'aguardando_humano']);
+            if ($transferiu > 0) {
+                app(PushService::class)->pediuAtendente($conversa);
+            }
 
             return 'Entendi! Avisei a equipe que você não poderá vir '.self::quando($agendamento)
                 .'. Alguém vai falar com você por aqui para combinar.';
