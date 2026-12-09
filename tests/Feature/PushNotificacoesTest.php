@@ -41,10 +41,13 @@ class PushNotificacoesTest extends TestCase
         $this->tenant->users()->attach($this->dono->id, ['papel' => 'admin']);
     }
 
-    /** Chaves com o tamanho real (P-256 sem compressão e segredo de 16 bytes). */
-    private const P256DH = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
+    /** Chaves geradas na hora, com o tamanho real: P-256 sem compressão (65 bytes) e segredo de 16 bytes. */
+    private static function chaves(): array
+    {
+        $b64url = fn (string $bytes) => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
 
-    private const AUTH = 'tBHItJI5svbpez7KI4CCXg';
+        return ['p256dh' => $b64url("\x04".random_bytes(64)), 'auth' => $b64url(random_bytes(16))];
+    }
 
     private function inscrever(User $user, string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc'): PushSubscription
     {
@@ -81,10 +84,10 @@ class PushNotificacoesTest extends TestCase
 
         $sessao->postJson(route('tenant.push.inscrever'), [
             'endpoint' => 'https://fcm.googleapis.com/fcm/send/xyz',
-            'keys' => ['p256dh' => self::P256DH, 'auth' => self::AUTH],
+            'keys' => $chaves = self::chaves(),
         ])->assertOk();
 
-        $this->assertDatabaseHas('push_subscriptions', ['user_id' => $this->dono->id, 'tenant_id' => $this->tenant->id, 'auth' => self::AUTH]);
+        $this->assertDatabaseHas('push_subscriptions', ['user_id' => $this->dono->id, 'tenant_id' => $this->tenant->id, 'auth' => $chaves['auth']]);
 
         $sessao->deleteJson(route('tenant.push.cancelar'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/xyz'])->assertOk();
         $this->assertSame(0, PushSubscription::count());
@@ -95,7 +98,7 @@ class PushNotificacoesTest extends TestCase
         $this->actingAs($this->dono)->withSession(['tenant_id' => $this->tenant->id])
             ->postJson(route('tenant.push.inscrever'), [
                 'endpoint' => 'http://interno.local/push',
-                'keys' => ['p256dh' => self::P256DH, 'auth' => self::AUTH],
+                'keys' => self::chaves(),
             ])->assertUnprocessable();
     }
 
@@ -105,7 +108,7 @@ class PushNotificacoesTest extends TestCase
             $this->actingAs($this->dono)->withSession(['tenant_id' => $this->tenant->id])
                 ->postJson(route('tenant.push.inscrever'), [
                     'endpoint' => $endpoint,
-                    'keys' => ['p256dh' => self::P256DH, 'auth' => self::AUTH],
+                    'keys' => self::chaves(),
                 ])->assertUnprocessable();
         }
 
@@ -129,7 +132,7 @@ class PushNotificacoesTest extends TestCase
         $this->actingAs($this->dono)->withSession(['tenant_id' => $this->tenant->id, 'impersonando_tenant_id' => $this->tenant->id])
             ->postJson(route('tenant.push.inscrever'), [
                 'endpoint' => 'https://fcm.googleapis.com/fcm/send/xyz',
-                'keys' => ['p256dh' => self::P256DH, 'auth' => self::AUTH],
+                'keys' => self::chaves(),
             ])->assertForbidden();
 
         $this->assertSame(0, PushSubscription::count());
