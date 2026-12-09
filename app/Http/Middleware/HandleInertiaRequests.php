@@ -59,7 +59,11 @@ class HandleInertiaRequests extends Middleware
             'impersonando' => fn () => (bool) session('impersonando_tenant_id'),
             'tempoRealSse' => fn () => (bool) config('services.tempo_real.sse'),
             // Chave pública VAPID: sem ela o painel não oferece notificações push.
-            'pushPublicKey' => fn () => app()->bound('tenant') && PushService::configurado()
+            // No Perfil (fora do painel) vale o estabelecimento escolhido na sessão.
+            // Acesso de suporte não recebe avisos do negócio.
+            'pushPublicKey' => fn () => (app()->bound('tenant') || ($request->user() && session('tenant_id')))
+                && ! session('impersonando_tenant_id')
+                && PushService::configurado()
                 ? config('services.webpush.public_key')
                 : null,
             'tenantPapel' => function () use ($request) {

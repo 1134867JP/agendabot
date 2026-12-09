@@ -14,7 +14,8 @@ use Illuminate\Support\Collection;
  * Avisos no celular/computador do dono e da equipe, mesmo com o painel fechado.
  *
  * Quem recebe: todos da equipe com o aparelho inscrito, exceto profissionais,
- * que só recebem o que é da própria agenda (mesma regra do TenantAccess).
+ * que só recebem o que é da própria agenda (mesma regra do TenantAccess), e
+ * exceto quem fez a mudança no painel, que não precisa ser avisado do que fez.
  */
 class PushService
 {
@@ -23,13 +24,13 @@ class PushService
         return filled(config('services.webpush.public_key')) && filled(config('services.webpush.private_key'));
     }
 
-    public function notificar(Tenant $tenant, NotificacaoPush $notificacao, ?int $profissionalId = null): void
+    public function notificar(Tenant $tenant, NotificacaoPush $notificacao, ?int $profissionalId = null, ?int $autorId = null): void
     {
         if (! self::configurado()) {
             return;
         }
 
-        EnviarPushJob::dispatch($tenant->id, $notificacao->toArray(), $profissionalId)
+        EnviarPushJob::dispatch($tenant->id, $notificacao->toArray(), $profissionalId, $autorId)
             ->onQueue('notifications')
             ->afterCommit();
     }
@@ -38,14 +39,13 @@ class PushService
     {
         $tenant = $agendamento->tenant;
         $quando = $this->quando($agendamento, $tenant);
-        $origem = $agendamento->origem === 'pagina_publica' ? 'pela página' : 'pelo WhatsApp';
 
         $this->notificar($tenant, new NotificacaoPush(
             titulo: 'Novo agendamento',
-            corpo: trim("{$agendamento->cliente_nome} · {$quando} {$origem}"),
+            corpo: trim("{$agendamento->cliente_nome} · {$quando} {$this->pelaOrigem($agendamento)}"),
             url: route('tenant.agenda'),
             tag: "agendamento-{$agendamento->id}",
-        ), $agendamento->profissional_id);
+        ), $agendamento->profissional_id, auth()->id());
     }
 
     public function agendamentoCancelado(Agendamento $agendamento): void
@@ -53,11 +53,57 @@ class PushService
         $tenant = $agendamento->tenant;
 
         $this->notificar($tenant, new NotificacaoPush(
-            titulo: 'Agendamento cancelado pelo cliente',
+            titulo: auth()->check() ? 'Agendamento cancelado' : 'Agendamento cancelado pelo cliente',
             corpo: "{$agendamento->cliente_nome} · {$this->quando($agendamento, $tenant)}",
             url: route('tenant.agenda'),
             tag: "agendamento-{$agendamento->id}",
-        ), $agendamento->profissional_id);
+        ), $agendamento->profissional_id, auth()->id());
+    }
+
+    public function agendamentoRemarcado(Agendamento $agendamento): void
+    {
+        $tenant = $agendamento->tenant;
+
+        $this->notificar($tenant, new NotificacaoPush(
+            titulo: 'Horário remarcado',
+            corpo: "{$agendamento->cliente_nome} mudou para {$this->quando($agendamento, $tenant)}",
+            url: route('tenant.agenda'),
+            tag: "agendamento-{$agendamento->id}",
+        ), $agendamento->profissional_id, auth()->id());
+    }
+
+    /**
+     * Aviso de teste só para um aparelho, enviado na hora.
+     *
+     * @return 'enviado'|'expirado'|'falhou'
+     */
+    public function enviarTeste(PushSubscription $inscricao): string
+    {
+        try {
+            $relatorio = EnviarPushJob::cliente()->sendOneNotification(
+                EnviarPushJob::inscricao($inscricao),
+                json_encode((new NotificacaoPush(
+                    titulo: 'Notificações ativadas',
+                    corpo: 'Você vai receber aqui os agendamentos novos, cancelamentos e remarcações.',
+                    url: route('tenant.dashboard'),
+                    tag: 'teste',
+                ))->toArray(), JSON_UNESCAPED_UNICODE),
+            );
+        } catch (\Throwable) {
+            return 'falhou';
+        }
+
+        if ($relatorio->isSubscriptionExpired()) {
+            $inscricao->delete();
+
+            return 'expirado';
+        }
+        if (! $relatorio->isSuccess()) {
+            return 'falhou';
+        }
+        $inscricao->update(['ultimo_envio_em' => now()]);
+
+        return 'enviado';
     }
 
     public function pediuAtendente(Conversa $conversa): void
@@ -80,7 +126,7 @@ class PushService
      *
      * @return Collection<int, PushSubscription>
      */
-    public function destinatarios(int $tenantId, ?int $profissionalId): Collection
+    public function destinatarios(int $tenantId, ?int $profissionalId, ?int $autorId = null): Collection
     {
         $tenant = Tenant::find($tenantId);
         if (! $tenant) {
@@ -99,7 +145,10 @@ class PushService
         return PushSubscription::where('tenant_id', $tenantId)
             ->with('user:id,is_super_admin')
             ->get()
-            ->filter(function (PushSubscription $sub) use ($equipe, $profissionalDoUsuario, $profissionalId) {
+            ->filter(function (PushSubscription $sub) use ($equipe, $profissionalDoUsuario, $profissionalId, $autorId) {
+                if ($autorId !== null && $sub->user_id === $autorId) {
+                    return false; // quem fez a mudança no painel
+                }
                 if (! $equipe->has($sub->user_id)) {
                     return false; // saiu da equipe ou teve o acesso suspenso
                 }
@@ -110,6 +159,15 @@ class PushService
                 return $profissionalId !== null && (int) $profissionalDoUsuario->get($sub->user_id) === $profissionalId;
             })
             ->values();
+    }
+
+    private function pelaOrigem(Agendamento $agendamento): string
+    {
+        return match (true) {
+            $agendamento->origem === 'pagina_publica' => 'pela página',
+            in_array($agendamento->origem, Agendamento::ORIGENS_BOT, true) => 'pelo WhatsApp',
+            default => 'pelo painel',
+        };
     }
 
     private function quando(Agendamento $agendamento, Tenant $tenant): string

@@ -69,7 +69,7 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
         $this->assertSame('cancelado', $agendamento->fresh()->status);
         $segunda = $this->requisicoesIa()[1];
         $aviso = end($segunda['system'])['text'];
-        $this->assertStringContainsString('AVISO DO SISTEMA', $aviso);
+        $this->assertStringContainsString('REGRA DESTE TURNO', $aviso);
         $this->assertStringContainsString('cancelar_agendamento', $aviso);
         // O rascunho reprovado não vira fala do assistente: a conversa termina no cliente.
         $this->assertSame(['role' => 'user', 'content' => 'cancela'], end($segunda['messages']));
@@ -272,12 +272,65 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
         $this->assertNotContains('assistant', array_column($segunda['messages'], 'role'));
 
         $aviso = end($segunda['system'])['text'];
-        $this->assertStringContainsString('DESCARTADO e o cliente NÃO o recebeu', $aviso);
-        $this->assertStringContainsString('Confirmei seu agendamento de amanhã às 15:00', $aviso);
-        $this->assertStringContainsString('não diga "corrigir"', $aviso);
+        // A regra não cita a resposta descartada: quando citava, o modelo abria
+        // com "preciso corrigir o que eu disse" para o cliente.
+        $this->assertStringContainsString('REGRA DESTE TURNO', $aviso);
+        $this->assertStringNotContainsString('Confirmei seu agendamento de amanhã às 15:00', $aviso);
+        $this->assertStringContainsString('Não fale de correção', $aviso);
 
         $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => 'Oi, Bruno! Seu Corte com Asafe é amanhã às 15:00. Posso confirmar sua presença?']);
         $this->assertDatabaseMissing('mensagens', ['remetente' => 'bot', 'conteudo' => 'Oi, Bruno! Confirmei seu agendamento de amanhã às 15:00 ✅']);
+    }
+
+    public function test_cancelar_pelo_whatsapp_completa_sem_instabilidade(): void
+    {
+        // Caso real: "Quero cancelar esse do dia 18" → cancelou e respondeu "Tive uma
+        // instabilidade". A ferramenta sem parâmetros voltava como "input": [] e a
+        // API real recusa isso com 400; aqui a API falsa faz o mesmo.
+        $agendamento = $this->agendamentoDoCliente('5551933000012');
+        $chamadas = 0;
+
+        Http::fake([
+            'api.anthropic.com/*' => function ($request) use (&$chamadas) {
+                $chamadas++;
+                if (str_contains($request->body(), '"input":[]')) {
+                    return Http::response(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'messages.1.content.0.tool_use.input: Input should be a valid dictionary']], 400);
+                }
+
+                return Http::response($chamadas === 1
+                    ? $this->ferramenta('cancelar_agendamento')
+                    : $this->texto('Pronto, cancelei seu horário de amanhã às 15:00. Quer marcar outro dia?'));
+            },
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000012', 'Quero cancelar esse de amanhã', 'Bruno');
+
+        $this->assertSame('cancelado', $agendamento->fresh()->status);
+        $this->assertSame(2, $chamadas);
+        $resposta = Mensagem::where('remetente', 'bot')->latest('id')->value('conteudo');
+        $this->assertSame('Pronto, cancelei seu horário de amanhã às 15:00. Quer marcar outro dia?', $resposta);
+        $this->assertDatabaseMissing('conversas', ['telefone_cliente' => '5551933000012', 'status_v2' => 'aguardando_humano']);
+    }
+
+    public function test_resposta_que_fala_em_corrigir_vira_a_mensagem_padrao(): void
+    {
+        $agendamento = $this->agendamentoDoCliente('5551933000013');
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence()
+                ->push($this->texto('Prontinho, seu horário foi cancelado!'))
+                ->push($this->ferramenta('cancelar_agendamento'))
+                ->push($this->texto('Antes de tudo, preciso corrigir o que eu disse: agora sim o horário foi cancelado.')),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000013', 'Quero cancelar', 'Bruno');
+
+        $this->assertSame('cancelado', $agendamento->fresh()->status);
+        $resposta = Mensagem::where('remetente', 'bot')->latest('id')->value('conteudo');
+        $this->assertStringStartsWith('Pronto, seu horário de', $resposta);
+        $this->assertStringNotContainsString('corrigir', $resposta);
     }
 
     public function test_ia_fora_do_ar_depois_de_cancelar_avisa_que_cancelou(): void

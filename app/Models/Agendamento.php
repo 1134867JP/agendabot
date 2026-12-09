@@ -68,21 +68,56 @@ class Agendamento extends Model
         static::saved(function (Agendamento $agendamento): void {
             if ($agendamento->status === 'cancelado' && $agendamento->wasChanged('status')) {
                 ProcessarListaEsperaJob::dispatch($agendamento->id)->onQueue('messages')->afterCommit();
+            }
+        });
 
-                // Cancelado pelo cliente (bot ou página pública, sem ninguém logado):
-                // avisa a equipe no aparelho. Cancelamento feito no painel não avisa.
-                if (! auth()->check()) {
-                    app(PushService::class)->agendamentoCancelado($agendamento);
+        // Avisos no celular da equipe: marcado, cancelado ou remarcado por
+        // qualquer caminho. Quem fez a mudança no painel não recebe o aviso.
+        static::saved(function (Agendamento $agendamento): void {
+            if (self::$semAvisoNoCelular || $agendamento->origem === 'teste_ia' || ! PushService::configurado()) {
+                return;
+            }
+
+            $push = app(PushService::class);
+            $ativo = in_array($agendamento->status, ['agendado', 'confirmado'], true);
+
+            if ($agendamento->wasRecentlyCreated && ! $agendamento->wasChanged()) {
+                // Ocorrências geradas de um horário fixo não avisam uma a uma.
+                if ($ativo && $agendamento->serie_id === null) {
+                    $push->novoAgendamento($agendamento);
                 }
-            }
-        });
 
-        // Marcado pelo cliente sozinho: avisa a equipe no aparelho.
-        static::created(function (Agendamento $agendamento): void {
-            if (in_array($agendamento->origem, [...self::ORIGENS_BOT, 'pagina_publica'], true)) {
-                app(PushService::class)->novoAgendamento($agendamento);
+                return;
+            }
+
+            if ($agendamento->status === 'cancelado' && $agendamento->wasChanged('status')) {
+                $push->agendamentoCancelado($agendamento);
+            } elseif ($ativo && ($agendamento->wasChanged('inicio') || $agendamento->wasChanged('data_hora'))) {
+                $push->agendamentoRemarcado($agendamento);
             }
         });
+    }
+
+    private static bool $semAvisoNoCelular = false;
+
+    /**
+     * Executa sem avisar a equipe no celular (mudanças em lote, como cancelar
+     * todas as ocorrências de um horário fixo de uma vez).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $fn
+     * @return T
+     */
+    public static function semAvisoNoCelular(callable $fn): mixed
+    {
+        $antes = self::$semAvisoNoCelular;
+        self::$semAvisoNoCelular = true;
+        try {
+            return $fn();
+        } finally {
+            self::$semAvisoNoCelular = $antes;
+        }
     }
 
     /**

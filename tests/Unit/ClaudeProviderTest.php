@@ -74,6 +74,35 @@ class ClaudeProviderTest extends TestCase
         $this->assertArrayNotHasKey('output_config', $payload);
     }
 
+    public function test_ferramenta_sem_parametros_volta_para_a_api_com_input_objeto(): void
+    {
+        Http::fake(['api.anthropic.com/*' => Http::response([
+            'content' => [['type' => 'text', 'text' => 'Pronto, cancelado.']],
+            'stop_reason' => 'end_turn',
+            'usage' => ['input_tokens' => 10, 'output_tokens' => 5],
+        ])]);
+
+        // Como o histórico chega depois de json_decode(..., true): {} vira [].
+        $respostaAnterior = json_decode('{"content":[{"type":"text","text":"Vou cancelar."},{"type":"tool_use","id":"toolu_1","name":"cancelar_agendamento","input":{}}]}', true);
+        $this->assertSame([], $respostaAnterior['content'][1]['input']);
+
+        foreach ([self::MODELO_ANTIGO, self::MODELO_NOVO] as $modelo) {
+            (new ClaudeProvider)->chat(new AiRequest([
+                'max_tokens' => 1024,
+                'messages' => [
+                    ['role' => 'user', 'content' => 'Quero cancelar'],
+                    ['role' => 'assistant', 'content' => $respostaAnterior['content']],
+                    ['role' => 'user', 'content' => [['type' => 'tool_result', 'tool_use_id' => 'toolu_1', 'content' => '{"sucesso":true}']]],
+                ],
+            ], $modelo));
+        }
+
+        // O corpo que sai de fato precisa ter "input":{} (objeto), nunca "input":[].
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_contains($request->body(), '"name":"cancelar_agendamento","input":{}')
+            && ! str_contains($request->body(), '"input":[]'));
+    }
+
     public function test_requisicao_real_do_modelo_novo_sai_sem_temperature(): void
     {
         Http::fake(['api.anthropic.com/*' => Http::response($this->respostaComThinking('Oi!'))]);

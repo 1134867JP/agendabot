@@ -118,6 +118,9 @@ class ClaudeProvider implements AiProviderInterface
     {
         $perfil = ClaudeModelo::para($model);
         $payload['model'] = $model;
+        if (is_array($payload['messages'] ?? null)) {
+            $payload['messages'] = array_map(self::inputDeFerramentaComoObjeto(...), $payload['messages']);
+        }
         // Recusas não têm fallback no servidor para os modelos novos; o bot trata a recusa.
         unset($payload['fallbacks']);
 
@@ -163,5 +166,29 @@ class ClaudeProvider implements AiProviderInterface
         }
 
         return $payload;
+    }
+
+    /**
+     * Ferramenta sem parâmetros (cancelar, confirmar, listar) volta da API com
+     * "input": {}. Decodificado pelo PHP, isso vira [] e seria reenviado como
+     * lista, que a API recusa (400) na chamada seguinte do mesmo turno: o
+     * cliente recebia "Tive uma instabilidade" logo depois de cancelar.
+     */
+    private static function inputDeFerramentaComoObjeto(mixed $mensagem): mixed
+    {
+        if (! is_array($mensagem) || ($mensagem['role'] ?? null) !== 'assistant' || ! is_array($mensagem['content'] ?? null)) {
+            return $mensagem;
+        }
+
+        $mensagem['content'] = array_map(function (mixed $bloco) {
+            if (is_array($bloco) && in_array($bloco['type'] ?? null, ['tool_use', 'server_tool_use'], true)
+                && (! array_key_exists('input', $bloco) || $bloco['input'] === [])) {
+                $bloco['input'] = new \stdClass;
+            }
+
+            return $bloco;
+        }, $mensagem['content']);
+
+        return $mensagem;
     }
 }
