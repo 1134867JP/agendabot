@@ -45,6 +45,12 @@ export interface Tenant {
     lembrete_ativo?: boolean | null;
     lembrete_texto?: string | null;
     lembrete_horas_antes?: number;
+    reengajamento_ativo?: boolean;
+    reengajamento_dias?: number;
+    reengajamento_texto?: string | null;
+    whatsapp_provider?: 'evolution' | 'meta_cloud' | null;
+    avaliacao_ativa?: boolean;
+    avaliacao_link_google?: string | null;
     asaas_wallet_id?: string | null;
     agenda?: {
         modo: 'profissional' | 'recurso' | 'combinada';
@@ -133,6 +139,8 @@ export interface Agendamento {
     valor_total: number | null;
     origem: 'bot' | 'whatsapp' | 'manual' | 'pagina_publica';
     observacoes: string | null;
+    /** Ocorrência de um horário fixo (mensalista). */
+    serie_id?: number | null;
 }
 
 export interface PaginatedData<T> {

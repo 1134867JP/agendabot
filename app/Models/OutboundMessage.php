@@ -28,6 +28,8 @@ class OutboundMessage extends Model
         'appointment_reminder',
         'appointment_confirmation',
         'waitlist_offer',
+        'reengagement',
+        'review_request',
     ];
 
     protected $fillable = [

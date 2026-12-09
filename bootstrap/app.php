@@ -52,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'webhook/*',
             'asaas/webhook',
+            // Enviado por navigator.sendBeacon, que não leva o cabeçalho do CSRF.
+            'erros-frontend',
         ]);
 
         $middleware->alias([

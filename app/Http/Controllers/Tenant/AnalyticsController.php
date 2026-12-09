@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Agendamento;
 use App\Models\Conversa;
 use App\Models\OperationalEvent;
+use App\Services\AvaliacaoService;
 use App\Services\MetricasRetornoService;
+use App\Support\TenantAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +16,7 @@ use Inertia\Response;
 
 class AnalyticsController extends Controller
 {
-    public function index(Request $request, MetricasRetornoService $metricasRetorno): Response|RedirectResponse
+    public function index(Request $request, MetricasRetornoService $metricasRetorno, AvaliacaoService $avaliacoes): Response|RedirectResponse
     {
         $tenant = app('tenant');
         if (! $tenant->possuiRelatoriosAvancados()) {
@@ -152,6 +154,10 @@ class AnalyticsController extends Controller
             'por_dia' => $porDia,
             'top_servicos' => $topServicos,
             'pico_horario' => $picoHorario,
+            'avaliacoes' => ($tenant->modo_bot ?? 'agendamento') === 'agendamento'
+                ? $avaliacoes->resumo($tenant, $inicio, $fim, TenantAccess::profissionalId($tenant))
+                : null,
+            'avaliacoesAtivas' => $tenant->avaliacaoConfig()['ativo'],
             'retorno' => ($tenant->modo_bot ?? 'agendamento') === 'agendamento'
                 ? $metricasRetorno->calcular($tenant, $request->user())
                 : null,

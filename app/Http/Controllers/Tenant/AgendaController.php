@@ -206,6 +206,7 @@ class AgendaController extends Controller
                 'profissional_id' => $a->profissional_id,
                 'profissional_nome' => $a->profissional?->nome,
                 'servico_nome' => $a->descricaoServicos(),
+                'serie_id' => $a->serie_id,
             ];
         });
 

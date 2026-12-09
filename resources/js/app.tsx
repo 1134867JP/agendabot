@@ -6,6 +6,7 @@ import './bootstrap';
 
 import { createInertiaApp, router } from '@inertiajs/react';
 import { iniciarAppInstalavel } from './lib/instalarApp';
+import { iniciarMonitorErros } from './lib/monitorErros';
 import { iniciarTecladoVirtual } from './lib/tecladoVirtual';
 import { iniciarPuxarParaAtualizar } from './lib/puxarParaAtualizar';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -27,6 +28,7 @@ router.on('error', () => {
     }));
 });
 
+iniciarMonitorErros();
 iniciarAppInstalavel();
 iniciarTecladoVirtual();
 iniciarPuxarParaAtualizar();

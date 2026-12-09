@@ -54,6 +54,12 @@ class ConfiguracaoController extends Controller
                 'lembrete_ativo' => $cfg['lembrete_ativo'] ?? true,
                 'lembrete_texto' => $cfg['lembrete_texto'] ?? '',
                 'lembrete_horas_antes' => $tenant->lembreteHorasAntes(),
+                'reengajamento_ativo' => $tenant->reengajamentoConfig()['ativo'],
+                'reengajamento_dias' => $tenant->reengajamentoConfig()['dias'],
+                'reengajamento_texto' => $cfg['reengajamento_texto'] ?? '',
+                'avaliacao_ativa' => $tenant->avaliacaoConfig()['ativo'],
+                'avaliacao_link_google' => $tenant->avaliacaoConfig()['link_google'] ?? '',
+                'whatsapp_provider' => $tenant->whatsapp_provider,
                 'asaas_wallet_id' => $tenant->asaasWalletId(),
             ]),
             'paginaPublica' => [
@@ -122,9 +128,18 @@ class ConfiguracaoController extends Controller
             'lembrete_ativo' => $data['lembrete_ativo'] ?? true,
             'lembrete_texto' => $data['lembrete_texto'] ?? null,
             'lembrete_horas_antes' => $data['lembrete_horas_antes'] ?? $tenant->lembreteHorasAntes(),
+            'reengajamento_ativo' => $data['reengajamento_ativo'] ?? false,
+            'reengajamento_dias' => $data['reengajamento_dias'] ?? $tenant->reengajamentoConfig()['dias'],
+            'reengajamento_texto' => $data['reengajamento_texto'] ?? null,
+            'avaliacao_ativa' => $data['avaliacao_ativa'] ?? false,
+            'avaliacao_link_google' => $data['avaliacao_link_google'] ?? null,
         ]);
 
-        unset($data['lembrete_ativo'], $data['lembrete_texto'], $data['lembrete_horas_antes']);
+        unset(
+            $data['lembrete_ativo'], $data['lembrete_texto'], $data['lembrete_horas_antes'],
+            $data['reengajamento_ativo'], $data['reengajamento_dias'], $data['reengajamento_texto'],
+            $data['avaliacao_ativa'], $data['avaliacao_link_google'],
+        );
 
         $tenant->update(array_merge($data, ['configuracoes' => $configuracoes]));
 

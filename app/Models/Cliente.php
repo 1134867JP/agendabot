@@ -18,7 +18,7 @@ class Cliente extends Model
     protected $fillable = [
         'tenant_id', 'nome', 'telefone', 'cpf', 'data_nascimento', 'observacoes',
         'mensagens_automaticas_desativadas_em', 'mensagens_automaticas_alteradas_em',
-        'mensagens_automaticas_alteradas_por',
+        'mensagens_automaticas_alteradas_por', 'reengajamento_enviado_em',
     ];
 
     protected $casts = [
@@ -26,6 +26,7 @@ class Cliente extends Model
         'data_nascimento' => 'date',
         'mensagens_automaticas_desativadas_em' => 'datetime',
         'mensagens_automaticas_alteradas_em' => 'datetime',
+        'reengajamento_enviado_em' => 'datetime',
     ];
 
     public function tenant(): BelongsTo

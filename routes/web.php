@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ErroFrontendController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
@@ -90,6 +91,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Analytics
         Route::get('analytics', [Tenant\AnalyticsController::class, 'index'])->middleware('tenant.admin')->name('analytics');
+        Route::get('comissoes', [Tenant\ComissaoController::class, 'index'])->name('comissoes.index');
+        Route::get('comissoes/exportar', [Tenant\ComissaoController::class, 'exportar'])->name('comissoes.exportar');
         Route::get('lista-espera', [Tenant\ListaEsperaController::class, 'index'])->name('lista-espera.index');
         Route::post('lista-espera', [Tenant\ListaEsperaController::class, 'store'])->name('lista-espera.store');
         Route::delete('lista-espera/{listaEspera}', [Tenant\ListaEsperaController::class, 'destroy'])->name('lista-espera.destroy');
@@ -120,6 +123,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Serviços
         Route::resource('servicos', ServicoController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('tenant.admin');
 
+        // Pacotes de sessões
+        Route::resource('pacotes', Tenant\PacoteController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('tenant.admin');
+
         // Opções extras (convênios, pagamentos)
         Route::resource('opcoes-extras', OpcaoExtraController::class)
             ->only(['index', 'store', 'update', 'destroy'])
@@ -141,12 +147,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
         Route::patch('clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
         Route::patch('clientes/{cliente}/mensagens-automaticas', [ClienteController::class, 'mensagensAutomaticas'])->middleware('tenant.admin')->name('clientes.mensagens-automaticas');
+        Route::post('clientes/{cliente}/pacotes', [Tenant\ClientePacoteController::class, 'store'])->middleware('tenant.admin')->name('clientes.pacotes.store');
+        Route::delete('clientes/{cliente}/pacotes/{clientePacote}', [Tenant\ClientePacoteController::class, 'destroy'])->middleware('tenant.admin')->name('clientes.pacotes.destroy');
+        Route::post('clientes/{cliente}/reengajar', [ClienteController::class, 'reengajar'])->middleware(['tenant.admin', 'throttle:20,1'])->name('clientes.reengajar');
         Route::get('clientes/{cliente}/exportar', [ClienteController::class, 'export'])->middleware('tenant.admin')->name('clientes.export');
         Route::delete('clientes/{cliente}', [ClienteController::class, 'destroy'])->middleware(['tenant.admin', 'password.confirm'])->name('clientes.destroy');
 
         // Conversas WhatsApp
         Route::get('conversas', [ConversaController::class, 'index'])->name('conversas.index');
         Route::get('conversas/notificacoes', [ConversaController::class, 'notificacoes'])->name('conversas.notificacoes');
+        Route::get('conversas/eventos', [ConversaController::class, 'eventos'])->middleware('throttle:30,1')->name('conversas.eventos');
         Route::post('conversas/{conversa}/marcar-lida', [ConversaController::class, 'marcarLida'])->name('conversas.marcar-lida');
         Route::patch('conversas/{conversa}/cliente/nome', [ConversaController::class, 'atualizarNomeCliente'])->name('conversas.cliente.nome');
         Route::post('conversas/iniciar', [ConversaController::class, 'iniciar'])->name('conversas.iniciar');
@@ -158,6 +168,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('conversas/{conversa}/assumir', [ConversaController::class, 'assumir'])->name('conversas.assumir');
         Route::post('conversas/{conversa}/devolver', [ConversaController::class, 'devolver'])->name('conversas.devolver');
         Route::post('conversas/{conversa}/enviar', [ConversaController::class, 'enviarMensagem'])->name('conversas.enviar');
+
+        // Notificações push neste aparelho
+        Route::post('push/inscricao', [Tenant\PushController::class, 'store'])->middleware('throttle:20,1')->name('push.inscrever');
+        Route::delete('push/inscricao', [Tenant\PushController::class, 'destroy'])->middleware('throttle:20,1')->name('push.cancelar');
 
         // Simulador local: não envia mensagens ao WhatsApp nem chama a API de IA
         Route::get('bot/simulador', fn () => Inertia::render('Tenant/BotSimulator'))->name('bot.simulador');
@@ -198,6 +212,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // ── Super Admin ───────────────────────────────────────────────────────────────
+// Erros de JavaScript do navegador (sem login: login e página pública também reportam).
+Route::post('/erros-frontend', [ErroFrontendController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('erros-frontend.store');
+
 Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/', [SuperAdmin\DashboardController::class, 'index'])->name('dashboard');
 
@@ -215,6 +234,9 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
 
     Route::get('logs', [SuperAdmin\LogController::class, 'index'])->name('logs');
     Route::get('logs/json', [SuperAdmin\LogController::class, 'json'])->name('logs.json');
+    Route::get('erros-navegador', [SuperAdmin\ErroFrontendController::class, 'index'])->name('erros-frontend.index');
+    Route::patch('erros-navegador/{erro}/resolver', [SuperAdmin\ErroFrontendController::class, 'resolver'])->name('erros-frontend.resolver');
+    Route::delete('erros-navegador/{erro}', [SuperAdmin\ErroFrontendController::class, 'destroy'])->name('erros-frontend.destroy');
 
     Route::get('jobs', [SuperAdmin\JobsController::class, 'index'])->name('jobs');
     Route::post('jobs/{id}/retry', [SuperAdmin\JobsController::class, 'retry'])->middleware(['password.confirm', 'throttle:10,1'])->name('jobs.retry');

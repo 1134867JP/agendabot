@@ -14,12 +14,24 @@ interface Cliente {
     agendamentos_count: number;
     created_at: string;
     mensagens_automaticas_desativadas_em: string | null;
+    /** Só na aba "Sumidos". */
+    ultima_visita?: string | null;
+    reengajamento_enviado_em?: string | null;
 }
 
 interface Props extends PageProps {
     clientes: PaginatedData<Cliente>;
     filtros: { busca?: string; segmento?: string };
-    resumo: { total: number; recorrentes: number; sem_agendamento: number };
+    resumo: { total: number; recorrentes: number; sem_agendamento: number; sumidos: number };
+    reengajamento: { ativo: boolean; dias: number; pode_convidar: boolean };
+}
+
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+
+/** Convite já enviado depois da última visita (no máximo um por ausência). */
+function jaConvidado(cliente: Cliente): boolean {
+    return Boolean(cliente.reengajamento_enviado_em && cliente.ultima_visita
+        && new Date(cliente.reengajamento_enviado_em) >= new Date(cliente.ultima_visita));
 }
 
 /** Iniciais em tom neutro: a cor fica para o que tem significado (status, profissional). */
@@ -41,7 +53,16 @@ function maskTelefone(value: string) {
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
 
-export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
+export default function ClientesIndex({ clientes, filtros, resumo, reengajamento }: Props) {
+    const naAbaSumidos = filtros.segmento === 'sumidos';
+    const [convidando, setConvidando] = useState<number | null>(null);
+    const convidar = (cliente: Cliente) => {
+        setConvidando(cliente.id);
+        router.post(route('tenant.clientes.reengajar', cliente.id), {}, {
+            preserveScroll: true,
+            onFinish: () => setConvidando(null),
+        });
+    };
     const [busca, setBusca] = useState(filtros.busca ?? '');
     const [selecionados, setSelecionados] = useState<number[]>([]);
     // No celular as caixas de seleção só aparecem quando a pessoa pede.
@@ -131,6 +152,7 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
         { value: '', label: 'Todos', count: resumo.total },
         { value: 'recorrentes', label: 'Recorrentes', count: resumo.recorrentes },
         { value: 'sem_agendamento', label: 'Sem agendamento', count: resumo.sem_agendamento },
+        { value: 'sumidos', label: 'Sumidos', count: resumo.sumidos },
     ];
 
     const sairDaSelecao = () => {
@@ -180,6 +202,17 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                         );
                     })}
                 </nav>
+
+                {naAbaSumidos && (
+                    <div className="mt-4 py-1 pl-4 text-[13px]" style={{ borderLeft: '3px solid var(--accent)', color: 'var(--text-2)' }}>
+                        <p>Vieram, mas não voltam há mais de {reengajamento.dias} dias e não têm nada marcado.</p>
+                        <p className="mt-1" style={{ color: 'var(--text-3)' }}>
+                            {reengajamento.ativo
+                                ? 'O convite automático para voltar está ligado: sai uma vez por ausência, de manhã.'
+                                : <>O convite automático está desligado. <a href={route('tenant.configuracoes.assistente')} className="font-medium underline underline-offset-4" style={{ color: 'var(--accent)' }}>Ligar em Atendimento automático</a>.</>}
+                        </p>
+                    </div>
+                )}
 
                 <div className="relative mt-4">
                     <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-3)' }}>
@@ -265,10 +298,29 @@ export default function ClientesIndex({ clientes, filtros, resumo }: Props) {
                                                 </p>
                                             )}
                                         </div>
-                                        <span className="shrink-0 text-[13px] tabular-nums" style={{ color: total > 0 ? 'var(--text-2)' : 'var(--accent)' }}>
-                                            {total > 0 ? `${total} ${total === 1 ? 'agendamento' : 'agendamentos'}` : 'Novo'}
-                                        </span>
+                                        {naAbaSumidos && cliente.ultima_visita ? (
+                                            <span className="shrink-0 text-right text-[13px] tabular-nums" style={{ color: 'var(--text-2)' }}>
+                                                Última vez {dataCurta(cliente.ultima_visita)}
+                                                {jaConvidado(cliente) && (
+                                                    <span className="block text-xs" style={{ color: 'var(--text-3)' }}>Convidado {dataCurta(cliente.reengajamento_enviado_em!)}</span>
+                                                )}
+                                            </span>
+                                        ) : (
+                                            <span className="shrink-0 text-[13px] tabular-nums" style={{ color: total > 0 ? 'var(--text-2)' : 'var(--accent)' }}>
+                                                {total > 0 ? `${total} ${total === 1 ? 'agendamento' : 'agendamentos'}` : 'Novo'}
+                                            </span>
+                                        )}
                                     </button>
+                                    {naAbaSumidos && !modoSelecao && reengajamento.pode_convidar && !jaConvidado(cliente) && !cliente.mensagens_automaticas_desativadas_em && (
+                                        <button
+                                            type="button"
+                                            onClick={() => convidar(cliente)}
+                                            disabled={convidando === cliente.id}
+                                            className="btn-secondary min-h-10 shrink-0 px-3 text-xs"
+                                        >
+                                            {convidando === cliente.id ? 'Enviando…' : 'Chamar de volta'}
+                                        </button>
+                                    )}
                                 </li>
                             );
                         })}

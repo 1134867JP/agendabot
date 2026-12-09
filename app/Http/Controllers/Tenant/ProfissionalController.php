@@ -41,6 +41,7 @@ class ProfissionalController extends Controller
             'especialidades' => 'nullable|array',
             'especialidades.*' => 'string|max:100',
             'ativo' => 'boolean',
+            'comissao_percentual' => 'nullable|numeric|min:0|max:100',
             'servico_ids' => 'nullable|array',
             'servico_ids.*' => ['integer', Rule::exists('servicos', 'id')->where('tenant_id', $tenantId)],
         ]);
@@ -61,6 +62,7 @@ class ProfissionalController extends Controller
             'especialidades' => 'nullable|array',
             'especialidades.*' => 'string|max:100',
             'ativo' => 'boolean',
+            'comissao_percentual' => 'nullable|numeric|min:0|max:100',
             'servico_ids' => 'nullable|array',
             'servico_ids.*' => ['integer', Rule::exists('servicos', 'id')->where('tenant_id', $tenantId)],
         ]);

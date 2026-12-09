@@ -15,6 +15,7 @@ use App\Services\AgendamentoService;
 use App\Services\AsaasService;
 use App\Services\CatalogoServicos;
 use App\Services\OutboundMessageService;
+use App\Services\SerieAgendamentoService;
 use App\Support\Csv;
 use App\Support\TenantAccess;
 use Carbon\Carbon;
@@ -119,7 +120,7 @@ class AgendamentoController extends Controller
             ->all();
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, SerieAgendamentoService $series): RedirectResponse
     {
         $tenant = app('tenant');
         $agendaUsaApenasRecursos = $tenant->agendaUsaApenasRecursos();
@@ -143,6 +144,9 @@ class AgendamentoController extends Controller
             'fim' => ['required', 'date', 'after:inicio'],
             'observacoes' => ['nullable', 'string'],
             'notificar_cliente' => ['boolean'],
+            // Horário fixo: repete no mesmo dia da semana e hora.
+            'repetir' => ['nullable', Rule::in(['semanal', 'quinzenal'])],
+            'repeticoes' => ['nullable', 'integer', 'min:2', 'max:'.SerieAgendamentoService::MAX_OCORRENCIAS],
         ], [
             'cliente_telefone.regex' => 'Informe um telefone válido com DDD, por exemplo: 54999999999.',
             'recurso_id.required' => "Selecione uma {$rotuloRecurso}.",
@@ -232,8 +236,23 @@ class AgendamentoController extends Controller
             $dados['duracao_minutos'] = (int) $inicio->diffInMinutes($fim);
         }
 
+        $mensagemSucesso = 'Agendamento criado com sucesso.';
         try {
-            $agendamento = $this->agendamentoService->criar($tenant, $dados);
+            if (! empty($validated['repetir'])) {
+                $serie = $series->criar(
+                    $tenant,
+                    $dados,
+                    $validated['repetir'] === 'quinzenal' ? 2 : 1,
+                    isset($validated['repeticoes']) ? (int) $validated['repeticoes'] : null,
+                );
+                $agendamento = $serie['agendamento'];
+                $mensagemSucesso = "Horário fixo criado: {$serie['criados']} ".($serie['criados'] === 1 ? 'agendamento' : 'agendamentos').' na agenda.';
+                if ($serie['pulados'] !== []) {
+                    $mensagemSucesso .= ' Datas puladas por conflito ou fora do expediente: '.SerieAgendamentoService::formatarDatas($serie['pulados']).'.';
+                }
+            } else {
+                $agendamento = $this->agendamentoService->criar($tenant, $dados);
+            }
         } catch (HorarioIndisponivelException $e) {
             return back()->withErrors(['inicio' => $e->getMessage()]);
         }
@@ -244,7 +263,7 @@ class AgendamentoController extends Controller
                 ->update(['profissional_id' => $agendamento->profissional_id]);
         }
 
-        return back()->with('success', 'Agendamento criado com sucesso.');
+        return back()->with('success', $mensagemSucesso);
     }
 
     public function update(Request $request, Agendamento $agendamento): RedirectResponse
@@ -277,9 +296,17 @@ class AgendamentoController extends Controller
         return back()->with('success', 'Agendamento atualizado.');
     }
 
-    public function cancelar(Agendamento $agendamento): RedirectResponse
+    public function cancelar(Request $request, Agendamento $agendamento, SerieAgendamentoService $series): RedirectResponse
     {
         TenantAccess::assertAgendamento($agendamento, app('tenant'));
+        $escopo = $request->validate(['escopo' => ['nullable', Rule::in(['este', 'serie'])]])['escopo'] ?? 'este';
+
+        if ($escopo === 'serie' && $agendamento->serie_id) {
+            $total = $series->cancelarDaquiEmDiante($agendamento);
+
+            return back()->with('success', "Horário fixo encerrado: {$total} ".($total === 1 ? 'agendamento cancelado' : 'agendamentos cancelados').'.');
+        }
+
         $this->agendamentoService->cancelar($agendamento);
 
         return back()->with('success', 'Agendamento cancelado.');
@@ -305,6 +332,9 @@ class AgendamentoController extends Controller
     {
         $tenant = app('tenant');
         TenantAccess::assertAgendamento($agendamento, $tenant);
+        if ($agendamento->cliente_pacote_id) {
+            return back()->with('erro', 'Este atendimento já está pago pelo pacote do cliente.');
+        }
         $data = $request->validate([
             'valor' => ['required', 'numeric', 'min:5', 'max:9999'],
             'enviar_whatsapp' => ['boolean'],

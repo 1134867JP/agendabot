@@ -40,6 +40,9 @@ jobs:
       - name: Instalar dependências JS
         run: npm ci --no-audit --no-fund
 
+      - name: Testes de frontend (Vitest)
+        run: npm test
+
       - name: Build frontend
         run: npm run build
 
@@ -177,6 +180,83 @@ jobs:
             echo "Concluído $file"
           done
 
+  e2e:
+    name: E2E (Playwright)
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: agendou_e2e
+          POSTGRES_USER: postgres
+          # Banco descartável só do job: sem senha, para não haver credencial no repositório.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d agendou_e2e"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-php83-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-php83-
+
+      - name: Instalar dependências PHP
+        run: composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Instalar dependências JS
+        run: npm ci --no-audit --no-fund
+
+      - name: Restaurar build Vite
+        uses: actions/download-artifact@v4
+        with:
+          name: vite-build-${{ github.sha }}
+          path: public/build
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Preparar ambiente
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Executar E2E
+        run: npx playwright test
+
+      - name: Guardar capturas das falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-falhas-${{ github.sha }}
+          path: test-results
+          retention-days: 7
+
   validacao-ia-real:
     name: Validação real de IA
     if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[testar-fluxos-ia]')
@@ -199,7 +279,7 @@ jobs:
   deploy:
     name: Deploy para VPS
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [backend, frontend]
+    needs: [backend, frontend, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

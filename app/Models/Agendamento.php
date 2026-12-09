@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Jobs\ProcessarListaEsperaJob;
+use App\Services\Push\PushService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Agendamento extends Model
 {
@@ -22,6 +24,7 @@ class Agendamento extends Model
         'calendar_event_id', 'confirmation_sent_at', 'confirmed_by_client_at', 'no_show', 'cancelado_em',
         'token_publico_hash',
         'recusado_pelo_cliente_em', 'alerta_sem_confirmacao_em',
+        'serie_id', 'cliente_pacote_id',
     ];
 
     protected $hidden = ['token_publico_hash'];
@@ -65,6 +68,19 @@ class Agendamento extends Model
         static::saved(function (Agendamento $agendamento): void {
             if ($agendamento->status === 'cancelado' && $agendamento->wasChanged('status')) {
                 ProcessarListaEsperaJob::dispatch($agendamento->id)->onQueue('messages')->afterCommit();
+
+                // Cancelado pelo cliente (bot ou página pública, sem ninguém logado):
+                // avisa a equipe no aparelho. Cancelamento feito no painel não avisa.
+                if (! auth()->check()) {
+                    app(PushService::class)->agendamentoCancelado($agendamento);
+                }
+            }
+        });
+
+        // Marcado pelo cliente sozinho: avisa a equipe no aparelho.
+        static::created(function (Agendamento $agendamento): void {
+            if (in_array($agendamento->origem, [...self::ORIGENS_BOT, 'pagina_publica'], true)) {
+                app(PushService::class)->novoAgendamento($agendamento);
             }
         });
     }
@@ -110,6 +126,23 @@ class Agendamento extends Model
         return $this->belongsTo(Servico::class);
     }
 
+    public function avaliacao(): HasOne
+    {
+        return $this->hasOne(Avaliacao::class);
+    }
+
+    /** Pacote de sessões que pagou este atendimento. */
+    public function clientePacote(): BelongsTo
+    {
+        return $this->belongsTo(ClientePacote::class);
+    }
+
+    /** Horário fixo do qual este agendamento é uma ocorrência. */
+    public function serie(): BelongsTo
+    {
+        return $this->belongsTo(AgendamentoSerie::class, 'serie_id');
+    }
+
     public function outboundMessages(): HasMany
     {
         return $this->hasMany(OutboundMessage::class);
@@ -129,6 +162,18 @@ class Agendamento extends Model
         return $itens->isNotEmpty()
             ? $itens->pluck('nome')->join(' + ')
             : $this->servico?->nome;
+    }
+
+    /** "Usou 1 sessão do pacote 4 cortes (restam 3)" quando o atendimento saiu de um pacote. */
+    public function resumoPacote(): ?string
+    {
+        $pacote = $this->cliente_pacote_id ? ClientePacote::find($this->cliente_pacote_id) : null;
+        if (! $pacote) {
+            return null;
+        }
+        $saldo = $pacote->saldo();
+
+        return "Usou 1 sessão do pacote {$pacote->nome} (".($saldo === 1 ? 'resta 1' : "restam {$saldo}").').';
     }
 
     public function getServicosNomeAttribute(): ?string

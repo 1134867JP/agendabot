@@ -20,6 +20,7 @@ final class SlugsReservados
         'cadastro',
         'dashboard',
         'email',
+        'erros-frontend',
         'health',
         'login',
         'logout',

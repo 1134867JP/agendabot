@@ -22,7 +22,10 @@ class AgendamentoService
     /** Primeira chave do advisory lock por profissional (a segunda é o id dele). */
     private const LOCK_AGENDA_PROFISSIONAL = 7301;
 
-    public function __construct(private CatalogoServicos $catalogo) {}
+    public function __construct(
+        private CatalogoServicos $catalogo,
+        private PacoteService $pacotes,
+    ) {}
 
     /**
      * Serializa as gravações na agenda de um profissional até o fim da transação:
@@ -51,7 +54,12 @@ class AgendamentoService
             $inicio = Carbon::parse($dados['inicio'], $tz);
             $fim = Carbon::parse($dados['fim'], $tz);
 
-            $this->validarAntecedencia($inicio, $regras, $tz);
+            // Ocorrências futuras de um horário fixo: o dono já combinou com o
+            // cliente, então o limite de antecedência máxima não se aplica.
+            $ignorarAntecedenciaMaxima = (bool) ($dados['_ignorar_antecedencia_maxima'] ?? false);
+            unset($dados['_ignorar_antecedencia_maxima']);
+
+            $this->validarAntecedencia($inicio, $regras, $tz, $ignorarAntecedenciaMaxima);
 
             if (! empty($dados['recurso_id'])) {
                 Recurso::where('id', $dados['recurso_id'])->where('tenant_id', $tenant->id)->firstOrFail();
@@ -80,6 +88,7 @@ class AgendamentoService
             if ($montagem && $montagem['itens'] !== []) {
                 $this->catalogo->gravarItens($agendamento, $montagem);
             }
+            $this->pacotes->usarSessaoSeHouver($agendamento);
             OperationalEvent::record($tenant->id, 'appointment_created', [
                 'value' => $agendamento->valor_total,
                 'metadata' => ['origin' => $agendamento->origem ?? 'manual'],
@@ -168,7 +177,7 @@ class AgendamentoService
         return true;
     }
 
-    private function validarAntecedencia(Carbon $inicio, array $regras, string $tz): void
+    private function validarAntecedencia(Carbon $inicio, array $regras, string $tz, bool $ignorarMaxima = false): void
     {
         $antecedenciaMinima = Carbon::now($tz)->addMinutes($regras['antecedencia_minima_minutos']);
         if ($inicio->lt($antecedenciaMinima)) {
@@ -180,7 +189,7 @@ class AgendamentoService
         }
 
         $antecedenciaMaxima = Carbon::now($tz)->addDays($regras['antecedencia_maxima_dias']);
-        if ($inicio->gt($antecedenciaMaxima)) {
+        if (! $ignorarMaxima && $inicio->gt($antecedenciaMaxima)) {
             throw new HorarioIndisponivelException(
                 "Só é possível agendar com até {$regras['antecedencia_maxima_dias']} dias de antecedência."
             );
@@ -502,6 +511,7 @@ class AgendamentoService
             if ($montagem) {
                 $this->catalogo->gravarItens($agendamento, $montagem);
             }
+            $this->pacotes->usarSessaoSeHouver($agendamento);
 
             OperationalEvent::record($tenant->id, 'appointment_created', [
                 'value' => $agendamento->valor_total,

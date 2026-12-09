@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Services\AgendouService;
 use App\Services\CobrancaBotService;
 use App\Services\OutboundMessageService;
+use App\Services\Push\PushService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -172,6 +173,7 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
             if ($transferiuAgora === 0) {
                 return;
             }
+            app(PushService::class)->pediuAtendente($conversa);
 
             $mensagemTransferencia = $triagem['mensagem_transferencia']
                 ?: 'Já vou te transferir para um atendente, um momento! 🙋';
@@ -258,6 +260,7 @@ class ProcessarMensagemWhatsapp implements ShouldQueue
             if ($transferiuAgora === 0) {
                 return;
             }
+            app(PushService::class)->pediuAtendente($conversa);
         }
 
         $resposta = $resultado['resposta'];

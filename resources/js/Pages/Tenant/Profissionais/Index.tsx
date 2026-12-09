@@ -34,6 +34,7 @@ interface Profissional {
     nome: string;
     especialidades: string[] | null;
     ativo: boolean;
+    comissao_percentual?: number | null;
     horarios: HorarioProfissional[];
     servicos: ServicoVinculado[];
 }
@@ -393,6 +394,7 @@ function EditarProfissionalForm({ profissional, onClose, embutido = false }: { p
         nome: profissional.nome,
         especialidades: profissional.especialidades ?? [],
         ativo: profissional.ativo,
+        comissao_percentual: profissional.comissao_percentual != null ? String(profissional.comissao_percentual) : '',
     });
     const { confirm, modal: confirmModal } = useConfirm();
 
@@ -434,6 +436,24 @@ function EditarProfissionalForm({ profissional, onClose, embutido = false }: { p
 
                 <EspecialidadesField value={data.especialidades} onChange={v => setData('especialidades', v)} />
 
+                <div>
+                    <label className="label mb-1" htmlFor="editar-prof-comissao">Comissão (%)</label>
+                    <input
+                        id="editar-prof-comissao"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={100}
+                        step="0.5"
+                        value={data.comissao_percentual}
+                        onChange={e => setData('comissao_percentual', e.target.value)}
+                        className="input max-w-32"
+                        placeholder="Ex: 40"
+                    />
+                    <p className="mt-1 text-xs" style={{ color: 'var(--text-3)' }}>Parte do faturamento que fica com o profissional. Aparece em Comissões.</p>
+                    {errors.comissao_percentual && <p className="mt-1 text-xs text-red-400">{errors.comissao_percentual}</p>}
+                </div>
+
                 <Toggle checked={data.ativo} onChange={v => setData('ativo', v)} label={data.ativo ? 'Ativo' : 'Inativo'} />
 
                 <div className="flex flex-col items-stretch gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
@@ -460,7 +480,7 @@ type AbaProfissional = 'horarios' | 'servicos' | 'dados';
 const ABAS_PROFISSIONAL: { id: AbaProfissional; label: string }[] = [
     { id: 'horarios', label: 'Horários' },
     { id: 'servicos', label: 'Serviços e preços' },
-    { id: 'dados', label: 'Nome e status' },
+    { id: 'dados', label: 'Nome, status e comissão' },
 ];
 
 export default function ProfissionaisIndex({ profissionais, servicos_disponiveis }: Props) {

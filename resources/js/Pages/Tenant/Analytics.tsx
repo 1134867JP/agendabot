@@ -3,6 +3,7 @@ import { PageProps } from '@/types';
 import AppLayout from '@/Layouts/AppLayout';
 import NumeroAnimado from '@/Components/UI/NumeroAnimado';
 import { MetricasRetorno, RetornoDoMesDetalhado } from '@/Components/MetricasRetorno';
+import AvaliacoesResumo, { ResumoAvaliacoes } from '@/Components/AvaliacoesResumo';
 
 interface Stat {
     total_mes: number;
@@ -39,6 +40,8 @@ interface Props extends PageProps {
     top_servicos: ItemRanking[];
     pico_horario: ItemRanking[];
     retorno: MetricasRetorno | null;
+    avaliacoes: ResumoAvaliacoes | null;
+    avaliacoesAtivas: boolean;
 }
 
 function StatCard({
@@ -158,6 +161,8 @@ export default function Analytics({
     top_servicos,
     pico_horario,
     retorno,
+    avaliacoes,
+    avaliacoesAtivas,
 }: Props) {
     const agendamento = modo === 'agendamento';
     const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -228,6 +233,8 @@ export default function Analytics({
                 )}
 
                 {retorno && <RetornoDoMesDetalhado metricas={retorno} />}
+
+                {avaliacoes && <AvaliacoesResumo resumo={avaliacoes} ativo={avaliacoesAtivas} />}
 
                 <div className="card p-4 sm:p-5">
                     <div className="mb-5">

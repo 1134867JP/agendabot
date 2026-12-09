@@ -7,8 +7,11 @@ use App\Jobs\EnviarLembretesJob;
 use App\Jobs\ExpirarConversasInativasJob;
 use App\Jobs\ExpirarOfertasListaEsperaJob;
 use App\Jobs\GerarCobrancaBotJob;
+use App\Jobs\GerarOcorrenciasSeriesJob;
 use App\Jobs\MonitorarConexoesWhatsappJob;
+use App\Jobs\PedirAvaliacoesJob;
 use App\Jobs\RecoverOutboundMessagesJob;
+use App\Jobs\ReengajarClientesJob;
 use App\Jobs\SendAppointmentConfirmationsJob;
 use App\Jobs\VerificarTrialExpiradoJob;
 use App\Models\Tenant;
@@ -103,3 +106,21 @@ Schedule::job(new ExpirarOfertasListaEsperaJob, 'messages')
     ->name('waitlist:expire-offers')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+// Horários fixos sem fim: mantém as próximas semanas sempre na agenda.
+Schedule::job(new GerarOcorrenciasSeriesJob, 'maintenance')
+    ->name('appointments:extend-recurring')
+    ->dailyAt('03:10')
+    ->withoutOverlapping(60);
+
+// Convite para voltar a quem sumiu (só nos estabelecimentos que ligaram a opção).
+Schedule::job(new ReengajarClientesJob, 'notifications')
+    ->name('clients:reengagement')
+    ->dailyAt('10:20')
+    ->withoutOverlapping(60);
+
+// Pede a nota do atendimento pelo WhatsApp (~1h depois de concluído).
+Schedule::job(new PedirAvaliacoesJob, 'notifications')
+    ->name('appointments:review-requests')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);

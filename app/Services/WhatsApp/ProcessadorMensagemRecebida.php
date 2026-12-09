@@ -4,6 +4,7 @@ namespace App\Services\WhatsApp;
 
 use App\Jobs\ProcessarMensagemWhatsapp;
 use App\Models\Tenant;
+use App\Services\AvaliacaoService;
 use App\Services\ConfirmacaoPresencaService;
 use App\Services\ConversaSyncService;
 use App\Services\ListaEsperaService;
@@ -22,6 +23,7 @@ class ProcessadorMensagemRecebida
         private readonly PreferenciaMensagensService $preferencias,
         private readonly ConfirmacaoPresencaService $confirmacoes,
         private readonly ListaEsperaService $listaEspera,
+        private readonly AvaliacaoService $avaliacoes,
     ) {}
 
     public function processar(Tenant $tenant, MensagemRecebida $recebida): void
@@ -67,6 +69,11 @@ class ProcessadorMensagemRecebida
         // SIM/NÃO a uma oferta da lista de espera (horário que vagou). Vem antes do
         // lembrete: a oferta é a mensagem mais recente que o cliente respondeu.
         if ($this->listaEspera->tratarRespostaDoCliente($tenant, $mensagem)) {
+            return;
+        }
+
+        // Nota de 1 a 5 ao pedido de avaliação: resposta fixa, sem IA.
+        if ($this->avaliacoes->tratarResposta($tenant, $mensagem)) {
             return;
         }
 

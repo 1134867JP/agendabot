@@ -308,6 +308,40 @@ class Tenant extends Model
      * Quantas horas antes do atendimento o lembrete sai. Barbearia marca muito
      * para o mesmo dia, então o padrão é 2h; os demais ramos mantêm 24h.
      */
+    /**
+     * Convite automático para quem não volta há algum tempo. Desligado por
+     * padrão: o dono escolhe ligar. Prazo padrão: 30 dias na barbearia, 45 nos demais.
+     *
+     * @return array{ativo: bool, dias: int, texto: ?string}
+     */
+    public function reengajamentoConfig(): array
+    {
+        $cfg = $this->configuracoes ?? [];
+        $dias = (int) ($cfg['reengajamento_dias'] ?? 0);
+
+        return [
+            'ativo' => (bool) ($cfg['reengajamento_ativo'] ?? false),
+            'dias' => $dias > 0 ? $dias : ($this->tipo_servico === 'barbeiro' ? 30 : 45),
+            'texto' => filled($cfg['reengajamento_texto'] ?? null) ? (string) $cfg['reengajamento_texto'] : null,
+        ];
+    }
+
+    /**
+     * Pedido de nota depois do atendimento. Desligado por padrão. Com link do
+     * Google, quem dá nota 4 ou 5 recebe o convite para avaliar lá também.
+     *
+     * @return array{ativo: bool, link_google: ?string}
+     */
+    public function avaliacaoConfig(): array
+    {
+        $cfg = $this->configuracoes ?? [];
+
+        return [
+            'ativo' => (bool) ($cfg['avaliacao_ativa'] ?? false),
+            'link_google' => filled($cfg['avaliacao_link_google'] ?? null) ? (string) $cfg['avaliacao_link_google'] : null,
+        ];
+    }
+
     public function lembreteHorasAntes(): int
     {
         $horas = (int) (($this->configuracoes ?? [])['lembrete_horas_antes'] ?? 0);

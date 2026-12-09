@@ -11,6 +11,7 @@ use App\Services\AI\Exceptions\AiProviderException;
 use App\Support\WhatsappTexto;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AgendouAgentService
 {
@@ -211,7 +212,7 @@ class AgendouAgentService
                     'total_messages' => count($messages),
                 ]);
 
-                return ['resposta' => self::RESPOSTA_INSTABILIDADE, 'transferir' => true, 'usage' => $totalUsage];
+                return $this->respostaDeInstabilidade($tenant, $totalUsage);
             } catch (\Throwable $e) {
                 // Falhas inesperadas (por exemplo, uma resposta malformada de um
                 // provider) não podem encerrar o job sem resposta ao cliente. O
@@ -224,7 +225,7 @@ class AgendouAgentService
                     'total_messages' => count($messages),
                 ]);
 
-                return ['resposta' => self::RESPOSTA_INSTABILIDADE, 'transferir' => true, 'usage' => $totalUsage];
+                return $this->respostaDeInstabilidade($tenant, $totalUsage);
             }
 
             $usage = $response->usage;
@@ -291,9 +292,12 @@ class AgendouAgentService
                     ];
                 }
 
+                // A resposta reprovada não entra na conversa: se ficasse como fala do
+                // assistente, o modelo achava que o cliente a leu e mandava "Preciso
+                // corrigir: ..." para quem só tinha dito "Oi". O aviso vai como
+                // instrução de sistema e a conversa continua terminando no cliente.
                 $correcaoPedida = true;
-                $messages[] = ['role' => 'assistant', 'content' => $content];
-                $messages[] = ['role' => 'user', 'content' => $this->avisoAcaoNaoFeita($faltou)];
+                $systemBlocks[] = ['type' => 'text', 'text' => $this->avisoAcaoNaoFeita($faltou, $resposta)];
                 $resposta = '';
 
                 continue;
@@ -537,7 +541,11 @@ class AgendouAgentService
             $this->agendamentoCriadoId = $agendamento->id;
             $this->acaoConcluida = ['tipo' => 'criado', 'agendamento' => $agendamento];
 
-            return ['sucesso' => true, 'agendamento_id' => $agendamento->id];
+            return array_filter([
+                'sucesso' => true,
+                'agendamento_id' => $agendamento->id,
+                'pacote' => $agendamento->resumoPacote(),
+            ], fn ($valor) => $valor !== null);
         } catch (HorarioIndisponivelException $e) {
             return ['sucesso' => false, 'erro' => 'horario_indisponivel', 'mensagem' => $e->getMessage()];
         } catch (\InvalidArgumentException $e) {
@@ -929,7 +937,8 @@ class AgendouAgentService
         $detalhe = $detalhe !== '' ? "{$detalhe} em {$dataHora}" : $dataHora;
 
         return match ($this->acaoConcluida['tipo']) {
-            'criado' => "Agendamento confirmado! ✅\n{$detalhe}. Te esperamos!",
+            'criado' => "Agendamento confirmado! ✅\n{$detalhe}. Te esperamos!"
+                .(($pacote = $agendamento->resumoPacote()) ? "\n{$pacote}" : ''),
             'reagendado' => "Pronto! Seu horário foi alterado: {$detalhe}. ✅",
             'confirmado' => "Presença confirmada! ✅\n{$detalhe}. Te esperamos!",
             'cancelado' => "Pronto, seu horário de {$dataHora} foi cancelado.",
@@ -1035,14 +1044,40 @@ class AgendouAgentService
         return array_values(array_unique($datas));
     }
 
-    /** Pedido de correção enviado ao modelo; nunca chega ao cliente. */
-    private function avisoAcaoNaoFeita(string $ferramenta): string
+    /**
+     * A IA caiu no meio do turno. Se uma ferramenta já gravou algo (cancelou,
+     * remarcou, agendou), o cliente precisa saber disso antes do handoff: antes
+     * ele lia só "tive uma instabilidade" com o horário já cancelado.
+     *
+     * @param  array<string, int>  $usage
+     * @return array<string, mixed>
+     */
+    private function respostaDeInstabilidade(Tenant $tenant, array $usage): array
     {
+        return [
+            'resposta' => collect([$this->respostaDaAcaoConcluida($tenant), self::RESPOSTA_INSTABILIDADE])->filter()->join("\n\n"),
+            'transferir' => true,
+            'usage' => $usage,
+            'agendamento_id' => $this->agendamentoCriadoId,
+        ];
+    }
+
+    /**
+     * Pedido de correção enviado ao modelo como instrução de sistema; nunca chega
+     * ao cliente. Diz com todas as letras que o rascunho foi descartado, para a
+     * resposta nova não "corrigir" algo que o cliente nunca leu.
+     */
+    private function avisoAcaoNaoFeita(string $ferramenta, string $rascunho): string
+    {
+        $descartado = '[AVISO DO SISTEMA] Seu rascunho de resposta para a última mensagem do cliente foi DESCARTADO e o cliente NÃO o recebeu: «'
+            .Str::limit(trim($rascunho), 600).'». ';
+        $comoResponder = ' Escreva a resposta do zero, como a primeira que o cliente vai ler: não diga "corrigir", "na verdade", "me enganei" nem peça desculpas por um engano, e não mencione este aviso.';
+
         if ($ferramenta === 'oferta') {
             $lista = implode(', ', $this->horariosInventados);
 
-            return "[AVISO DO SISTEMA, não é mensagem do cliente] Sua última resposta ofereceu horários ({$lista}) que não vieram de buscar_slots neste turno para esse dia, então podem não estar livres. "
-                .'Chame buscar_slots agora (com o campo data se o cliente pediu um dia específico) e ofereça só horários do resultado. Não mencione este aviso.';
+            return $descartado."Ele ofereceu horários ({$lista}) que não vieram de buscar_slots neste turno para esse dia, então podem não estar livres. "
+                .'Chame buscar_slots agora (com o campo data se o cliente pediu um dia específico) e ofereça só horários do resultado.'.$comoResponder;
         }
 
         $oQue = match ($ferramenta) {
@@ -1052,10 +1087,10 @@ class AgendouAgentService
             default => 'que um horário não está disponível',
         };
 
-        return "[AVISO DO SISTEMA, não é mensagem do cliente] Sua última resposta disse {$oQue}, mas nenhuma ferramenta fez isso neste turno, então nada mudou no sistema. "
+        return $descartado."Ele dizia {$oQue}, mas nenhuma ferramenta fez isso neste turno, então nada mudou no sistema. "
             ."Se o cliente pediu isso, chame {$ferramenta} agora e responda com base no resultado"
             .($ferramenta === 'buscar_slots' ? ' (use o campo data se ele pediu um dia específico)' : '')
-            .'. Se ele não pediu, reescreva a resposta sem afirmar isso. Não mencione este aviso.';
+            .'. Se ele não pediu, responda ao que ele disse sem afirmar isso.'.$comoResponder;
     }
 
     private function respostaIndicaTransferencia(string $resposta): bool

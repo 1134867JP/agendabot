@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\ProcessarMensagemWhatsapp;
 use App\Models\Agendamento;
 use App\Models\Cliente;
+use App\Models\Mensagem;
 use App\Models\Profissional;
 use App\Models\Servico;
 use App\Models\Tenant;
@@ -67,8 +68,11 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
 
         $this->assertSame('cancelado', $agendamento->fresh()->status);
         $segunda = $this->requisicoesIa()[1];
-        $this->assertStringContainsString('AVISO DO SISTEMA', end($segunda['messages'])['content']);
-        $this->assertStringContainsString('cancelar_agendamento', end($segunda['messages'])['content']);
+        $aviso = end($segunda['system'])['text'];
+        $this->assertStringContainsString('AVISO DO SISTEMA', $aviso);
+        $this->assertStringContainsString('cancelar_agendamento', $aviso);
+        // O rascunho reprovado não vira fala do assistente: a conversa termina no cliente.
+        $this->assertSame(['role' => 'user', 'content' => 'cancela'], end($segunda['messages']));
         $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => 'Pronto! Cancelei seu agendamento de amanhã.']);
     }
 
@@ -196,8 +200,10 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
 
         $requisicoes = $this->requisicoesIa();
         $this->assertCount(4, $requisicoes);
-        $aviso = end($requisicoes[2]['messages'])['content'];
+        $aviso = end($requisicoes[2]['system'])['text'];
         $this->assertStringContainsString('14:00, 15:00, 16:00', $aviso);
+        // Depois da consulta a conversa termina no resultado da ferramenta, não no rascunho.
+        $this->assertSame('tool_result', collect(end($requisicoes[2]['messages'])['content'])->first()['type']);
         $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => "Em {$dia->format('d/m')} tenho 14:00, 14:30 e 17:30. Qual serve?"]);
     }
 
@@ -212,7 +218,7 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
 
         $this->enviar('5551933000009', 'amanhã cedo', 'Bruno');
 
-        $this->assertStringContainsString('10:00, 10:30', end($this->requisicoesIa()[1]['messages'])['content']);
+        $this->assertStringContainsString('10:00, 10:30', end($this->requisicoesIa()[1]['system'])['text']);
         $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => AgendouAgentService::RESPOSTA_ACAO_NAO_VERIFICADA]);
     }
 
@@ -244,6 +250,55 @@ class BotAfirmacaoSemFerramentaTest extends TestCase
         $this->enviar('5551933000011', 'oi', 'Bruno');
 
         $this->assertCount(1, $this->requisicoesIa());
+    }
+
+    public function test_correcao_nao_vira_mensagem_de_corrigir_para_o_cliente(): void
+    {
+        // Caso real: o cliente disse "Oi", o rascunho afirmou a presença confirmada
+        // sem ferramenta e a resposta enviada começou com "Preciso corrigir: ...".
+        $this->agendamentoDoCliente('5551933000010');
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence()
+                ->push($this->texto('Oi, Bruno! Confirmei seu agendamento de amanhã às 15:00 ✅'))
+                ->push($this->texto('Oi, Bruno! Seu Corte com Asafe é amanhã às 15:00. Posso confirmar sua presença?')),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000010', 'Oi', 'Bruno');
+
+        $segunda = $this->requisicoesIa()[1];
+        $this->assertSame(['role' => 'user', 'content' => 'Oi'], end($segunda['messages']));
+        $this->assertNotContains('assistant', array_column($segunda['messages'], 'role'));
+
+        $aviso = end($segunda['system'])['text'];
+        $this->assertStringContainsString('DESCARTADO e o cliente NÃO o recebeu', $aviso);
+        $this->assertStringContainsString('Confirmei seu agendamento de amanhã às 15:00', $aviso);
+        $this->assertStringContainsString('não diga "corrigir"', $aviso);
+
+        $this->assertDatabaseHas('mensagens', ['remetente' => 'bot', 'conteudo' => 'Oi, Bruno! Seu Corte com Asafe é amanhã às 15:00. Posso confirmar sua presença?']);
+        $this->assertDatabaseMissing('mensagens', ['remetente' => 'bot', 'conteudo' => 'Oi, Bruno! Confirmei seu agendamento de amanhã às 15:00 ✅']);
+    }
+
+    public function test_ia_fora_do_ar_depois_de_cancelar_avisa_que_cancelou(): void
+    {
+        $agendamento = $this->agendamentoDoCliente('5551933000011');
+        config(['services.ai.fallback_providers' => []]);
+
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence()
+                ->push($this->ferramenta('cancelar_agendamento'))
+                ->push(['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']], 529),
+            '*' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        $this->enviar('5551933000011', 'Quero cancelar', 'Bruno');
+
+        $this->assertSame('cancelado', $agendamento->fresh()->status);
+        $resposta = Mensagem::where('remetente', 'bot')->latest('id')->value('conteudo');
+        $this->assertStringContainsString('foi cancelado', $resposta);
+        $this->assertStringEndsWith(AgendouAgentService::RESPOSTA_INSTABILIDADE, $resposta);
+        $this->assertDatabaseHas('conversas', ['telefone_cliente' => '5551933000011', 'status_v2' => 'aguardando_humano']);
     }
 
     private function agendamentoDoCliente(string $telefone): Agendamento

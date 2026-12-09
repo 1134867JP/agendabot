@@ -4,6 +4,7 @@ import { PageProps, SubscriptionInfo, TipoServico } from '@/types';
 import { useTheme } from '@/Components/ThemeProvider';
 import ToastNovaMensagem from '@/Components/ToastNovaMensagem';
 import { CONFIG_PATHS } from '@/lib/configTabs';
+import { TIPOS_COM_PROFISSIONAIS } from '@/lib/tenantNav';
 
 interface NavItem {
     label: string;
@@ -15,6 +16,7 @@ interface NavItem {
     ocultoEmTriagem?: boolean; // some do menu quando o tenant está no modo triagem (bot não agenda)
     activePaths?: string[]; // caminhos extras que mantêm o item ativo (ex.: hub de config)
     planos?: string[];
+    papeis?: string[]; // papéis do tenant que veem o item (superadmin vê sempre)
 }
 
 const SECTIONS_TENANT: { label: string; items: NavItem[] }[] = [
@@ -35,6 +37,7 @@ const SECTIONS_TENANT: { label: string; items: NavItem[] }[] = [
     {
         label: 'Gestão',
         items: [
+            { label: 'Comissões', routeName: 'tenant.comissoes.index', path: '/painel/comissoes', tipos: TIPOS_COM_PROFISSIONAIS, papeis: ['admin', 'profissional'], icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
             { label: 'Desempenho', routeName: 'tenant.analytics', path: '/painel/analytics', planos: ['pro', 'business'], adminOnly: true, icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 00-2-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
         ],
     },
@@ -61,6 +64,7 @@ const SECTIONS_SUPER_ADMIN: { label: string; items: NavItem[] }[] = [
             { label: 'Tenants',   routeName: 'superadmin.tenants.index', path: '/superadmin/tenants', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
             { label: 'Financeiro',   routeName: 'superadmin.financeiro',   path: '/superadmin/financeiro',   icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
             { label: 'Logs',         routeName: 'superadmin.logs',         path: '/superadmin/logs',         icon: 'M4 6h16M4 10h16M4 14h16M4 18h7' },
+            { label: 'Erros do navegador', routeName: 'superadmin.erros-frontend.index', path: '/superadmin/erros-navegador', icon: 'M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z' },
             { label: 'Jobs',         routeName: 'superadmin.jobs',         path: '/superadmin/jobs',         icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
             { label: 'Tokens IA',    routeName: 'superadmin.tokens',       path: '/superadmin/tokens',       icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z M9 11l3-3 3 3' },
         ],
@@ -108,6 +112,7 @@ export default function Sidebar({
         items.filter(item =>
             (!item.tipos || item.tipos.includes(tipoAtual)) &&
             (!item.adminOnly || isAdmin) &&
+            (!item.papeis || isSuperAdmin || item.papeis.includes(tenantPapel ?? '')) &&
             (!item.ocultoEmTriagem || !emTriagem) &&
             (!item.planos || item.planos.includes(subscription?.plano ?? 'starter') || subscription?.isento_cobranca)
         );

@@ -34,6 +34,11 @@ class UpdateBotRequest extends FormRequest
             'lembrete_ativo' => ['boolean'],
             'lembrete_texto' => ['nullable', 'string', 'max:500'],
             'lembrete_horas_antes' => ['nullable', 'integer', 'in:1,2,3,6,12,24'],
+            'reengajamento_ativo' => ['boolean'],
+            'reengajamento_dias' => ['nullable', 'integer', 'in:15,21,30,45,60,90'],
+            'reengajamento_texto' => ['nullable', 'string', 'max:500'],
+            'avaliacao_ativa' => ['boolean'],
+            'avaliacao_link_google' => ['nullable', 'string', 'url:https', 'max:300'],
         ];
     }
 }
