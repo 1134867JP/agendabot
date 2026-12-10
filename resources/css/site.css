@@ -1,0 +1,79 @@
+/*
+  Site público (página inicial, /para/{ramo}, preços, termos).
+
+  Cores do site num lugar só. Cada linha vira classe do Tailwind:
+  --color-site-texto  →  text-site-texto, bg-site-texto, border-site-texto...
+  e aceita transparência: bg-site-verde/10, border-site-verde/40.
+
+  Para mudar a cor do site inteiro, mude aqui. O painel usa as variáveis de
+  marca.css e não é afetado.
+*/
+@theme {
+  /* Fundo e superfícies (cartões, caixas) */
+  --color-site-fundo: #171c1a;
+  --color-site-fundo-vidro: rgba(23, 28, 26, 0.94);
+  --color-site-superficie: rgba(255, 255, 255, 0.03);
+  --color-site-superficie-2: rgba(255, 255, 255, 0.06);
+
+  /* Linhas e bordas */
+  --color-site-borda: rgba(255, 255, 255, 0.08);
+  --color-site-borda-forte: rgba(255, 255, 255, 0.16);
+
+  /* Texto: 1 = títulos, 2 = parágrafos, 3 = detalhes e legendas.
+     O 3 ainda passa no contraste mínimo (WCAG AA) sobre o fundo. */
+  --color-site-texto: rgba(238, 241, 237, 0.96);
+  --color-site-texto-2: rgba(232, 236, 231, 0.74);
+  --color-site-texto-3: rgba(232, 236, 231, 0.56);
+
+  /* Marca. Texto em cima do verde usa site-tinta, não branco. */
+  --color-site-verde: #5cc98f;
+  --color-site-verde-claro: #9be3bd;
+  --color-site-tinta: #062a17;
+
+  /* Celular de exemplo com a conversa no WhatsApp */
+  --color-zap-topo: #075e54;
+  --color-zap-fundo: #ece5dd;
+  --color-zap-enviada: #dcf8c6;
+  --color-zap-barra: #f0f2f5;
+  --color-zap-moldura: #2b3330;
+}
+
+@layer components {
+  /* Âncoras (#como-funciona) não ficam escondidas atrás do menu fixo. */
+  .site [id] {
+    scroll-margin-top: 5rem;
+  }
+
+  /* Mensagem do celular de exemplo aparecendo. */
+  .site-entra {
+    animation: site-entra 0.25s ease-out both;
+  }
+
+  /* Avisos que aparecem ao lado do celular (só em tela grande). */
+  .site-aviso {
+    animation: site-aviso 0.4s ease-out both;
+  }
+
+  /* Faixa de tipos de negócio rolando sozinha, com as pontas esmaecidas. */
+  .site-faixa {
+    mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  }
+
+  /* Perguntas: some com o triângulo padrão do <summary>. */
+  .site-pergunta > summary {
+    list-style: none;
+  }
+  .site-pergunta > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  @keyframes site-entra {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes site-aviso {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
