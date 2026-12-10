@@ -65,7 +65,7 @@ Evolution API ──── webhook ────► POST /webhook/{tenant-slug}
                                           │
                      ┌────────────────────┼──────────────────────┐
                      ▼                    ▼                       ▼
-             ClaudeAgentService    AgendamentoService    EvolutionApiService
+             AgendouAgentService   AgendamentoService    WhatsAppManager
              (tool use + caching)  (criar/cancelar/      (enviar resposta
                      │              reagendar)             WhatsApp)
                      ▼
@@ -83,7 +83,7 @@ Evolution API ──── webhook ────► POST /webhook/{tenant-slug}
 4. Se a conversa está em atendimento humano, salva a mensagem e não aciona o Claude
 5. O job verifica o limite de agendamentos via bot do plano e envia aviso ao dono caso necessário
 6. Monta histórico das últimas 12 mensagens (ajustado para garantir que começa com `role=user`)
-7. `ClaudeAgentService` processa via tool use (até 6 rodadas de agentic loop)
+7. `AgendouAgentService` processa via tool use (até 6 rodadas de agentic loop)
 8. Registra `TokenUsage` e envia a resposta ao cliente via Evolution API
 
 ---
@@ -732,13 +732,15 @@ routes/
 ## Testes
 
 ```bash
-php artisan test
+php artisan test        # ~800 testes; exige PostgreSQL (banco agendou_testing), não exige npm run build
+vendor/bin/pint --test  # estilo
+npm test                # Vitest (tests/js)
+npx tsc --noEmit        # tipos do front
+npm run e2e             # Playwright (tests/e2e)
 ```
 
-```
-tests/Feature/
-├── AgendamentoTest.php    # Criação, double-booking, cancelamento
-├── WebhookTest.php        # Recepção e roteamento de mensagens
-├── Auth/                  # Testes de autenticação (Breeze)
-└── ProfileTest.php
-```
+Os testes PHP usam PostgreSQL de verdade porque dependem de `EXCLUDE USING gist`, `pg_advisory_xact_lock`
+e `FILTER`. Em `tests/Feature` ficam os fluxos (bot, agenda, webhooks, cobrança, painel); destaques:
+`TenantIsolamentoRotasTest` (trava de regressão: toda rota do painel com model binding precisa conter uma checagem de dono do tenant),
+`WebhookTest`, `Bot*Test` e `Agendamento*Test` (double-booking). `tests/Unit` cobre regras puras e
+`tests/Unit/JobsDeVarreduraConfigTest` trava `$tries`/`$timeout` de quatro jobs de varredura da fila interativa.

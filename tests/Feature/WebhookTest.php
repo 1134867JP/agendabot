@@ -75,11 +75,23 @@ class WebhookTest extends TestCase
         $this->assertDatabaseCount('mensagens', 0);
     }
 
-    public function test_webhook_retorna_404_para_tenant_inexistente(): void
+    public function test_webhook_nao_revela_se_o_tenant_existe(): void
     {
-        $response = $this->postJson('/webhook/tenant-que-nao-existe', []);
+        $existente = $this->tenant;
 
-        $response->assertStatus(404);
+        $inexistente = $this->postJson('/webhook/tenant-que-nao-existe', [], ['X-Webhook-Token' => 'qualquer']);
+        $tokenErrado = $this->postJson("/webhook/{$existente->slug}", [], ['X-Webhook-Token' => 'token-errado']);
+
+        $inexistente->assertStatus(401);
+        $tokenErrado->assertStatus(401);
+        $this->assertSame($tokenErrado->getContent(), $inexistente->getContent());
+    }
+
+    public function test_webhook_de_tenant_inativo_responde_401(): void
+    {
+        $this->tenant->update(['ativo' => false]);
+
+        $this->postJson("/webhook/{$this->tenant->slug}", [], ['X-Webhook-Token' => 'token-teste-webhook'])->assertStatus(401);
     }
 
     public function test_reconexao_do_whatsapp_inicia_estado_e_dispara_sincronizacao(): void

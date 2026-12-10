@@ -114,13 +114,14 @@ Schedule::job(new GerarOcorrenciasSeriesJob, 'maintenance')
     ->withoutOverlapping(60);
 
 // Convite para voltar a quem sumiu (só nos estabelecimentos que ligaram a opção).
-Schedule::job(new ReengajarClientesJob, 'notifications')
+// Fila 'maintenance' (worker batch): roda por minutos e não pode travar o worker que responde clientes.
+Schedule::job(new ReengajarClientesJob, 'maintenance')
     ->name('clients:reengagement')
     ->dailyAt('10:20')
     ->withoutOverlapping(60);
 
 // Pede a nota do atendimento pelo WhatsApp (~1h depois de concluído).
-Schedule::job(new PedirAvaliacoesJob, 'notifications')
+Schedule::job(new PedirAvaliacoesJob, 'maintenance')
     ->name('appointments:review-requests')
     ->everyFifteenMinutes()
     ->withoutOverlapping(10);
