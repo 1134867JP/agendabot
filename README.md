@@ -443,10 +443,17 @@ O painel `/superadmin/tokens` exibe custo real por empresa e por modelo, input/o
 
 ## Frontend
 
+> Onde mexer em cada coisa (textos, cores, peças): [docs/frontend-onde-mexer.md](docs/frontend-onde-mexer.md).
+
 ### Páginas públicas
 
-- `Home.tsx` — landing page com features, depoimentos e CTA
-- `Precos.tsx` — tabela de planos com destaque no Pro
+Mobile first. Textos em `resources/js/conteudo/landing/`, peças em
+`resources/js/Components/Landing/`, cores em `resources/css/site.css`.
+
+- `Home.tsx` — página inicial: topo com conversa de exemplo, como funciona, ramos, funcionalidades e chamada final
+- `Segmento.tsx` — página de venda por ramo (`/para/{ramo}`)
+- `Precos.tsx` — planos (o destaque aparece primeiro no celular) e perguntas
+- `Legal.tsx` — Termos de Uso e Privacidade
 
 ### Onboarding
 
