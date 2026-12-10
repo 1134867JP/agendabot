@@ -110,6 +110,9 @@ services:
       DB_PORT: 5432
       CACHE_STORE: database
       QUEUE_CONNECTION: database
+      # Maior que o --timeout/$timeout dos jobs batch (600s); com o padrão de 90s eles seriam
+      # reentregues a outro worker ainda durante a execução.
+      DB_QUEUE_RETRY_AFTER: 660
     logging:
       driver: json-file
       options:

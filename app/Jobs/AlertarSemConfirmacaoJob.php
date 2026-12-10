@@ -22,6 +22,15 @@ class AlertarSemConfirmacaoJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, RegistraFalha, SerializesModels;
 
+    /**
+     * Varredura agendada: o scheduler a redispara no próximo ciclo, então não há
+     * reexecução automática, e o timeout fica abaixo do retry_after da fila (90s) para o
+     * job não ser reentregue enquanto ainda roda.
+     */
+    public int $tries = 1;
+
+    public int $timeout = 80;
+
     public function handle(ConfirmacaoPresencaService $confirmacoes): void
     {
         // Pré-filtro amplo (o aviso vai até 48h antes); a janela exata é

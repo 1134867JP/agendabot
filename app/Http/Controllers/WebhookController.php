@@ -25,15 +25,21 @@ class WebhookController extends Controller
     ): Response {
         $tenant = Tenant::where('slug', $tenantSlug)
             ->where('ativo', true)
-            ->firstOrFail();
+            ->first();
 
         $providedToken = (string) $request->header('X-Webhook-Token', '');
         if ($providedToken === '' && str_starts_with($request->header('Authorization', ''), 'Bearer ')) {
             $providedToken = substr($request->header('Authorization'), 7);
         }
 
-        if (! $tenant->webhook_token || $providedToken === '' || ! hash_equals($tenant->webhook_token, $providedToken)) {
-            Log::warning('WEBHOOK_UNAUTHORIZED', ['tenant_id' => $tenant->id]);
+        // Slug inexistente/inativo e token inválido respondem igual (401): quem não tem o
+        // token não consegue descobrir quais estabelecimentos existem. O hash_equals roda
+        // sempre, para o tempo de resposta também não denunciar o slug.
+        $tokenEsperado = (string) ($tenant?->webhook_token ?? '');
+        $tokenConfere = hash_equals($tokenEsperado !== '' ? $tokenEsperado : str_repeat("\0", 64), $providedToken);
+
+        if (! $tenant || $tokenEsperado === '' || $providedToken === '' || ! $tokenConfere) {
+            Log::warning('WEBHOOK_UNAUTHORIZED', ['tenant_id' => $tenant?->id, 'slug' => $tenant ? null : $tenantSlug]);
 
             return response('Unauthorized', 401);
         }
@@ -41,7 +47,7 @@ class WebhookController extends Controller
         $data = $request->json()->all();
 
         // Log para debug do formato Evolution v2
-        Log::info('WEBHOOK_RECEIVED', ['tenant_id' => $tenant->id, 'event' => data_get($data, 'event')]);
+        Log::debug('WEBHOOK_RECEIVED', ['tenant_id' => $tenant->id, 'event' => data_get($data, 'event')]);
 
         // Atualizar status de conexão quando WhatsApp conecta/desconecta
         $event = data_get($data, 'event');
