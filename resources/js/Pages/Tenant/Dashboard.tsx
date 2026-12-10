@@ -7,6 +7,7 @@ import { linkWhatsApp } from '@/lib/telefone';
 import DivulgarAgendamento from '@/Components/DivulgarAgendamento';
 import { useConfirm } from '@/hooks/useConfirm';
 import { MetricasRetorno } from '@/Components/MetricasRetorno';
+import InstalarAppAviso from '@/Components/Layout/InstalarAppAviso';
 import NotificacoesCelular from '@/Components/NotificacoesCelular';
 
 interface Stats {
@@ -405,6 +406,7 @@ export default function TenantDashboard({
                     </div>
                 </header>
 
+                <InstalarAppAviso mostrarNoIphone={!modoAgendamento} />
                 {modoAgendamento && <NotificacoesCelular variante="cartao" />}
 
                 {pendencias.length > 0 && (

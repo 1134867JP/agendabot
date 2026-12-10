@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { PageProps, SubscriptionInfo } from '@/types';
 import Sidebar from '@/Components/Layout/Sidebar';
 import SubscriptionBanner from '@/Components/Layout/SubscriptionBanner';
-import InstalarAppAviso from '@/Components/Layout/InstalarAppAviso';
 import { useNotificacoes } from '@/hooks/useNotificacoes';
 import NotificacoesBell from '@/Components/NotificacoesBell';
 import BottomNavigation from '@/Components/Layout/BottomNavigation';
@@ -102,7 +101,6 @@ export default function AppLayout({ children, title, subtitle, headerActions, fu
                     {currentTenant && <div className="ml-auto"><NotificacoesBell count={conversasNaoLidas} preview={conversasPreview} semConfirmacao={semConfirmacao} size="md" align="right" /></div>}
                 </header>
                 {subscription && !immersiveMobile && <SubscriptionBanner subscription={subscription} />}
-                {currentTenant && !immersiveMobile && <InstalarAppAviso />}
                 {/* Avisos flutuam por cima da tela, como num app: não empurram o conteúdo. */}
                 {(flash?.success || flash?.erro) && (
                     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[70] flex flex-col items-center gap-2 px-3 lg:left-auto lg:right-5 lg:top-5 lg:w-[26rem] lg:px-0">
