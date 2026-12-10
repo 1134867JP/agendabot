@@ -412,10 +412,18 @@ export default function TenantDashboard({
                         {pendencias.map(item => {
                             const cor = item.tone === 'danger' ? 'var(--danger-text)' : item.tone === 'warning' ? 'var(--amber-text)' : 'var(--accent)';
                             return (
-                                <Link key={item.id} href={item.href} className="block py-1 pl-4 transition-opacity hover:opacity-85" style={{ borderLeft: `3px solid ${cor}` }}>
-                                    <p className="text-[15px] font-semibold text-primary">{item.title}</p>
-                                    <p className="mt-0.5 text-[13px]" style={{ color: 'var(--text-3)' }}>{item.description}</p>
-                                    <p className="mt-1.5 text-[13px] font-semibold underline underline-offset-4" style={{ color: cor }}>{item.action}</p>
+                                <Link
+                                    key={item.id}
+                                    href={item.href}
+                                    className="pressable flex items-center gap-3 rounded-2xl px-4 py-3.5"
+                                    style={{ background: `color-mix(in srgb, ${cor} 11%, var(--bg-surface))`, border: `1px solid color-mix(in srgb, ${cor} 28%, transparent)` }}
+                                >
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-[15px] font-semibold text-primary">{item.title}</span>
+                                        <span className="mt-0.5 block text-[13px]" style={{ color: 'var(--text-2)' }}>{item.description}</span>
+                                        <span className="mt-1.5 block text-[13px] font-semibold" style={{ color: cor }}>{item.action}</span>
+                                    </span>
+                                    <svg aria-hidden width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={cor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="m9 6 6 6-6 6" /></svg>
                                 </Link>
                             );
                         })}

@@ -60,10 +60,10 @@ export default function InstalarAppAviso() {
         <div
             role="region"
             aria-label="Instalar o app"
-            className="flex items-center gap-3 border-b px-4 py-3 sm:px-6"
+            className="mx-3 mt-3 flex items-center gap-3 rounded-2xl border py-2.5 pl-3 pr-1.5 sm:mx-6"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
         >
-            <img src="/icone-192.png" alt="" className="h-10 w-10 shrink-0 rounded-[10px]" />
+            <img src="/icone-192.png" alt="" className="h-11 w-11 shrink-0 rounded-[12px]" />
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold" style={{ color: 'var(--text-1)' }}>
                     Ponha o Agendabot na tela inicial
@@ -87,7 +87,7 @@ export default function InstalarAppAviso() {
                 type="button"
                 onClick={dispensar}
                 aria-label="Agora não"
-                className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-surface-2)"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-(--bg-surface-2)"
                 style={{ color: 'var(--text-3)' }}
             >
                 <svg aria-hidden width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">

@@ -126,3 +126,41 @@
     --chat-system-text: #7a5a12;
     --chat-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
 }
+
+/* Cara de app no celular: cartões mais arredondados e toque com resposta
+   (botões e cartões clicáveis afundam de leve, como em app nativo). */
+@media (max-width: 1023px) {
+    .card {
+        border-radius: 1.25rem;
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    a.card,
+    a.card-hover,
+    button.card {
+        transition: transform 120ms ease-out, background-color 150ms, opacity 150ms;
+    }
+
+    .btn-primary:active:not(:disabled),
+    .btn-secondary:active:not(:disabled),
+    a.card:active,
+    a.card-hover:active,
+    button.card:active {
+        transform: scale(0.97);
+    }
+
+    .input {
+        border-radius: 0.875rem;
+    }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+    .btn-primary:active:not(:disabled),
+    .btn-secondary:active:not(:disabled),
+    a.card:active,
+    a.card-hover:active,
+    button.card:active {
+        transform: none;
+    }
+}
