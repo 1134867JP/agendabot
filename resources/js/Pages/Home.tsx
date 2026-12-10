@@ -227,6 +227,9 @@ function ChamadaFinal({ trialDias, cadastro }: { trialDias: number; cadastro: st
             </h2>
             <p className="mb-8 mt-4 text-base text-site-texto-2 sm:mb-10">{comDias(CHAMADA_FINAL.subtitulo, trialDias)}</p>
             <Botao href={cadastro}>{CHAMADA_FINAL.botao}</Botao>
+            <div className="mt-6">
+                <Garantias centralizado itens={CHAMADA_FINAL.garantias.map(g => comDias(g, trialDias))} />
+            </div>
         </Secao>
     );
 }

@@ -76,7 +76,7 @@ export default function Precos({ planos, trialDias, mesesPagosNoAnual, valorMini
                 </div>
 
                 <p className="mx-auto mt-6 max-w-4xl text-center text-xs text-site-texto-3">
-                    Todos os planos incluem {trialDias} dias de teste grátis · Sem cartão de crédito · Cancele quando quiser
+                    Todos os planos incluem {trialDias} dias de trial gratuito · Sem cartão de crédito · Cancele quando quiser
                 </p>
             </section>
 

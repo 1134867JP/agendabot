@@ -13,7 +13,7 @@ export const TITULO_ABA = 'Agendabot — Agendamento automático via WhatsApp';
 export const TOPO = {
     titulo: 'Seu WhatsApp agenda enquanto você trabalha.',
     subtitulo:
-        'O cliente manda mensagem, o bot mostra os horários livres e confirma. Você só abre a agenda e vê quem vem.',
+        'O cliente manda mensagem, o bot mostra os horários livres e confirma. Você só abre o caderno e vê quem vem.',
     botaoPrincipal: 'Testar {dias} dias grátis',
     botaoSecundario: 'Ver como funciona',
 };
@@ -38,10 +38,10 @@ export const AVISOS_FLUTUANTES = [
 
 /** Faixa de números logo abaixo do topo. */
 export const NUMEROS = [
-    { valor: '{dias} dias', rotulo: 'de teste sem cartão' },
+    { valor: '{dias} dias', rotulo: 'trial sem cartão' },
     { valor: '5 min', rotulo: 'para configurar' },
-    { valor: '24 h', rotulo: 'atendendo sozinho' },
-    { valor: '0', rotulo: 'planilhas' },
+    { valor: '24 h', rotulo: 'atendimento automático' },
+    { valor: '0', rotulo: 'planilhas necessárias' },
 ];
 
 export const COMO_FUNCIONA = {
@@ -52,8 +52,8 @@ export const COMO_FUNCIONA = {
             texto: 'No painel, escaneie o QR Code ou digite um código no próprio celular. Leva uns 2 minutos.',
         },
         {
-            titulo: 'Cadastre quem atende',
-            texto: 'Adicione os profissionais, os serviços e os horários disponíveis. Simples assim.',
+            titulo: 'Cadastre seus profissionais',
+            texto: 'Adicione quem atende, os serviços e os horários disponíveis. Simples assim.',
         },
         {
             titulo: 'Clientes agendam sozinhos',
@@ -67,10 +67,10 @@ export const PARA_QUEM = {
     titulo: 'Qualquer negócio que agenda.',
     subtitulo: 'Se o seu cliente precisa de horário, o Agendabot resolve.',
     segmentos: [
-        { slug: 'barbearias', titulo: 'Barbearias e salões', texto: 'Barbeiros, coloristas e horários — tudo sem planilha.' },
+        { slug: 'barbearias', titulo: 'Barbearias e salões', texto: 'Gerencie seus barbeiros, coloristas e horários — tudo sem planilha.' },
         { slug: 'quadras', titulo: 'Quadras esportivas', texto: 'Futsal, beach tennis, padel — reservas automáticas 24h por dia.' },
         { slug: 'clinicas', titulo: 'Clínicas e consultórios', texto: 'Dentistas, psicólogos, fisioterapeutas: confirmação automática de consultas.' },
-        { slug: 'esteticas', titulo: 'Estéticas e spas', texto: 'Manicure, depilação, massagem — agendadas pelo WhatsApp sem te interromper.' },
+        { slug: 'esteticas', titulo: 'Estéticas e spas', texto: 'Manicures, depilação, massagens — agendadas pelo WhatsApp sem te interromper.' },
     ],
     /** Etiquetas da faixa que rola sozinha. */
     tiposDeNegocio: [
@@ -106,4 +106,6 @@ export const CHAMADA_FINAL = {
     titulo: 'Chega de anotar horário no bloco de notas.',
     subtitulo: '{dias} dias gratuitos. Sem cartão. Cancele quando quiser.',
     botao: 'Criar minha conta grátis',
+    /** Frases com ✓ embaixo do botão. */
+    garantias: ['Sem cartão de crédito', 'Setup em 5 minutos', '{dias} dias grátis'],
 };

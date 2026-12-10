@@ -40,7 +40,7 @@ export const RODAPE: LinkSite[] = [
 ];
 
 /** Frases curtas com ✓ embaixo dos botões de cadastro. */
-export const GARANTIAS = ['Sem cartão para começar', 'Pronto em 5 minutos', 'Cancele quando quiser'];
+export const GARANTIAS = ['Sem cartão para começar', 'Setup em 5 minutos', 'Cancele quando quiser'];
 
 /** Monta o endereço de um LinkSite. */
 export function hrefDe(link: LinkSite): string {
