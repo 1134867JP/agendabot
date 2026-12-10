@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\PlanoCatalogo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -15,7 +16,9 @@ class HomeLogadoTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Home'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->where('trialDias', PlanoCatalogo::diasTrial()));
     }
 
     public function test_logado_com_estabelecimento_escolhido_vai_para_o_painel(): void

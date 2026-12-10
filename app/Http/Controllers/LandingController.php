@@ -21,7 +21,9 @@ class LandingController extends Controller
                 : redirect()->route('dashboard');
         }
 
-        return Inertia::render('Home');
+        return Inertia::render('Home', [
+            'trialDias' => PlanoCatalogo::diasTrial(),
+        ]);
     }
 
     public function segmento(string $segmento): Response
