@@ -45,6 +45,27 @@ Regras do site:
   `js/Components/UI/`.
 - Cores e fontes do painel (tema claro e escuro): `css/marca.css`.
 
+### Agenda (`js/Pages/Tenant/Agenda.tsx`)
+
+A página só guarda o dia, a semana e o filtro, e junta as partes de
+`js/Components/Agenda/`:
+
+| Quero mexer em… | Arquivo |
+| --- | --- |
+| Topo no celular (‹ dia ›, cadeado, filtros) | `CabecalhoCelular.tsx` |
+| Lista do dia no celular | `DayTimeline.tsx` |
+| Coluna da esquerda no computador (calendário, legenda) | `PainelLateral.tsx` |
+| Barra de cima no computador (Hoje, Dia/Semana, botões) | `BarraFerramentas.tsx` |
+| Grade do dia/semana no computador | `Grades.tsx` |
+| Agenda sem ninguém cadastrado | `AgendaVazia.tsx` |
+| Janela "Novo agendamento": campos / regras e envio | `NovoAgendamentoModal.tsx` / `useNovoAgendamento.ts` |
+| Janela "Bloquear horário" e detalhe do bloqueio | `BloqueioModais.tsx` / `useBloqueio.ts` |
+| Janela de um agendamento (concluir, faltou, cancelar) | `DetalheModal.tsx` |
+| Título com "×" e caixa de erro das janelas | `ModalPartes.tsx` |
+
+`tests/e2e/agenda.spec.ts` cria um agendamento e um bloqueio pela agenda no
+computador e no celular.
+
 ## Página de agendamento do cliente (/{slug})
 
 `js/Layouts/PublicoLayout.tsx` e `js/Pages/Publico/`.
